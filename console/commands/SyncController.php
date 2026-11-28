@@ -69,19 +69,6 @@ class SyncController extends Controller
 	}
 	
 	/**
-	 * сохранить загруженный объект в хранилище
-	 * @param $class string класс объекта
-	 * @param $object array|object сам объект
-	 * @param $key string поле-ключ
-	 */
-	public function storeLoaded(string $class, $object, string $key = 'id') {
-		if (!isset($this->loaded[$class])) $this->loaded[$class]=[];
-		if (!is_array($object)) $object=(array)$object;
-		$id=$object[$key];
-		$this->loaded[$class][$id]=$object;
-	}
-	
-	/**
 	 * сохранить обнаруженный локальный объект в хранилище
 	 * @param $class string класс объекта
 	 * @param $key string значение ключа
@@ -134,25 +121,52 @@ class SyncController extends Controller
 	
 	
 	/**
-	 * Загрузить удаленный класс
+	 * Загружает справочник по страницам. Публикует результат после проверки всех записей.
 	 * @param string $class  класс загружаемого объекта (в виде url-id)
 	 * @param array $params
 	 * @param string $storeClass в какой класс сохраняем (в виде Camel)
 	 */
-	public function loadRemote(string $class, $params=[], $storeClass='') {
-		$params['per-page']=0;
-		if (!$storeClass) $storeClass=Inflector::camelize($class);
-		echo "Loading $storeClass ... ";
-		$objects=$this->remote->getObjects($class,'index',$params);
-		if (is_array($objects)) {
-			foreach ($objects as $object) {
-				$this->storeLoaded($storeClass, $object);
+	public function loadRemote(string $class, $params=[], $storeClass='')
+	{
+		$records = [];
+		$total = null;
+		$pageSize = 100;
+		$storeClass = $storeClass ?: Inflector::camelize($class);
+		$params['sort'] = 'id';
+		$params['per-page'] = $pageSize;
+		$this->stdout("Loading $storeClass ... ");
+		for ($page = 1; ; $page++) {
+			try {
+				$params['page'] = $page;
+				$rows = $this->remote->getObjects($class, 'index', $params);
+			} catch (\Throwable $e) {
+				throw new ConsoleException("Не удалось загрузить страницу $page справочника $class: ".$e->getMessage(),
+					['URL'=>$this->remote->request], 0, $e);
 			}
-			$count=count($objects);
-			echo "OK ($count objects)\n";
-		} else {
-			echo "Failed ({$this->remote->request})\n";
+			$headers = array_change_key_case($this->remote->responseHeaders, CASE_LOWER);
+			$count = filter_var($headers['x-pagination-total-count'] ?? null, FILTER_VALIDATE_INT);
+			if ($count === false || $count < 0 || ($total !== null && $count !== $total)) {
+				throw new ConsoleException("Справочник $class, страница $page: отсутствует или изменилось общее число записей.");
+			}
+			$total = $count;
+			$pages = (int)ceil($total / $pageSize);
+			// Yii возвращает ноль страниц для пустого справочника.
+			if ((string)($headers['x-pagination-current-page'] ?? '') !== (string)$page
+				|| (string)($headers['x-pagination-page-count'] ?? '') !== (string)$pages
+				|| !is_array($rows) || !array_is_list($rows) || count($rows) !== min($pageSize, $total - count($records))) {
+				throw new ConsoleException("Справочник $class, страница $page: ответ API не соответствует ожидаемой странице.");
+			}
+			foreach ($rows as $row) {
+				$id = filter_var($row['id'] ?? null, FILTER_VALIDATE_INT);
+				if (!$id || $id < 0 || isset($records[$id])) {
+					throw new ConsoleException("Справочник $class, страница $page: отсутствующий, неверный или повторный ID записи.");
+				}
+				$records[$id] = $row;
+			}
+			if ($page >= $pages) break;
 		}
+		$this->stdout("OK ($total objects, $pages pages)\n");
+		$this->loaded[$storeClass] = $records;
 	}
 	
 	/**
@@ -482,7 +496,6 @@ class SyncController extends Controller
 		$this->loadRemote('manufacturers-dict');
 		$this->loadRemote('manufacturers');
 		$this->loadRemote('soft',['expand'=>'name,parents_ids']);
-
 		$remoteCards=$this->getLoadedClass('Soft');
 		$db=Soft::getDb();
 		$mutex=new MysqlMutex(['db'=>$db]);
