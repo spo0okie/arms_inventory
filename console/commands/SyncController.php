@@ -45,6 +45,17 @@ class SyncController extends Controller
 	private $synced=[];
 	
 	public static $debug=true;
+
+	/** @var bool удалить локальные карточки ПО, которых нет в справочнике источника */
+	public $replace=false;
+
+	/** Опция замены доступна только для импорта справочника ПО. */
+	public function options($actionID)
+	{
+		$options=parent::options($actionID);
+		if ($actionID==='soft') $options[]='replace';
+		return $options;
+	}
 	
 	/**
 	 * Инициализация удаленной системы
@@ -483,7 +494,7 @@ class SyncController extends Controller
 	}
 	
 	/**
-	 * Импортирует карточки ПО и добавляет связи компонентов из источника.
+	 * Импортирует карточки ПО и связи компонентов. С --replace удаляет карточки, отсутствующие в источнике.
 	 * @param $url
 	 * @param $user
 	 * @param $pass
@@ -504,20 +515,98 @@ class SyncController extends Controller
 			throw new ConsoleException('Не удалось получить блокировку импорта справочника ПО.');
 		}
 		try {
-			// Берём локальные ID из результатов штатного импорта, включая только что созданные карточки.
-			$localIds=[];
-			foreach ($remoteCards as $remoteId=>$card) {
-				$localIds[$remoteId]=(int)$this->syncSingle('Soft',$card)->id;
-			}
-			if (array_column($remoteCards,'parents_ids')===[]) {
-				$this->stdout("Источник не передал parents_ids. Импортированы только карточки ПО.\n");
-				return;
-			}
-			$added=$db->transaction(fn(Connection $db): int => $this->addSoftComponentLinks($db,$remoteCards,$localIds));
+			[$added,$deleted]=$this->replace
+				? $this->replaceSoftCatalog($db,$remoteCards)
+				: $this->syncSoftCatalog($db,$remoteCards);
 		} finally {
 			$mutex->release(__METHOD__);
 		}
-		$this->stdout("Добавлено связей компонентов ПО: $added.\n");
+		if ($added!==null) {
+			$this->stdout("Добавлено связей компонентов ПО: $added.\n");
+		} elseif ($remoteCards) {
+			$this->stdout("Источник не передал parents_ids. Обработаны только карточки ПО.\n");
+		}
+		if ($this->replace) $this->stdout("Удалено карточек ПО: $deleted.\n");
+	}
+
+	/** Выполняет замену в транзакции и при ошибке восстанавливает нетранзакционные привязки. */
+	private function replaceSoftCatalog(Connection $db, array $remoteCards): array
+	{
+		$listLinks=[];
+		try {
+			return $db->transaction(function (Connection $db) use ($remoteCards,&$listLinks): array {
+				return $this->syncSoftCatalog($db,$remoteCards,$listLinks);
+			});
+		} catch (\Throwable $error) {
+			// MyISAM не откатывает удаление из списков ПО. Восстанавливаем эти строки под той же блокировкой.
+			try {
+				foreach ($listLinks as $link) {
+					$db->createCommand()->upsert('soft_in_lists',$link,false)->execute();
+				}
+			} catch (\Throwable $restoreError) {
+				throw new ConsoleException('Не удалось восстановить привязки списков ПО: '.$restoreError->getMessage(),
+					['Ошибка импорта'=>$error->getMessage()],0,$error);
+			}
+			throw $error;
+		}
+	}
+
+	/** Импортирует карточки и возвращает число добавленных связей и удалённых карточек. */
+	private function syncSoftCatalog(Connection $db, array $remoteCards, array &$listLinks=[]): array
+	{
+		if ($this->replace) {
+			$manufacturers=$this->getLoadedClass('Manufacturers');
+			foreach ($remoteCards as $remoteId=>$card) {
+				$name=$card[Soft::$syncKey]??null;
+				$manufacturerId=$card['manufacturers_id']??null;
+				// Для штатного сопоставления карточки нужны имя и производитель из той же выгрузки.
+				if (!is_string($name) || trim($name)===''
+					|| !(is_int($manufacturerId) || is_string($manufacturerId)) || !isset($manufacturers[$manufacturerId])) {
+					throw new ConsoleException("Карточка ПО $remoteId: для замены нужны имя и производитель из справочника источника.");
+				}
+			}
+		}
+
+		$localIds=[];
+		foreach ($remoteCards as $remoteId=>$card) {
+			$localIds[$remoteId]=(int)$this->syncSingle('Soft',$card)->id;
+		}
+		// Удаляем отсутствующие карточки до проверки циклов: их связи больше не участвуют в графе.
+		$deleted=$this->replace ? $this->deleteMissingSoft($db,$localIds,$listLinks) : 0;
+		$added=null;
+		if (array_column($remoteCards,'parents_ids')!==[]) {
+			$added=$this->replace
+				? $this->addSoftComponentLinks($db,$remoteCards,$localIds)
+				: $db->transaction(fn(Connection $db): int => $this->addSoftComponentLinks($db,$remoteCards,$localIds));
+		}
+		return [$added,$deleted];
+	}
+
+	/** Удаляет отсутствующие карточки штатным методом модели вместе с их привязками. */
+	private function deleteMissingSoft(Connection $db, array $localIds, array &$listLinks): int
+	{
+		$keep=array_fill_keys($localIds,true);
+		if (isset($keep[0]) || count($keep)!==count($localIds)) {
+			throw new ConsoleException('Не удалось однозначно сопоставить карточки ПО. Замена отменена.');
+		}
+		$listTable=$db->createCommand("SHOW TABLE STATUS WHERE Name = 'soft_in_lists'")->queryOne();
+		$saveListLinks=in_array($listTable['Engine']??null,['MyISAM','Aria'],true);
+		$deleted=0;
+		foreach (Soft::find()->each() as $card) {
+			if (isset($keep[$card->id])) continue;
+			// Сохраняем строки только тех карточек, которые затронет штатное удаление.
+			if ($saveListLinks) {
+				foreach ((new Query())->from('soft_in_lists')->where(['soft_id'=>$card->id])->all($db) as $link) {
+					$listLinks[]=$link;
+				}
+			}
+			// Штатное удаление запускает очистку связей и правил тегирования.
+			if ($card->delete()!==1) {
+				throw new ConsoleException("Не удалось удалить карточку ПО $card->id. Замена отменена.");
+			}
+			$deleted++;
+		}
+		return $deleted;
 	}
 
 	/** Добавляет допустимые связи внутри транзакции и возвращает число новых пар. */
