@@ -532,51 +532,60 @@ class Soft extends ArmsModel
 		return false;
 	}
 	
+	/** При правке продукта пересчитывает известные установки и кандидатов по новым маскам. */
 	public function afterSave($insert, $changedAttributes)
 	{
 		parent::afterSave($insert, $changedAttributes);
 		if (static::$disable_rescan || $this->doNotRescan) return;
-		
-		if (//если поменялся состав
-			array_key_exists('items',$changedAttributes)
-			||//или дополнительный составл
-			array_key_exists('additional',$changedAttributes)
-			||//или это новый элемент
-			$insert
-		) {
-			$items=ArrayHelper::explode("\n",$this->items);
-			if (!count($items)) return;
-			
-			if (count($items)==1)
-				$where=['regexp','raw_soft',$items[0]];
-			else {
-				$where=['or'];
-				foreach ($items as $item)
-					$where[]=['regexp','raw_soft',$item];
-			}
-			/** @var Comps $comps */
-			$comps=Comps::find()
-				->where($where)
-				->all();
-			if (Yii::$app->params['soft.deferred_rescan'])	{
-				//отложенный рескан
-				foreach ($comps as $comp) {
-					$queue=new CompsRescanQueue([
-						'soft_id'=>$this->id,
-						'comps_id'=>$comp->id,
-					]);
-					$queue->save();
-				}
-			} else {
-				//моментальный: raw_soft компа не меняется, поэтому скан надо форсировать
-				foreach ($comps as $comp) {
-					$comp->forceRescan=true;
-					$comp->silentSave();
+
+		if (!$insert && !array_intersect(['items','additional','manufacturers_id'], array_keys($changedAttributes))) return;
+		static::$all_items = null;
+		SwList::resetCatalogIndex();
+		static::rescanInstallations($this->id, $this->getItemsArray());
+	}
+
+	/** Пересчитывает установки продукта в режиме, заданном soft.deferred_rescan. */
+	public static function rescanInstallations(int $softId, array $masks=[]): void
+	{
+		if (static::$disable_rescan) return;
+		// Сохранённые обнаружения нужны и при очистке масок, и после изменения правил тегирования.
+		$ids = array_fill_keys((new Query())->from('soft_hits')->select('comp_id')->where(['soft_id'=>$softId])->column(), true);
+		$masks = array_filter($masks, 'strlen');
+		if ($masks) {
+			$legacy = Yii::$app->params['soft.legacy_deb_packages'] ?? [];
+			// Якоря ^ и $ относятся к имени отдельного пакета внутри отпечатка.
+			foreach ((new Query())->from('comps')->select(['id','raw_soft'])->where(['not',['raw_soft'=>null]])->each(25) as $row) {
+				if (isset($ids[$row['id']])) continue;
+				foreach (json_decode('['.$row['raw_soft'].']', true) ?? [] as $item) {
+					$name = $item['name'] ?? null;
+					if (!is_string($name)) continue;
+					$names = [$name];
+					if (!array_key_exists('version', $item)) {
+						$normalized = $legacy[$item['publisher'] ?? ''][$name][0] ?? null;
+						if (is_string($normalized)) $names[] = $normalized;
+					}
+					if (SoftHits::SearchHits($masks, $names)) {
+						$ids[$row['id']] = true;
+						break;
+					}
 				}
 			}
 		}
+		if (!$ids) return;
+		if (Yii::$app->params['soft.deferred_rescan']) {
+			$pending = CompsRescanQueue::find()->select('comps_id')->where(['soft_id'=>$softId])->column();
+			foreach (array_diff(array_keys($ids), $pending) as $id) {
+				$job = new CompsRescanQueue(['soft_id'=>$softId,'comps_id'=>$id]);
+				if (!$job->save()) throw new \RuntimeException('Не удалось запланировать рескан ОС '.$id);
+			}
+		} else {
+			foreach (Comps::find()->where(['id'=>array_keys($ids)])->each() as $comp) {
+				$comp->forceRescan = true;
+				if (!$comp->silentSave()) throw new \RuntimeException('Не удалось пересканировать ОС '.$comp->id);
+			}
+		}
 	}
-	
+
 	public static function fetchAll(){
 		if (static::$disable_cache) return static::find()->all();
 		if (is_null(static::$all_items)) {

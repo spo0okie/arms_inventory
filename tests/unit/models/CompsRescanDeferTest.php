@@ -119,6 +119,49 @@ class CompsRescanDeferTest extends Unit
 			->all();
 	}
 
+	/** Проверяет очередь для существующих обнаружений, новых кандидатов и правил тегирования. */
+	public function testProductAndTagRuleRescans()
+	{
+		Yii::$app->params['soft.deferred_rescan'] = false;
+		$product = $this->makeSoft('^queue-old$');
+		$old = $this->makeComp(self::fingerprint('queue-old'));
+		$new = new Comps(['name'=>'queue-new-host','domain_id'=>$old->domain_id,'ip'=>'','os'=>'Debian 13','raw_soft'=>self::fingerprint('queue-new')]);
+		$this->assertTrue($new->save(false));
+		$queue = static fn()=>CompsRescanQueue::find()->select('comps_id')->where(['soft_id'=>$product->id])->orderBy('comps_id')->column();
+		$clear = static fn()=>CompsRescanQueue::deleteAll(['soft_id'=>$product->id]);
+		Yii::$app->params['soft.deferred_rescan'] = true;
+		$product->comment = 'Правка описания';
+		$this->assertTrue($product->save(false));
+		$this->assertSame([], $queue());
+		$product->items = '^queue-new$';
+		$this->assertTrue($product->save(false));
+		$this->assertEquals([$old->id,$new->id], $queue());
+
+		// При немедленном пересканировании старая установка исчезает, новая появляется.
+		Yii::$app->params['soft.deferred_rescan'] = false;
+		$product->additional = '^queue-extra$';
+		$this->assertTrue($product->save(false));
+		$this->assertSame([], $queue());
+		$this->assertEquals([$new->id], (new \yii\db\Query())->from('soft_hits')->select('comp_id')->where(['soft_id'=>$product->id])->column());
+
+		Yii::$app->params['soft.deferred_rescan'] = true;
+		$tag = new \app\models\Tags(['name'=>uniqid('queue-'),'color'=>'#ff0000']);
+		$this->assertTrue($tag->save());
+		$rule = new \app\models\SoftVersionTagRule(['soft_id'=>$product->id,'tag_id'=>$tag->id,
+			'format'=>'debian-stable','conditions'=>'{}']);
+		$this->assertTrue($rule->save());
+		$this->assertEquals([$new->id], $queue());
+		$clear();
+		$rule->conditions = json_encode(['update'=>['op'=>'<','value'=>'11']]);
+		$this->assertTrue($rule->save());
+		$this->assertEquals([$new->id], $queue());
+		$clear();
+		$this->assertTrue($rule->save());
+		$this->assertSame([], $queue());
+		$this->assertEquals(1, $rule->delete());
+		$this->assertEquals([$new->id], $queue());
+	}
+
 	/** Обновление пакета меняет версию на той же связи ОС и продукта. */
 	public function testPackageVersionOnRescan()
 	{

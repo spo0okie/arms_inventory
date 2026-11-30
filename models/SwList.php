@@ -289,6 +289,12 @@ class SwList {
         return '^'.str_replace('\-', '-', preg_quote($name, '/')).'$';
     }
 
+    /** Следующее распознавание строит индекс по обновлённым карточкам. */
+    public static function resetCatalogIndex(): void
+    {
+        self::$catalogIndex = null;
+    }
+
     /** Индексирует маски и карточки по разработчику на время действия кэша Soft. */
     private static function catalogIndex(): array
     {

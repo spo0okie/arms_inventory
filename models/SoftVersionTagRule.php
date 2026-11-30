@@ -19,6 +19,28 @@ use Yii;
  */
 class SoftVersionTagRule extends ArmsModel
 {
+	/** Сохраняет правило и инициированный им рескан в одной транзакции. */
+	public function transactions()
+	{
+		return [self::SCENARIO_DEFAULT=>self::OP_ALL];
+	}
+
+	/** Пересчитывает обнаружения обоих продуктов, если правило было перенесено. */
+	public function afterSave($insert, $changedAttributes)
+	{
+		parent::afterSave($insert, $changedAttributes);
+		if (!$insert && !$changedAttributes) return;
+		if (!empty($changedAttributes['soft_id'])) Soft::rescanInstallations($changedAttributes['soft_id']);
+		Soft::rescanInstallations($this->soft_id);
+	}
+
+	/** Обновляет установки бывшего владельца правила после удаления. */
+	public function afterDelete()
+	{
+		parent::afterDelete();
+		Soft::rescanInstallations($this->soft_id);
+	}
+
 	/** Таблица правил продукта. */
 	public static function tableName()
 	{

@@ -28,7 +28,10 @@ class Tags extends ArmsModel
 	/** Удаляет правила версий, ссылавшиеся на удалённый тег. */
 	public function afterDelete()
 	{
+		$rules = SoftVersionTagRule::find()->where(['tag_id'=>$this->id]);
+		$products = $rules->select('soft_id')->distinct()->column();
 		SoftVersionTagRule::deleteAll(['tag_id'=>$this->id]);
+		foreach ($products as $softId) Soft::rescanInstallations($softId);
 		parent::afterDelete();
 	}
 
