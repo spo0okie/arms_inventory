@@ -7,6 +7,13 @@ use yii\helpers\Inflector;
 
 class StringHelper extends BaseStringHelper {
 
+	/** Сравнивает версии в естественном порядке, например 1.8 < 1.18 и 1.2-9 < 1.2-10. */
+	public static function compareVersions(string $left, string $right): int
+	{
+		// Сохраняем разделители и буквенные части версии при сравнении числовых фрагментов.
+		return strnatcmp($left, $right);
+	}
+
 	/** транслитерация кириллицы в латиницу (админская конвенция, не ГОСТ) */
 	const TRANSLIT_RU = [
 		'а' => 'a', 'б' => 'b', 'в' => 'v', 'г' => 'g', 'д' => 'd', 'е' => 'e',

@@ -11,6 +11,7 @@ final class SoftwareVersionFilter
 	private static function compare(string $type, string $a, string $b): ?int
 	{
 		if ($type === 'string') return strcmp($a, $b);
+		if ($type === 'version') return StringHelper::compareVersions($a, $b);
 		if ($type !== 'integer' || !ctype_digit($a) || !ctype_digit($b)) return null;
 		$a = ltrim($a, '0');
 		$b = ltrim($b, '0');
