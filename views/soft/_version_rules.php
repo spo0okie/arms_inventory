@@ -1,6 +1,7 @@
 <?php
 
 use app\controllers\SoftController;
+use app\helpers\SoftwareVersionFilter;
 use yii\helpers\Html;
 
 $formats = Yii::$app->params['soft.version_formats'];
@@ -18,10 +19,11 @@ $canEdit = match (SoftController::customizeAccessPermission('edit')) {
 		$parts = [$format['label'] ?? $rule->format];
 		if ($error = $rule->conditionError()) $parts[] = $error;
 		else foreach ($rule->getConditionsArray() as $field=>$condition) {
-			if (trim($condition['value']) !== '') $parts[] = $format['fields'][$field][0].' '.$condition['op'].' '.$condition['value'];
+			$definition = SoftwareVersionFilter::HOST_FIELDS[$field] ?? $format['fields'][$field];
+			if (trim($condition['value']) !== '') $parts[] = $definition[0].' '.SoftwareVersionFilter::WORDS[$condition['op']].' '.$condition['value'];
 		}
 	?>
-		<li><?= Html::encode(($rule->tag->name ?? 'Удалённый тег').' — '.implode(', ', $parts)) ?>
+		<li><?= Html::encode('Присвоить тег «'.($rule->tag->name ?? 'Удалённый тег').'» установкам '.$model->descr.' — '.implode(', ', $parts)) ?>
 		<?php if ($canEdit): ?>
 			<?= Html::a('Изменить',['version-rule','id'=>$model->id,'ruleId'=>$rule->id]) ?>
 			<?= Html::a('Удалить',['delete-version-rule','id'=>$model->id,'ruleId'=>$rule->id],[

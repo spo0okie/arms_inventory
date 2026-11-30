@@ -26,6 +26,7 @@ class CompsSearch extends Comps
 	public $versionConditions = [];
 	public $installedVersion;
 	private array $packagesByHost = [];
+	private array $osByHost = [];
 
 	/** Собирает уникальные теги установок выбранного продукта на ОС. */
 	public function versionTags(int $compId, array $rules): array
@@ -34,7 +35,7 @@ class CompsSearch extends Comps
 		foreach ($rules as $rule) {
 			if (!$rule->tag || $rule->tag->archived || isset($tags[$rule->tag_id])) continue;
 			foreach ($this->packagesByHost[$compId] ?? [] as $package) {
-				if ($rule->matches($package['version'])) {
+				if ($rule->matches($package['version'], $this->osByHost[$compId] ?? '')) {
 					$tags[$rule->tag_id] = $rule->tag;
 					break;
 				}
@@ -67,16 +68,17 @@ class CompsSearch extends Comps
 		}
 		$exact = trim((string)$this->installedVersion);
 		$matched = [];
-		$rows = (new Query())->from('soft_hits')->select(['comp_id','hits'])
+		$rows = (new Query())->from('soft_hits')->innerJoin('comps','comps.id = soft_hits.comp_id')->select(['comp_id','hits','os'])
 			->where(['soft_id'=>$this->linkedSoft_ids])->andWhere(['not',['hits'=>null]])->all();
 		foreach ($rows as $row) {
 			$data = json_decode($row['hits'], true);
 			$id = $row['comp_id'];
+			$this->osByHost[$id] = $row['os'] ?? '';
 			$this->packagesByHost[$id] = $data['packages'] ?? [];
 			foreach ($this->packagesByHost[$id] as $package) {
 				$version = $package['version'];
 				if ($exact !== '' && $exact !== $version) continue;
-				if ($format && !SoftwareVersionFilter::matches($version, $format, $conditions)) continue;
+				if ($format && !SoftwareVersionFilter::matches($version, $format, $conditions, $this->osByHost[$id])) continue;
 				$matched[] = $id;
 				break;
 			}

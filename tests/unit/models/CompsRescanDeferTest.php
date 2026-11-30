@@ -163,6 +163,38 @@ class CompsRescanDeferTest extends Unit
 		$this->assertEquals(1, $search->search($params)->totalCount);
 	}
 
+	/** Полный порог dpkg одинаково применяется в фильтре и теге с учётом ОС узла. */
+	public function testFullVersionOnHost()
+	{
+		Yii::$app->params['soft.deferred_rescan'] = false;
+		$product = $this->makeSoft('^rescan-test-gpgme$');
+		$raw = static fn($version)=>json_encode(['publisher'=>'', 'name'=>'rescan-test-gpgme', 'version'=>$version]);
+		$comp = $this->makeComp($raw('1.14.0-1+b2'));
+		$tag = new \app\models\Tags(['name'=>uniqid('rule-'),'color'=>'#ff0000']);
+		$this->assertTrue($tag->save());
+		$conditions = ['@os'=>['op'=>'=', 'value'=>'Debian'], '@major'=>['op'=>'=', 'value'=>'11'],
+			'full'=>['op'=>'<','value'=>'1.14.0-1+deb11u1']];
+		$rule = new \app\models\SoftVersionTagRule(['soft_id'=>$product->id,'tag_id'=>$tag->id,
+			'format'=>'deb-full','conditions'=>json_encode($conditions)]);
+		$this->assertTrue($rule->save());
+		$params = ['CompsSearch'=>['linkedSoft_ids'=>$product->id, 'versionFormat'=>$rule->format,
+			'versionConditions'=>[$rule->format=>$conditions]]];
+		foreach ([
+			['Debian GNU/Linux 11 (bullseye)','1.14.0-1+b2',1],
+			['Debian GNU/Linux 11 (bullseye)','1.14.0-1+deb11u1',0],
+			['Debian GNU/Linux 12 (bookworm)','1.14.0-1+b2',0],
+			['Ubuntu 11.04','1.14.0-1+b2',0],
+			['Debian GNU/Linux','1.14.0-1+b2',0],
+		] as [$os,$version,$expected]) {
+			$comp->os = $os;
+			$comp->raw_soft = $raw($version);
+			$this->assertTrue($comp->save(false));
+			$search = new \app\models\CompsSearch(['scenario'=>\app\models\CompsSearch::SCENARIO_INSTALLATIONS]);
+			$this->assertEquals($expected,$search->search($params)->totalCount);
+			$this->assertCount($expected,$search->versionTags($comp->id,[$rule]));
+		}
+	}
+
 	/** Старый отпечаток меняется только для подтверждённых пар с однозначной карточкой. */
 	public function testLegacyDebPackageUsesExactPairAndKeepsVersions()
 	{

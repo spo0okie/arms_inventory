@@ -63,6 +63,20 @@ docker compose up
 docker exec -it "arms-arms-app-1" php yii sync/tech-models https://inventory.reviakin.net/api guest guest1
 ```
 
+#### Справочник ПО и связи компонентов
+
+Запустите команду в контейнере принимающего экземпляра ARMS:
+
+```bash
+docker exec -it "arms-arms-app-1" php yii sync/soft https://hub.example.org/api USER PASSWORD
+```
+
+Команда добавляет связи с родительскими продуктами и сохраняет локальные связи.
+Подробнее см. [импорт справочника ПО](install.md#справочник-по-и-связи-компонентов).
+
+Для [замены справочника на хабе](install.md#замена-справочника-на-хабе) добавьте
+`--replace` и укажите API DEV. Карточки, отсутствующие в источнике, будут удалены.
+
 #### Списки ПО
 
 (а также само ПО и производители)

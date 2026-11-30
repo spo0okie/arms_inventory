@@ -62,7 +62,14 @@ return [
 	'services.no_backup.warn'=>true,	//ругаться если у сервиса не объявлены требования на бэкап
 
 	'soft.deferred_rescan'=>false,
+	// Только проверенные локальные пары: [издатель][старое имя] => [пакет, версия].
+	'soft.legacy_deb_packages'=>[],
 	'soft.version_formats'=>require __DIR__.'/soft-version-formats.php',
+	// Версия ОС берётся из названия системы узла. Группа major содержит основной выпуск.
+	'soft.os_patterns'=>[
+		'Debian'=>'~\bDebian(?: GNU/Linux)?\b(?:\s+(?<major>\d+)\b)?~i',
+		'Ubuntu'=>'~\bUbuntu\b(?:\s+(?<major>\d+)\b)?~i',
+	],
 
 	//файл масок фильтра выгрузки нераспознанного софта (yii soft-raw/export):
 	//по regexp-маске на строку (семантика как у выражений продуктов, без учёта регистра),

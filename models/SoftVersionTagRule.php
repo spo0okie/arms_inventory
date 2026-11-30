@@ -114,10 +114,10 @@ class SoftVersionTagRule extends ArmsModel
 	}
 
 	/** Проверяет все условия на одной версии, пропуская устаревшие правила. */
-	public function matches(string $version): bool
+	public function matches(string $version, string $os=''): bool
 	{
 		return !$this->conditionError() && SoftwareVersionFilter::matches(
-			$version, Yii::$app->params['soft.version_formats'][$this->format], $this->getConditionsArray()
+			$version, Yii::$app->params['soft.version_formats'][$this->format], $this->getConditionsArray(), $os
 		);
 	}
 }

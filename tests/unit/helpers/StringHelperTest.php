@@ -4,6 +4,7 @@ namespace tests\unit\helpers;
 
 use app\helpers\StringHelper;
 use app\helpers\SoftwareVersionFilter;
+use app\helpers\DpkgVersion;
 use Codeception\Test\Unit;
 
 /**
@@ -15,6 +16,20 @@ class StringHelperTest extends Unit
 	 * @var \UnitTester
 	 */
 	protected $tester;
+
+	/** Пограничные случаи порядка dpkg, в которых естественное сравнение строк недостаточно. */
+	public function testDpkgOrder()
+	{
+		foreach ([
+			['1.0~rc1','1.0'], ['1.0~~','1.0~'], ['1.0-1+b2','1.0-1+deb11u1'],
+			['1:99.9','2:1.0'], ['1.0-9','1.0-10'], ['1.0a','1.0+'],
+		] as [$older,$newer]) {
+			$this->assertLessThan(0, DpkgVersion::compare($older,$newer));
+			$this->assertGreaterThan(0, DpkgVersion::compare($newer,$older));
+		}
+		$this->assertSame(0, DpkgVersion::compare('0:1.02-0','1.2'));
+		$this->assertNull(DpkgVersion::compare('1.0-', '1.0'));
+	}
 
 	/** Проверяет порядок числовых частей и использование этого порядка обоими форматами. */
 	public function testVersionComparison()
