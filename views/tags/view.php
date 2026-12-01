@@ -10,7 +10,7 @@ use yii\data\ActiveDataProvider;
 $this->params['headerContent'] = $this->render('/layouts/view', ['model'=>$model]);
 $this->params['tabsParams'] = ['cookieName'=>'tags-view-tab-'.$model->id];
 
-$softItemOptions = ['viewTab'=>'version-rules', 'static_view'=>true];
+$softItemOptions = ['static_view'=>true];
 $tabs = [];
 foreach ([
 	'services'=>[
