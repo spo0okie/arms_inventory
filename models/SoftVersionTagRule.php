@@ -104,32 +104,84 @@ class SoftVersionTagRule extends ArmsModel
 	public function attributeData()
 	{
 		return array_merge(parent::attributeData(), [
-			'soft_ids'=>['Программные продукты', 'hint'=>'ПО, к установкам которого применяется правило.',
-				'typeClass'=>\app\types\LinkType::class],
-			'tag_id'=>['Тег', 'hint'=>'Неархивный тег, который показывается у подходящей установки.'],
-			'format'=>[
-				'Формат версии',
-				'hint'=>'Выберите формат разбора версии пакета: он определяет доступные поля для сравнения.',
-				'typeClass'=>StringType::class,
-			],
 			'conditions'=>[
 				'Условия',
 				'hint'=>'Задайте сравнения для полей версии. Все условия должны выполниться на версии одного пакета.',
 				// В БД хранится JSON-строка; структуру проверяет валидатор правила.
 				'typeClass'=>TextType::class,
 			],
+			'format'=>['Формат версии', 'hint'=>'Выберите формат разбора версии пакета: он определяет доступные поля для сравнения.',
+				'typeClass'=>StringType::class],
+			'soft_ids'=>['Программные продукты', 'hint'=>'ПО, к установкам которого применяется правило.',
+				'placeholder'=>'Выберите продукты', 'typeClass'=>\app\types\LinkType::class],
+			'tag_id'=>['Тег', 'hint'=>'Неархивный тег, который показывается у подходящей установки.', 'placeholder'=>'Выберите тег'],
 		]);
 	}
 
-	/** Заполняет правило полями формы с учётом выбранного формата версии. */
-	public function loadForm(array $data): void
+	/** Собирает отдельные правила с общими продуктами и тегом. */
+	public static function fromCreateForm(array $post): array
 	{
-		$this->soft_ids = $data['soft_ids'] ?? [];
-		$this->format = is_string($data['format'] ?? null) ? $data['format'] : '';
-		$this->tag_id = is_scalar($data['tag_id'] ?? null) ? $data['tag_id'] : null;
-		// В форме каждый формат имеет собственную группу условий.
-		$conditions = $data['conditions'][$this->format] ?? [];
-		$this->conditions = json_encode($conditions, JSON_THROW_ON_ERROR);
+		$scope = (new static())->formName();
+		$data = $post[$scope] ?? $post;
+		$data = is_array($data) ? $data : [];
+		// Индексы Yii обозначают строки, именованные поля — общие продукты и тег.
+		$rows = array_filter($data, 'is_int', ARRAY_FILTER_USE_KEY);
+		$tabular = $rows || array_key_exists('rules', $post);
+		$rows = $rows ?: ($post['rules'] ?? [$data]);
+		$rules = [];
+		foreach (is_array($rows) && $rows ? $rows : [[]] as $row) {
+			$rule = new static();
+			$rule->load([$scope=>['soft_ids'=>$data['soft_ids'] ?? [], 'tag_id'=>$data['tag_id'] ?? null]
+				+ (is_array($row) ? $row : [])]);
+			$rule->loadHistoryComment($post);
+			$rules[] = $rule;
+		}
+		if ($tabular && empty($post['rulesComplete'])) {
+			$rules[0]->addError('conditions', 'Получена только часть формы. Уменьшите число правил и проверьте условия.');
+		}
+		return $rules;
+	}
+
+	/** Проверяет все строки и сохраняет всю группу правил в одной транзакции. */
+	public static function saveGroup(array $rules): bool
+	{
+		if (!$rules || !\yii\base\Model::validateMultiple($rules)) return false;
+		$transaction = static::getDb()->beginTransaction();
+		try {
+			foreach ($rules as $rule) {
+				if (!$rule->save(false)) {
+					$rule->addError('conditions', 'Не удалось сохранить правило.');
+					$transaction->rollBack();
+					return false;
+				}
+			}
+			$transaction->commit();
+			return true;
+		} catch (\Throwable $e) {
+			$transaction->rollBack();
+			throw $e;
+		}
+	}
+
+	/** Загружает поля Yii и преобразует условия выбранного формата в хранимый JSON. */
+	public function load($data, $formName = null)
+	{
+		$scope = $formName ?? $this->formName();
+		// Поддерживаем отправку ранее открытой формы с плоскими именами полей.
+		if ($scope !== '' && !isset($data[$scope]) && isset($data['format'])) {
+			$scope = '';
+			$data += ['soft_ids'=>[], 'tag_id'=>null];
+		}
+		$fields = $scope === '' ? $data : ($data[$scope] ?? null);
+		if (!is_array($fields) || !$fields) return false;
+		if (isset($fields['format']) && !is_string($fields['format'])) $fields['format'] = '';
+		if (is_array($fields['conditions'] ?? null)) {
+			$conditions = $fields['conditions'][$fields['format'] ?? ''] ?? [];
+			$fields['conditions'] = json_encode($conditions, JSON_THROW_ON_ERROR);
+		} elseif (array_key_exists('format', $fields) && !isset($fields['conditions'])) {
+			$fields['conditions'] = '[]';
+		}
+		return parent::load($fields, '');
 	}
 
 	/** Собирает действующие теги по версиям пакетов одной установки. */

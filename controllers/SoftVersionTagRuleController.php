@@ -2,12 +2,14 @@
 
 namespace app\controllers;
 
-use app\models\base\ArmsModel;
+use app\components\Forms\ArmsForm;
 use app\models\Soft;
 use app\models\SoftVersionTagRule;
 use Yii;
 use yii\web\NotFoundHttpException;
 use yii\data\ActiveDataProvider;
+use yii\helpers\Html;
+use yii\web\Response;
 
 /** Управляет правилами тегирования установок ПО. */
 class SoftVersionTagRuleController extends ArmsBaseController
@@ -18,7 +20,7 @@ class SoftVersionTagRuleController extends ArmsBaseController
 	public function accessMap()
 	{
 		return [
-			self::PERM_EDIT=>['create','update','delete'],
+			self::PERM_EDIT=>['create','update','delete','validate'],
 			self::PERM_VIEW=>['index'],
 			self::PERM_VIEW.'-soft'=>['index'],
 		];
@@ -28,7 +30,7 @@ class SoftVersionTagRuleController extends ArmsBaseController
 	public function disabledActions()
 	{
 		return ['view','item','item-by-name','ttip','search','async-grid',
-			'copy','validate','unlink','editable'];
+			'copy','unlink','editable'];
 	}
 
 	/** Сохранение формы доступно по POST, удаление ограничено базовым контроллером. */
@@ -45,13 +47,44 @@ class SoftVersionTagRuleController extends ArmsBaseController
 		if ($softId !== null && !Soft::find()->where(['id'=>$softId])->exists()) {
 			throw new NotFoundHttpException('ПО не найдено.');
 		}
-		return $this->editRule(new SoftVersionTagRule(['soft_ids'=>$softId === null ? [] : [$softId]]), $softId, null);
+		$returnUrl = $this->returnRoute($softId, null);
+		$rules = [new SoftVersionTagRule(['soft_ids'=>$softId === null ? [] : [$softId]])];
+		if (Yii::$app->request->isPost) {
+			$post = Yii::$app->request->post();
+			$rules = SoftVersionTagRule::fromCreateForm($post);
+			// Кнопки изменения состава формы работают с черновиком до общего сохранения.
+			if ($rules[0]->hasErrors()) {
+				return $this->defaultRender('create', ['model'=>$rules[0], 'rules'=>$rules, 'returnUrl'=>$returnUrl]);
+			}
+			if (isset($post['addRule'])) {
+				$copy = new SoftVersionTagRule();
+				$last = end($rules);
+				$copy->format = $last->format;
+				$copy->conditions = $last->conditions;
+				$rules[] = $copy;
+			} elseif (isset($post['removeRule'])) {
+				$index = filter_var($post['removeRule'], FILTER_VALIDATE_INT);
+				if (count($rules) > 1 && $index !== false && isset($rules[$index])) {
+					array_splice($rules, $index, 1);
+				}
+			} elseif (SoftVersionTagRule::saveGroup($rules)) {
+				return $this->defaultReturn($returnUrl, $rules);
+			}
+		}
+		return $this->defaultRender('create', ['model'=>$rules[0], 'rules'=>$rules, 'returnUrl'=>$returnUrl]);
 	}
 
 	/** Редактирует правило, открытое из списка или карточки. */
 	public function actionUpdate(int $id, ?int $softId=null, ?int $tagId=null)
 	{
-		return $this->editRule($this->findRule($id, $softId, $tagId), $softId, $tagId);
+		$rule = $this->findRule($id, $softId, $tagId);
+		$returnUrl = $this->returnRoute($softId, $tagId);
+		$post = Yii::$app->request->post();
+		$rule->loadHistoryComment($post);
+		if ($rule->load($post) && $rule->save()) {
+			return $this->defaultReturn($returnUrl, [$rule]);
+		}
+		return $this->defaultRender('update', ['model'=>$rule, 'returnUrl'=>$returnUrl]);
 	}
 
 	/** Удаляет правило со всеми привязками и возвращает в исходный список. */
@@ -69,17 +102,6 @@ class SoftVersionTagRuleController extends ArmsBaseController
 			?? throw new NotFoundHttpException('Правило не найдено.');
 	}
 
-	/** Обрабатывает отправку общей формы создания и редактирования. */
-	private function editRule(SoftVersionTagRule $rule, ?int $softId, ?int $tagId)
-	{
-		$returnUrl = $this->returnRoute($softId, $tagId);
-		if (Yii::$app->request->isPost) {
-			$rule->loadForm(Yii::$app->request->post());
-			if ($rule->save()) return $this->redirect($returnUrl);
-		}
-		return $this->render('_form', compact('rule','returnUrl'));
-	}
-
 	/** Возвращает маршрут списка, из которого открыли правило. */
 	private function returnRoute(?int $softId, ?int $tagId): array
 	{
@@ -88,13 +110,25 @@ class SoftVersionTagRuleController extends ArmsBaseController
 		return ['index'];
 	}
 
-	/** Готовит POST с группировкой условий, используемой редактором правил. */
-	protected function formPost(ArmsModel $model): array
+	/** Связывает ошибки общих полей и каждой строки с полями ArmsForm. */
+	public function actionValidate($id=null)
 	{
-		return [
-			'soft_ids'=>$model->soft_ids, 'tag_id'=>$model->tag_id, 'format'=>$model->format,
-			'conditions'=>[$model->format=>$model->getConditionsArray()],
-		];
+		if ($id !== null) return parent::actionValidate($id);
+		Yii::$app->response->format = Response::FORMAT_JSON;
+		$post = Yii::$app->request->post();
+		// Состав черновика можно менять, пока обязательные поля ещё пусты.
+		if (isset($post['addRule']) || isset($post['removeRule'])) return [];
+		$rules = SoftVersionTagRule::fromCreateForm($post);
+		$errors = ArmsForm::prepareAttrPlaceholders($rules[0]);
+		foreach ($rules as $index=>$rule) {
+			$rule->scenario = SoftVersionTagRule::SCENARIO_VALIDATION;
+			$rule->validate(null, false);
+			foreach ($rule->getErrors() as $attribute=>$messages) {
+				$field = in_array($attribute, ['format','conditions'], true) ? "[$index]$attribute" : $attribute;
+				$errors[Html::getInputId($rule, $field)] = $messages;
+			}
+		}
+		return $errors;
 	}
 
 	/** Проверяет ограничение HTTP-метода и успешное удаление. */

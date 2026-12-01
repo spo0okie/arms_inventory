@@ -36,32 +36,32 @@ foreach ($formats as $key=>$format) {
 	<?php foreach ($formats as $key=>$format): ?>
 		<fieldset data-format="<?= Html::encode($key) ?>" <?= $key === $selected ? '' : 'hidden disabled' ?>>
 			<div class="d-flex border p-2">
-		<?php foreach (SoftwareVersionFilter::HOST_FIELDS + $format['fields'] as $field=>$definition):
-			[$label,$type] = $definition;
-			$prefix = $conditionsName.'['.$key.']['.$field.']';
-			$condition = $key === $selected ? ($conditions[$field] ?? []) : [];
-			$value = is_string($condition['value'] ?? null) ? $condition['value'] : '';
-			$id = $idPrefix.$key.'-'.$field;
-			$operators = $type === 'distribution' ? ['='=>'='] : SoftwareVersionFilter::OPERATORS;
-		?>
-			<div class="me-3 version-condition" data-label="<?= Html::encode($label) ?>" data-host="<?= isset(SoftwareVersionFilter::HOST_FIELDS[$field]) ? Html::encode($field) : '' ?>">
-				<?= Html::label($label, $id) ?>
-				<div class="d-flex gap-2">
-				<?= Html::dropDownList($prefix.'[op]', $condition['op'] ?? '=', $operators,
-					['class'=>'form-select w-auto condition-op','aria-label'=>'Сравнение: '.$label]) ?>
-				<?php $options = ['id'=>$id,'class'=>'form-control w-auto condition-value','aria-describedby'=>$id.'-hint']; ?>
-				<?php if ($type === 'distribution'):
-					$labels = array_keys(Yii::$app->params['soft.os_patterns']);
-					echo Html::dropDownList($prefix.'[value]', $value, array_combine($labels,$labels), $options + ['prompt'=>'Любой']);
-				else:
-					echo Html::textInput($prefix.'[value]', $value, $options + [
-						'required'=>$field === 'full','placeholder'=>$field === 'full' ? 'Например, 1.14.0-1+deb11u1' : 'Любое значение',
-					]);
-				endif ?>
-				</div>
-				<?= Html::tag('small', Html::encode($definition[2] ?? ''), ['id'=>$id.'-hint','class'=>'form-text']) ?>
-			</div>
-		<?php endforeach ?>
+				<?php foreach (SoftwareVersionFilter::HOST_FIELDS + $format['fields'] as $field=>$definition):
+					[$label,$type] = $definition;
+					$prefix = $conditionsName.'['.$key.']['.$field.']';
+					$condition = $key === $selected ? ($conditions[$field] ?? []) : [];
+					$value = is_string($condition['value'] ?? null) ? $condition['value'] : '';
+					$id = $idPrefix.$key.'-'.$field;
+					$operators = $type === 'distribution' ? ['='=>'='] : SoftwareVersionFilter::OPERATORS;
+				?>
+					<div class="me-3 version-condition" data-label="<?= Html::encode($label) ?>" data-host="<?= isset(SoftwareVersionFilter::HOST_FIELDS[$field]) ? Html::encode($field) : '' ?>">
+						<?= Html::label($label, $id) ?>
+						<div class="d-flex gap-2">
+						<?= Html::dropDownList($prefix.'[op]', $condition['op'] ?? '=', $operators,
+							['class'=>'form-select w-auto condition-op','aria-label'=>'Сравнение: '.$label]) ?>
+						<?php $options = ['id'=>$id,'class'=>'form-control w-auto condition-value','aria-describedby'=>$id.'-hint']; ?>
+						<?php if ($type === 'distribution'):
+							$labels = array_keys(Yii::$app->params['soft.os_patterns']);
+							echo Html::dropDownList($prefix.'[value]', $value, array_combine($labels,$labels), $options + ['prompt'=>'Любой']);
+						else:
+							echo Html::textInput($prefix.'[value]', $value, $options + [
+								'required'=>$field === 'full','placeholder'=>$field === 'full' ? 'Например, 1.14.0-1+deb11u1' : 'Любое значение',
+							]);
+						endif ?>
+						</div>
+						<?= Html::tag('small', Html::encode($definition[2] ?? ''), ['id'=>$id.'-hint','class'=>'form-text']) ?>
+					</div>
+				<?php endforeach ?>
 			</div>
 		</fieldset>
 	<?php endforeach ?>

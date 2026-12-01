@@ -1,35 +1,48 @@
 <?php
 
-use app\models\Soft;
+use app\components\Forms\ArmsForm;
 use app\models\Tags;
-use kartik\select2\Select2;
-use yii\helpers\ArrayHelper;
 use yii\helpers\Html;
 
-$this->title = $rule->isNewRecord ? 'Новое правило тегирования версий' : 'Правило тегирования версий';
-$selected = is_string($rule->format) ? $rule->format : '';
-$tags = Tags::find()->where(['archived'=>0])->orderBy('name')->all();
+/** @var app\models\SoftVersionTagRule $model */
+$creating = $model->isNewRecord;
+$rows = $rules ?? [$model];
+$selectOptions = ['pluginOptions'=>['dropdownParent'=>$modalParent ?? null]];
+$form = ArmsForm::begin(['model'=>$model]);
 ?>
-<h1><?= Html::encode($this->title) ?></h1>
-<?= Html::beginForm() ?>
-	<?= Html::errorSummary($rule) ?>
-	<div class="mb-2">
-		<?= Html::label('Программные продукты', 'rule-products') ?>
-		<?= Select2::widget([
-			'name'=>'soft_ids',
-			'value'=>array_filter($rule->soft_ids, 'is_scalar'),
-			'data'=>Soft::fetchNames(),
-			'options'=>['id'=>'rule-products','multiple'=>true,'placeholder'=>'Выберите продукты','required'=>true],
+	<?php // Enter сохраняет форму независимо от расположения кнопок черновика. ?>
+	<?= Html::submitButton('Сохранить', ['hidden'=>true]) ?>
+	<?= $form->field($model, 'soft_ids')->select2($selectOptions + [
+		'options'=>['data-rule-products'=>true],
+	]) ?>
+	<?= $form->field($model, 'tag_id')->select2($selectOptions + [
+		'linkModel'=>Tags::class,
+		'data'=>Tags::find()->select('name')->where(['archived'=>0])->orderBy('name')->indexBy('id')->column(),
+		'options'=>['data-rule-tag'=>true],
+	]) ?>
+	<?php foreach ($rows as $index=>$row): ?>
+		<?php if (count($rows) > 1): ?>
+			<h2 class="h5">Правило <?= $index + 1 ?></h2>
+		<?php endif ?>
+		<?php $prefix = $creating ? "[$index]" : ''; ?>
+		<?= $this->render('/soft/_version_conditions', [
+			'selected'=>$row->format ?? '', 'conditions'=>$row->getConditionsArray() ?? [],
+			'formatName'=>Html::getInputName($row, $prefix.'format'),
+			'conditionsName'=>Html::getInputName($row, $prefix.'conditions'),
+			'formatField'=>$form->field($row, 'format'),
+			'conditionsField'=>$form->field($row, 'conditions'),
+			'idPrefix'=>Html::getInputId($row, $prefix.'conditions').'-', 'tagging'=>true,
 		]) ?>
-	</div>
-	<?= Html::label('Тег', 'rule-tag') ?>
-	<?= Html::dropDownList('tag_id', $rule->tag_id, ArrayHelper::map($tags,'id','name'), [
-		'id'=>'rule-tag','class'=>'form-select w-auto mb-2','prompt'=>'Выберите тег','required'=>true,
-	]) ?>
-	<?= $this->render('/soft/_version_conditions', [
-		'selected'=>$selected, 'conditions'=>$rule->getConditionsArray() ?? [],
-		'formatName'=>'format', 'conditionsName'=>'conditions', 'idPrefix'=>'rule-', 'tagging'=>true,
-	]) ?>
-	<?= Html::submitButton('Сохранить правило',['class'=>'btn btn-primary']) ?>
-	<?= Html::a('Отмена',$returnUrl,['class'=>'btn btn-secondary']) ?>
-<?= Html::endForm() ?>
+		<?php if (count($rows) > 1): ?>
+			<?= Html::submitButton('Убрать правило', ['name'=>'removeRule','value'=>(string)$index,
+				'formnovalidate'=>true,'class'=>'btn btn-outline-secondary mb-3']) ?>
+		<?php endif ?>
+	<?php endforeach ?>
+	<?php if ($creating): ?>
+		<?= Html::hiddenInput('rulesComplete', '1') ?>
+		<?= Html::submitButton('Ещё одно правило', ['name'=>'addRule','value'=>'1',
+			'formnovalidate'=>true,'class'=>'btn btn-outline-primary']) ?>
+	<?php endif ?>
+	<?= Html::submitButton(count($rows) > 1 ? 'Сохранить правила' : 'Сохранить правило',['class'=>'btn btn-success']) ?>
+	<?= Html::a('Отмена', $returnUrl, ['class'=>'btn btn-secondary']) ?>
+<?php ArmsForm::end(); ?>
