@@ -24,14 +24,8 @@ $form = ArmsForm::begin(['model'=>$model]);
 		<?php if (count($rows) > 1): ?>
 			<h2 class="h5">Правило <?= $index + 1 ?></h2>
 		<?php endif ?>
-		<?php $prefix = $creating ? "[$index]" : ''; ?>
-		<?= $this->render('/soft/_version_conditions', [
-			'selected'=>$row->format ?? '', 'conditions'=>$row->getConditionsArray() ?? [],
-			'formatName'=>Html::getInputName($row, $prefix.'format'),
-			'conditionsName'=>Html::getInputName($row, $prefix.'conditions'),
-			'formatField'=>$form->field($row, 'format'),
-			'conditionsField'=>$form->field($row, 'conditions'),
-			'idPrefix'=>Html::getInputId($row, $prefix.'conditions').'-', 'tagging'=>true,
+		<?= $this->render('_version_conditions', [
+			'form'=>$form, 'rule'=>$row, 'prefix'=>$creating ? "[$index]" : '',
 		]) ?>
 		<?php if (count($rows) > 1): ?>
 			<?= Html::submitButton('Убрать правило', ['name'=>'removeRule','value'=>(string)$index,
