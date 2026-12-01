@@ -219,7 +219,7 @@ class TagsTest extends Unit
     }
     
     /**
-     * Тест метода fetchNames() из базового класса
+     * Список тегов включает архив по умолчанию и поддерживает выбор только действующих.
      */
     public function testFetchNames()
     {
@@ -240,6 +240,7 @@ class TagsTest extends Unit
         $this->assertArrayHasKey($tag1->id, $list);
         $this->assertArrayHasKey($tag2->id, $list);
         $this->assertArrayHasKey($tag3->id, $list);
+        $this->assertSame([$tag1->id=>'Альфа', $tag2->id=>'Бета'], Tags::fetchNames(activeOnly: true));
     }
     
     /**

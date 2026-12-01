@@ -315,6 +315,7 @@ if (!isset($show_archived)) $show_archived=(bool)Yii::$app->request->get('showAr
 | Элемент | Источник | Код |
 |---|---|---|
 | Placeholder | `getAttributePlaceholder()` | `ActiveField::select2()` |
+| Варианты выбора по схеме ссылки | `fetchNames()` связанной модели. Параметры вызова можно задать в `linksSchema` ключом `fetchNamesParams` | `ActiveField::select2()` |
 | Тултипы пунктов списка | мини-карточка связанной модели: `views/<link-class-id>/ttip.php → card.php` (ajax `/<link-class-id>/ttip`) | `Select2FieldAsset`, `ArmsBaseController::actionTtip()` |
 
 ## 5. Тултип объекта (наведение на ссылку объекта в списках/карточках)

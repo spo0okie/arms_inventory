@@ -72,6 +72,15 @@ class Tags extends ArmsModel
     {
         return 'tags';
     }
+
+    /** Возвращает названия тегов по ID в алфавитном порядке для Select2. */
+    public static function fetchNames(bool $activeOnly = false): array
+    {
+        $query = static::find()->select(['name', 'id'])->orderBy(['name'=>SORT_ASC, 'id'=>SORT_ASC]);
+        // При назначении нового тега список ограничен действующими тегами.
+        if ($activeOnly) $query->where(['archived'=>0]);
+        return $query->indexBy('id')->column();
+    }
     
     /**
      * {@inheritdoc}

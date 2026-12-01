@@ -206,10 +206,12 @@ class ActiveField extends \yii\bootstrap5\ActiveField
 
 		//ищем на какую модель ссылается атрибут
 		$linkClass=ArrayHelper::remove($options,'linkModel','');
+		$fetchNamesParams = [];
 
 		//если не передали через опции виджета, то смотрим через схему связей модели
 		if (!$linkClass && $this->model instanceof ArmsModel) {
 			$linkClass=$this->model->attributeLinkClass($this->attribute);
+			$fetchNamesParams = $this->model->attributeLinkSchema($this->attribute)['fetchNamesParams'] ?? [];
 		}
 
 		//выбор цветового маркера: варианты рисуются сразу в целевой раскраске (issue #141)
@@ -223,7 +225,7 @@ class ActiveField extends \yii\bootstrap5\ActiveField
 				if (count($optionAttrs)) $options['options']['options']=$optionAttrs;
 			} else {
 				$options['data']=static::withCurrentValues(
-					$linkClass::fetchNames(),
+					$linkClass::fetchNames(...$fetchNamesParams),
 					$linkClass,
 					Html::getAttributeValue($this->model,$this->attribute)
 				);

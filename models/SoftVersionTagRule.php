@@ -29,6 +29,7 @@ class SoftVersionTagRule extends ArmsModel
 
 	public $linksSchema = [
 		'soft_ids'=>[Soft::class, null, 'loader'=>'soft'],
+		'tag_id'=>[Tags::class, 'fetchNamesParams'=>['activeOnly'=>true]],
 	];
 
 	private array $previousProductIds = [];
