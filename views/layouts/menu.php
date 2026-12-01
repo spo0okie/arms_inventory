@@ -62,7 +62,7 @@ foreach (Places::fetchNames(1) as $idx=> $placeName)
 
 if (count($places)) $places[]='-';
 $places[]=['label' => 'Список помещений','url' => ['/places/index']];
-	
+
 
 $ipams=[];
 foreach (Yii::$app->params['ipamRanges'] as $ipamRange) {
@@ -150,13 +150,13 @@ NavBar::begin([
 					['label' => Sandboxes::$titles, 'url' => ['/sandboxes/index']],
 					['label' => LoginJournal::$title, 'url' => ['/login-journal/index']],
 					['label' => 'Дубликаты', 'url' => ['/comps/dupes?sort=name']],
-					['label' => 'Софт',
-						'items' => [
-							['label' => 'Разработчики', 'url' => ['/manufacturers/index']],
-							['label' => 'Продукты', 'url' => ['/soft/index']],
-							['label' => 'Списки ПО', 'url' => ['/soft-lists/index']],
-						],
-					]
+				],
+			],
+			['label' => 'Софт',
+				'items' => [
+					['label' => 'Разработчики', 'url' => ['/manufacturers/index']],
+					['label' => 'Продукты', 'url' => ['/soft/index']],
+					['label' => 'Списки ПО', 'url' => ['/soft-lists/index']],
 				],
 			],
 			['label' => Techs::$title,
@@ -233,7 +233,7 @@ echo Nav::widget([
 						['label' => 'Выход', 'linkOptions'=>['onclick'=>'$("#logout-form").submit();'],'url'=>'#'],
 					]
 				]
-			
+
 		]
 	]);
 NavBar::end();
