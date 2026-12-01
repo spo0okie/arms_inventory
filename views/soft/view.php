@@ -44,7 +44,6 @@ $tabs[]=[
 			count($model->compRescans)?
 				(\app\components\StripedAlertWidget::widget(['title'=>'Данные устарели, ожидается фоновое сканирование '.count($model->compRescans).' компьютеров']))
 			:'')
-		.$this->render('_version_filter', compact('searchModel','model'))
 		.DynaGridWidget::widget([
 		'header'=>'Установки',
 		'id' => 'soft-comps-list',
@@ -109,4 +108,3 @@ $this->params['navTabs']=$tabs;
 $this->params['tabsParams']=[
 	'cookieName'=>'soft-view-tab-'.$model->id,
 ];
-
