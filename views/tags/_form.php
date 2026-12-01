@@ -24,6 +24,7 @@ use yii\helpers\Html;
 	<?= $form->field($model, 'description')->textarea(['rows' => 3]) ?>
 
 
+    <?= $form->field($model, 'inheritable') ?>
     <?= $form->field($model, 'archived')->checkbox() ?>
 
     <div class="form-group">

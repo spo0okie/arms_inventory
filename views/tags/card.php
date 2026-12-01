@@ -30,5 +30,6 @@ $textColor = $model->getTextColor();
 		'field' => 'description',
 		'title' => false
 	]) ?>
+	<?= ModelFieldWidget::widget(['model' => $model, 'field' => 'inheritable']) ?>
     
 </div>

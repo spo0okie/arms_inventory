@@ -17,6 +17,7 @@ use yii\helpers\Inflector;
  * @property string $description Описание назначения тега
  * @property int $usage_count Количество использований
  * @property bool $archived Признак архивирования
+ * @property bool $inheritable Признак наследования дочерними объектами
  * @property string $created_at Дата создания
  * @property string $updated_at Дата последнего изменения
  * @property string $updated_by Автор последних изменений
@@ -91,8 +92,8 @@ class Tags extends ArmsModel
             [['description'], 'string', 'max' => 255],
             [['usage_count'], 'integer'],
             [['usage_count'], 'default', 'value' => 0],
-            [['archived'], 'boolean'],
-            [['archived'], 'default', 'value' => 0],
+            [['archived', 'inheritable'], 'boolean'],
+            [['archived', 'inheritable'], 'default', 'value' => 0],
             [['created_at', 'updated_at'], 'safe'],
             [['updated_by'], 'string', 'max' => 32],
             [['services_ids'], 'each', 'rule' => ['integer']],
@@ -140,6 +141,11 @@ class Tags extends ArmsModel
                 'type' => 'integer',
                 'readOnly' => true,
                 'typeClass' => \app\types\IntegerType::class,
+            ],
+            'inheritable' => [
+                'label' => 'Наследуемый',
+                'hint' => 'Тег передаётся дочерним сервисам и подразделениям на всех уровнях вложенности.',
+                'typeClass' => \app\types\BooleanType::class,
             ],
             'services_ids' => [
                 'label' => 'Сервисы',

@@ -19,7 +19,7 @@ class TagsSearch extends Tags
         return [
             [['id', 'usage_count'], 'integer'],
             [['name', 'slug', 'color', 'description', 'created_at', 'updated_at', 'updated_by'], 'safe'],
-            [['archived'], 'boolean'],
+            [['archived', 'inheritable'], 'boolean'],
         ];
     }
 
@@ -67,6 +67,7 @@ class TagsSearch extends Tags
             'id' => $this->id,
             'usage_count' => $this->usage_count,
             'archived' => $this->archived,
+            'inheritable' => $this->inheritable,
         ]);
 
         // Фильтрация по частичному совпадению

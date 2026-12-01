@@ -4,32 +4,15 @@ namespace app\models\traits;
 
 use app\models\links\TagsLinks;
 use app\models\Tags;
-use Yii;
-use yii\base\InvalidConfigException;
 use yii\db\ActiveQuery;
+use yii\db\Query;
 
 /**
- * Трейт для добавления функционала тегов к моделям
- * 
- * Использование:
- * 1. Добавить `use TaggableTrait;` в класс модели
- * 2. Добавить в linksSchema:
- *    'tags_ids' => 'tags_ids' => [Tags::class,'services_ids', 'loader' => 'tags','updater'=>[
- * 		'viaTableAttributesValue' => [
- * 			'model_class' => Services::class,
- * 		],
- * 	  ]],
- * 3. Добавить в rules(): [['tags_ids'], 'safe']
- * 4. Добавить в Tags обратные ссылки в linkSchema и getter-relation
+ * Прямые и наследуемые теги моделей с иерархией по parent_id.
+ * Для редактирования назначений загрузчиком tags_ids служит directTags.
  */
 trait TaggableTrait
 {
-    /**
-     * @var array Виртуальный атрибут для работы с формами
-     */
-    //public $tags_ids;
-	
-	
 	/**
 	 * Нам нужно предварительно отфильтровать наш junction table чтобы остались только записи по текущему классу
 	 * @return ActiveQuery
@@ -41,14 +24,37 @@ trait TaggableTrait
 	}
 	
 	/**
-	 * Связь с тегами через junction table
-	 * @return ActiveQuery
-	 * @throws InvalidConfigException
+	 * Возвращает теги, назначенные непосредственно объекту.
 	 */
-	public function getTags()
+	public function getDirectTags(): ActiveQuery
 	{
 		return $this->hasMany(Tags::class, ['id' => 'tag_id'])
 			->via('tagLinks');
 	}
-	
+
+	/** Возвращает собственные теги и наследуемые теги всех предков. */
+	public function getTags(): ActiveQuery
+	{
+		$assigned = (new Query())
+			->select(['link.model_id', 'link.tag_id', 'tag.inheritable'])
+			->from(['link' => TagsLinks::tableName()])
+			->innerJoin(['tag' => Tags::tableName()], 'tag.id = link.tag_id')
+			->where(['link.model_class' => static::class]);
+
+		$inherited = (new Query())
+			->select(['child.id', 'parent_tag.tag_id', 'parent_tag.inheritable'])
+			->from(['child' => static::tableName()])
+			->innerJoin(['parent_tag' => 'hierarchy_tags'], 'parent_tag.model_id = child.parent_id')
+			->where(['parent_tag.inheritable' => 1]);
+
+		// UNION удаляет повторные назначения и останавливает обход циклических связей.
+		$links = (new Query())
+			->select(['model_id', 'tag_id'])
+			->from('hierarchy_tags')
+			->withQuery($assigned->union($inherited), 'hierarchy_tags', true);
+
+		return $this->hasMany(Tags::class, ['id' => 'tag_id'])
+			->viaTable('effective_tag_links', ['model_id' => 'id'],
+				static fn (ActiveQuery $query) => $query->from(['effective_tag_links' => $links]));
+	}
 }

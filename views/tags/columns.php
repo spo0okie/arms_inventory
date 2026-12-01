@@ -14,5 +14,6 @@ return [
     'slug',
 	'color',
     'description',
+    'inheritable',
     'usage_count'
 ];

@@ -31,7 +31,7 @@ class OrgStruct extends ArmsModel
 	use TaggableTrait;
 
 	public $linksSchema = [
-		'tags_ids' => [Tags::class, 'orgStructs_ids', 'loader' => 'tags', 'updater' => [
+		'tags_ids' => [Tags::class, 'orgStructs_ids', 'loader' => 'directTags', 'updater' => [
 			// ID подразделения и сервиса в общей таблице связей могут совпадать.
 			'viaTableCondition' => ['model_class' => OrgStruct::class],
 			'viaTableAttributesValue' => ['model_class' => OrgStruct::class],
@@ -187,7 +187,7 @@ class OrgStruct extends ArmsModel
 		return [
 			'Дочерние подразделения' => $this->children,
 			'Сотрудники' => $this->users,
-			'Теги' => $this->tags,
+			'Теги' => $this->directTags,
 		];
 	}
 	
