@@ -22,15 +22,6 @@ return [
 			'build'=>['Номер пересборки','integer','Число после +b. В 1.14.0-1+b2 это 2.'],
 		],
 	],
-	'debian-stable'=>[
-		'label'=>'Debian stable update (+debNuM)',
-		'pattern'=>'/\A(?<base>(?<upstream>(?:[0-9]+:)?[0-9][a-zA-Z0-9.+:~\-]*)-(?<revision>[0-9a-zA-Z.+~]+))\+deb(?<release>[0-9]+)u(?<update>[0-9]+)\z/D',
-		'fields'=>[
-			'base'=>['Базовая версия пакета','version','Часть перед суффиксом +debNuM.'],
-			'release'=>['Выпуск Debian в версии пакета','integer','Число после deb. В +deb12u1 это 12.'],
-			'update'=>['Обновление Debian','integer','Число после u. В +deb12u1 это 1.'],
-		],
-	],
 	'ubuntu'=>[
 		'label'=>'Ubuntu (NubuntuM)',
 		'pattern'=>'/\A(?<base>(?:[0-9]+:)?[0-9][a-zA-Z0-9.+:~\-]*-[0-9]+)ubuntu(?<revision>[0-9]+(?:\.[0-9]+)*)\z/D',
