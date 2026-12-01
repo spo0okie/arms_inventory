@@ -265,5 +265,14 @@ class Tags extends ArmsModel
                 $query->andWhere(['model_class' => OrgStruct::class]);
             });
     }
+
+    /** Возвращает ПО, в правилах тегирования версий которого используется этот тег. */
+    public function getSoft(): \yii\db\ActiveQuery
+    {
+        return $this->hasMany(Soft::class, ['id' => 'soft_id'])
+            ->viaTable(SoftVersionTagRule::tableName(), ['tag_id' => 'id'], function ($query) {
+                $query->select(['tag_id', 'soft_id'])->distinct();
+            });
+    }
  
 }

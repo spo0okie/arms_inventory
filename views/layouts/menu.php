@@ -157,6 +157,7 @@ NavBar::begin([
 					['label' => 'Разработчики', 'url' => ['/manufacturers/index']],
 					['label' => 'Продукты', 'url' => ['/soft/index']],
 					['label' => 'Списки ПО', 'url' => ['/soft-lists/index']],
+					['label' => 'Правила тегирования версий', 'url' => ['/soft-version-tag-rule/index']],
 				],
 			],
 			['label' => Techs::$title,

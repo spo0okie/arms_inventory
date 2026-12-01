@@ -9,7 +9,9 @@ use app\models\CompsSearch;
 use app\models\LicGroupsSearch;
 use Yii;
 use app\models\Soft;
+use app\models\SoftSearch;
 use app\models\SoftVersionTagRule;
+use yii\db\Query;
 use yii\web\NotFoundHttpException;
 use yii\helpers\Url;
 
@@ -29,6 +31,35 @@ class SoftController extends ArmsBaseController
 	public function disabledActions()
 	{
 		return ['item-by-name'];
+	}
+
+	/** Показывает каталог ПО с переключателем видимости компонентов. */
+	public function actionIndex()
+	{
+		$request = Yii::$app->request;
+		$showComponents = $request->get('showComponents');
+		$searchModel = new SoftSearch();
+		$allProducts = $searchModel->search($request->queryParams);
+		// Продукт может входить в несколько списков ПО, но в каталоге учитывается один раз.
+		$allProducts->query->distinct();
+
+		$withoutComponents = clone $allProducts;
+		$withoutComponents->query = clone $allProducts->query;
+		$componentLink = (new Query())->from('soft_components')->where('soft_components.component_id = soft.id');
+		$withoutComponents->query->andWhere(['not exists', $componentLink]);
+
+		$componentCount = $allProducts->totalCount - $withoutComponents->totalCount;
+		// Как в списке сервисов, показываем найденные компоненты при пустой выдаче без них.
+		$showComponents = $showComponents === null
+			? !$withoutComponents->totalCount && $componentCount > 0
+			: (bool)$showComponents;
+
+		return $this->render('index', [
+			'searchModel'=>$searchModel,
+			'dataProvider'=>$showComponents ? $allProducts : $withoutComponents,
+			'showComponents'=>$showComponents,
+			'componentDelta'=>$showComponents ? -$componentCount : $componentCount,
+		]);
 	}
 	
 	/**
@@ -95,6 +126,16 @@ class SoftController extends ArmsBaseController
 			?? throw new NotFoundHttpException('Правило не найдено.');
 	}
 
+	/** Проверяет право на изменение правил тегирования версий. */
+	public static function canEditVersionRules(): bool
+	{
+		return match (static::customizeAccessPermission(self::PERM_EDIT)) {
+			self::PERM_EVERYONE => true,
+			self::PERM_AUTHENTICATED => !Yii::$app->user->isGuest,
+			default => Yii::$app->user->can(self::PERM_EDIT),
+		};
+	}
+
 	/** Создаёт или редактирует правило тегирования установки ПО. */
 	public function actionVersionRule(int $id, ?int $ruleId=null)
 	{
@@ -108,7 +149,7 @@ class SoftController extends ArmsBaseController
 			// Каждая группа полей в форме принадлежит своему формату.
 			$conditions = is_string($rule->format) ? ($request->post('conditions', [])[$rule->format] ?? []) : [];
 			$rule->conditions = json_encode($conditions, JSON_THROW_ON_ERROR);
-			if ($rule->save()) return $this->redirect(['view','id'=>$id]);
+			if ($rule->save()) return $this->redirect(['view','id'=>$id,'tab'=>'version-rules']);
 		}
 		return $this->render('version-rule', compact('model','rule','conditions'));
 	}
@@ -117,7 +158,7 @@ class SoftController extends ArmsBaseController
 	public function actionDeleteVersionRule(int $id, int $ruleId)
 	{
 		$this->findVersionRule($id, $ruleId)->delete();
-		return $this->redirect(['view','id'=>$id]);
+		return $this->redirect(['view','id'=>$id,'tab'=>'version-rules']);
 	}
 
 	/** Сценарии открытия формы и сохранения нового правила. */

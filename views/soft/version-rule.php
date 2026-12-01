@@ -20,5 +20,5 @@ $tags = Tags::find()->where(['archived'=>0])->orderBy('name')->all();
 		'formatName'=>'format', 'conditionsName'=>'conditions', 'idPrefix'=>'rule-', 'tagging'=>true,
 	]) ?>
 	<?= Html::submitButton('Сохранить правило',['class'=>'btn btn-primary']) ?>
-	<?= Html::a('Отмена',['view','id'=>$model->id],['class'=>'btn btn-secondary']) ?>
+	<?= Html::a('Отмена',['view','id'=>$model->id,'tab'=>'version-rules'],['class'=>'btn btn-secondary']) ?>
 <?= Html::endForm() ?>

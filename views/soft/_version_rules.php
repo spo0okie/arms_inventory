@@ -1,27 +1,17 @@
 <?php
 
 use app\controllers\SoftController;
-use app\helpers\SoftwareVersionFilter;
 use yii\helpers\Html;
 
-$formats = Yii::$app->params['soft.version_formats'];
-$canEdit = match (SoftController::customizeAccessPermission('edit')) {
-	SoftController::PERM_EVERYONE => true,
-	SoftController::PERM_AUTHENTICATED => !Yii::$app->user->isGuest,
-	default => Yii::$app->user->can('edit'),
-};
+$canEdit = SoftController::canEditVersionRules();
 ?>
-<details class="mb-3">
-	<summary>Правила тегирования (<?= count($versionRules) ?>)</summary>
+<div class="mb-3">
+	<?php if (!$versionRules): ?>
+		<p class="text-muted">Правила тегирования пока не заданы.</p>
+	<?php else: ?>
 	<ul>
 	<?php foreach ($versionRules as $rule):
-		$format = $formats[$rule->format] ?? [];
-		$parts = [$format['label'] ?? $rule->format];
-		if ($error = $rule->conditionError()) $parts[] = $error;
-		else foreach ($rule->getConditionsArray() as $field=>$condition) {
-			$definition = SoftwareVersionFilter::HOST_FIELDS[$field] ?? $format['fields'][$field];
-			if (trim($condition['value']) !== '') $parts[] = $definition[0].' '.SoftwareVersionFilter::WORDS[$condition['op']].' '.$condition['value'];
-		}
+		$parts = [$rule->formatLabel, ...$rule->conditionLabels()];
 	?>
 		<li><?= Html::encode('Присвоить тег «'.($rule->tag->name ?? 'Удалённый тег').'» установкам '.$model->descr.' — '.implode(', ', $parts)) ?>
 		<?php if ($canEdit): ?>
@@ -33,5 +23,6 @@ $canEdit = match (SoftController::customizeAccessPermission('edit')) {
 		</li>
 	<?php endforeach ?>
 	</ul>
+	<?php endif ?>
 	<?php if ($canEdit) echo Html::a('Добавить правило',['version-rule','id'=>$model->id],['class'=>'btn btn-outline-primary']); ?>
-</details>
+</div>

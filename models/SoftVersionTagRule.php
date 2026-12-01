@@ -15,10 +15,14 @@ use Yii;
  * @property int $tag_id
  * @property string $format
  * @property string $conditions
+ * @property Soft|null $soft
  * @property Tags $tag
  */
 class SoftVersionTagRule extends ArmsModel
 {
+	public static $title = 'Правило тегирования версий';
+	public static $titles = 'Правила тегирования версий';
+
 	/** Сохраняет правило и инициированный им рескан в одной транзакции. */
 	public function transactions()
 	{
@@ -111,6 +115,33 @@ class SoftVersionTagRule extends ArmsModel
 	public function getTag()
 	{
 		return $this->hasOne(Tags::class, ['id'=>'tag_id']);
+	}
+
+	/** Возвращает продукт, к установкам которого применяется правило. */
+	public function getSoft(): \yii\db\ActiveQuery
+	{
+		return $this->hasOne(Soft::class, ['id'=>'soft_id']);
+	}
+
+	/** Возвращает название формата, сохраняя код удалённого формата. */
+	public function getFormatLabel(): string
+	{
+		return Yii::$app->params['soft.version_formats'][$this->format]['label'] ?? $this->format;
+	}
+
+	/** Формирует текст условий или ошибку ранее сохранённого правила. */
+	public function conditionLabels(): array
+	{
+		if ($error = $this->conditionError()) return [$error];
+
+		$fields = SoftwareVersionFilter::HOST_FIELDS + Yii::$app->params['soft.version_formats'][$this->format]['fields'];
+		$labels = [];
+		foreach ($this->getConditionsArray() as $field=>$condition) {
+			if (trim($condition['value']) !== '') {
+				$labels[] = $fields[$field][0].' '.SoftwareVersionFilter::WORDS[$condition['op']].' '.$condition['value'];
+			}
+		}
+		return $labels;
 	}
 
 	/** Декодирует условия, сохраняя различие между пустым набором и ошибкой. */

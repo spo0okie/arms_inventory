@@ -85,8 +85,8 @@ class SoftSearch extends Soft
 
         // grid filtering conditions
         $filter->andFilterWhere([
-            'id' => $this->id,
-            'manufacturers_id' => $this->manufacturers_id,
+            'soft.id' => $this->id,
+            'soft.manufacturers_id' => $this->manufacturers_id,
 			//'created_at' => $this->created_at,
 			'soft_in_lists.list_id' => $this->soft_lists_ids,
         ]);

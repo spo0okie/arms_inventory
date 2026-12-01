@@ -13,6 +13,7 @@ use yii\widgets\DetailView;
 /* @var $searchModel app\models\SoftSearch */
 /* @var $dataProvider yii\data\ActiveDataProvider */
 /* @var $licProvider yii\data\ActiveDataProvider */
+/* @var $versionRules app\models\SoftVersionTagRule[] */
 
 $this->title = (is_object($model->manufacturer)?$model->manufacturer->name.' ':'').$model->descr;
 //крошки собираются автоматически в layout (views/layouts/main.php)
@@ -44,7 +45,6 @@ $tabs[]=[
 				(\app\components\StripedAlertWidget::widget(['title'=>'Данные устарели, ожидается фоновое сканирование '.count($model->compRescans).' компьютеров']))
 			:'')
 		.$this->render('_version_filter', compact('searchModel','model'))
-		.$this->render('_version_rules', compact('versionRules','model'))
 		.DynaGridWidget::widget([
 		'header'=>'Установки',
 		'id' => 'soft-comps-list',
@@ -79,6 +79,13 @@ $tabs[]=[
 		//'panel'=>true
 	]),
 	'headerOptions'=>['class'=>!$dataProvider->count?'muted-tab':'']
+];
+
+$tabs[]=[
+	'id'=>'version-rules',
+	'label'=>'Правила тегирования '.TabsWidget::badgeStart.count($versionRules).TabsWidget::badgeEnd,
+	'content'=>$this->render('_version_rules', compact('versionRules','model')),
+	'headerOptions'=>['class'=>!$versionRules?'muted-tab':''],
 ];
 
 $tabs[]=[

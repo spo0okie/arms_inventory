@@ -30,6 +30,7 @@ if (!isset($name)) $name=$model->descr;
 		'name'=>$name,
 		'static'=>$static_view,
 		'noDelete'=>$noDelete,
+		'url'=>isset($viewTab)?['/soft/view','id'=>$model->id,'tab'=>$viewTab]:null,
 		'ttipUrl'=>$ttipUrl,
 	]);
 }

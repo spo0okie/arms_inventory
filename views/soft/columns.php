@@ -11,13 +11,14 @@ use kartik\grid\GridView;
 
 $renderer=$this;
 $manufacturers=\app\models\Manufacturers::fetchNames();
+$softItemOptions = $softItemOptions ?? [];
 return [
 	'descr'=> [
-		'value'=>function($data) use ($renderer){
+		'value'=>function($data) use ($renderer, $softItemOptions){
 			return $renderer->render('/soft/item',[
 				'model'=>$data,
 				'name'=>(is_object($data->manufacturer)?$data->manufacturer->name.' ':'').$data->descr
-			]);
+			]+$softItemOptions);
 		}
 	],
 	'comment'=>[
