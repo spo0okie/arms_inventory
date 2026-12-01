@@ -16,6 +16,7 @@
  * @var string $tag тег заголовка
  */
 
+use app\components\ListObjectsWidget;
 use app\components\ModelFieldWidget;
 use app\components\widgets\page\ModelWidget;
 use app\models\NetIps;
@@ -28,43 +29,34 @@ if (empty($models)) return;
 $lines = [];
 foreach ($models as $ace) {
 	//адреса входа с DNS-именами, которые на них указывают
-	$entries = [];
-	foreach ($ace->netIps as $ip) {
-		$names = [];
+	$entryList = ListObjectsWidget::inline($ace->netIps, itemRenderer: static function($ip) {
 		$ignoreHints = [];
 		foreach ($ip->dnsNames as $dnsName) {
-			$names[] = $this->render('/dns-names/item', ['model' => $dnsName, 'static_view' => true]);
 			$ignoreHints[]=$dnsName->fqdn;
 			$ignoreHints[]=$dnsName->host;
 		}
-		$entries[] = ModelWidget::widget([
+		return ModelWidget::widget([
 			'model' => $ip,
 			'options' => [
 				'static_view' => true,
 				'rendered_comment' => $ignoreHints,
 			]
 		])
-			. (count($names) ? ' <span class="small">(' . implode(', ', $names) . ')</span>' : '');
-	}
+			. ListObjectsWidget::inline($ip->dnsNames, ['static_view'=>true], ', ', ' <span class="small">({items})</span>');
+	});
 	//субъект задан не адресом (сеть, ОС, сервис, текст) — показываем как есть
-	if (!count($entries)) foreach ($ace->subjects as $subject) {
-		$entries[] = is_object($subject)
-			? ModelWidget::widget(['model' => $subject, 'options' => ['static_view' => true]])
-			: Html::encode($subject);
-	}
+	if (!$ace->netIps) $entryList = ListObjectsWidget::inline($ace->subjects, ['static_view'=>true]);
 
 	$resource = $ace->acl->resource ?? null;
 	//назначение задано адресом — показываем и узел, которому он принадлежит
 	if ($resource instanceof NetIps) {
-		$nodes = [];
+		$nodes = array_merge($resource->comps, $resource->techs);
 		$ignoreHints = [];
 		foreach ($resource->comps as $node) {
-			$nodes[] = ModelWidget::widget(['model' => $node, 'options' => ['static_view' => true]]);
 			$ignoreHints[] = $node->fqdn;
 			$ignoreHints[] = $node->name;
 		}
 		foreach ($resource->techs as $node) {
-			$nodes[] = ModelWidget::widget(['model' => $node, 'options' => ['static_view' => true]]);
 			if ($node->fqdn) $ignoreHints[] = $node->fqdn;
 			if ($node->name) $ignoreHints[] = $node->name;
 			if ($node->num) $ignoreHints[] = $node->num;
@@ -76,7 +68,7 @@ foreach ($models as $ace) {
 				'rendered_comment' => $ignoreHints,
 			],
 		])
-			.' <span class="small">(' . implode(', ', $nodes) . ')</span>';
+			.ListObjectsWidget::inline($nodes, ['static_view'=>true], ', ', ' <span class="small">({items})</span>');
 	} else	$target = is_object($resource)
 		? ModelWidget::widget(['model' => $resource, 'options' => ['static_view' => true]])
 		: Html::encode((string)$resource);
@@ -88,7 +80,7 @@ foreach ($models as $ace) {
 	]);
 
 	foreach ($ace->forwardRules as $rule) {
-		$lines[] = implode(', ', $entries)
+		$lines[] = $entryList
 			. ($rule['ext'] !== '' ? ' <span class="text-monospace small">' . Html::encode($rule['ext']) . '</span>' : '')
 			. ' ' . $arrow . ' ' . $target
 			. ($rule['int'] !== '' ? '<span class="text-monospace small">:' . Html::encode($rule['int']) . '</span>' : '');

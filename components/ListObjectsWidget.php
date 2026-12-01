@@ -17,7 +17,7 @@ use yii\base\Widget;
 use yii\helpers\Html;
 
 /**
-* Class ItemObjectWidget
+ * Список связей с учётом архивности элементов и разделителей.
  * @package app\components
  * @property ArmsModel[] $models
  */
@@ -27,7 +27,8 @@ class ListObjectsWidget extends Widget
 	public $title;				//заголовок списка
 	public $title_options=[];	//заголовок списка
 	public $show_archived;		//флаг отображения архивного элемента
-	public $item_options=[];	//опции для рендера элемента
+	/** @var array|callable Массив опций элемента или функция (модель, ключ), возвращающая опции. */
+	public $item_options=[];
 	public $card=true;			//завернуть все в разворачиваемую карточку
 	public $card_options=['cardClass'=>'mb-3'];	//опции для рендера карточки
 	public $archived;			//признак того что весь список состоит из архивных элементов
@@ -37,14 +38,30 @@ class ListObjectsWidget extends Widget
 	public $message_on_empty='';//отображать сообщение вместо списка, если он пуст
 	public $itemViewPath;		//путь для рендера элемента
 	public $modelClass;
+	/** @var callable|null Рендер составной строки вместе с подписью и вложенными ссылками. */
+	public $itemRenderer;
 	public $raw_items=false;	//не конвертировать текстовые итемы в HTML (уже сконверчены)
 	public $unique=true;		//показывать только уникальные модели (пропускать повторяющиеся)
 	
+	/** HTML вокруг непустого списка, например скобки рядом с IP. */
+	public string $template='{items}';
+
+	/** Выводит модели и текст без заголовка и карточки, сохраняя порядок и повторы. */
+	public static function inline(array $models, array|callable $options=[], string $glue=', ', string $template='{items}', ?callable $itemRenderer=null): string
+	{
+		return static::widget([
+			'models'=>$models, 'item_options'=>$options, 'glue'=>$glue, 'template'=>$template,
+			'itemRenderer'=>$itemRenderer,
+			'title'=>false, 'card'=>false, 'unique'=>false,
+		]);
+	}
+
 	private $model;
 	private $empty;
 	private $emptyGlue=false;
 	
 	
+	/** Определяет режим архива и оформление списка. */
 	public function init(){
 		parent::init();
 		
@@ -98,81 +115,63 @@ class ListObjectsWidget extends Widget
 		return $model->isArchived;
 	}
 	
+	/** Скрывает всю разметку архивной строки при переключении режима. */
+	private function archivedSpan($html): string {
+		return Html::tag('span',$html,[
+			'class'=>ShowArchivedWidget::$itemClass,
+			'style'=>HtmlHelper::ArchivedDisplay(true,$this->show_archived),
+		]);
+	}
+
 	private function glueItem($archived=false){
 		if ($this->emptyGlue) return $this->glue;
-		return Html::tag(
-			'span',
-			$this->glue,
-			[
-				'class'=>$archived?ShowArchivedWidget::$itemClass:'',
-				'style'=>HtmlHelper::ArchivedDisplay($archived,$this->show_archived),
-			]
-		);
+		return $archived?$this->archivedSpan($this->glue):Html::tag('span',$this->glue);
 	}
 	
+	/** Формирует список в порядке связей, добавляя разделители после проверки повторов. */
 	public function run()
 	{
 		//если список пуст, а пустое не показываем
 		if ($this->empty && !$this->show_empty) return '';
 		
-		//список
 		$listItems=[];
-		//все элементы по порядку
-		$models=array_values($this->models);
-		//признак того что все модели в архиве
-		$allArchived=true;
-		for ($i=0; $i<count($models); $i++) {
-			$model=$models[$i];
-			$allArchived=$allArchived&&$this->isArchived($model);
-			if (is_object($model)) {
-				$itemUUID=$model->uuid();
-				//если мы его уже добавляли, но хотим только уникальные, то пропускаем
-				if ($this->unique && isset($listItems[$itemUUID])) continue;
-				
-				if (isset($this->itemViewPath)) //если у нас явно указан путь рендер файла - используем его
-					$listItems[$itemUUID]=$this->render($this->itemViewPath,ArrayHelper::recursiveOverride([
-						'model'=>$model,'show_archived'=>$this->show_archived
-					],$this->item_options));
-				else //если рендер файл не заявлен, используем внутримодельный
-					$listItems[$itemUUID]=$model->renderItem($this->view,ArrayHelper::recursiveOverride([
-						'show_archived'=>$this->show_archived
-					],$this->item_options));
-			} else {
-				//если мы его уже добавляли, но хотим только уникальные, то пропускаем
-				if ($this->unique && isset($listItems[$model])) continue;
-				if (!$this->raw_items) {
-					$listItems[$model]=Yii::$app->formatter->asText($model);
-				} else {
-					$listItems[$model]=$model;
-				}
+		$seen=[];
+		$hasActive=false;
+		foreach ($this->models as $index=>$model) {
+			if ($this->unique) {
+				$key=is_object($model)?'model:'.$model->uuid():'text:'.$model;
+				if (isset($seen[$key])) continue;
+				$seen[$key]=true;
 			}
-			// -- разделитель --
-			//если это не последний элемент
-			if ($i<count($models)-1) {
-				$archived=false;	//по умолчанию архивных нет
-				if (!$this->emptyGlue) {	//если разделитель не пустой (и его надо скрывать между скрытыми позициями)
-					$archived=true; //то предполагаем что мы между двумя архивными элементами
-					if (!$this->isArchived($model)) {	//если слева не архивный
-						for ($j=$i+1;$j<count($models);$j++) { //проверяем что там справа
-							if (!$this->isArchived($models[$j])) { //если справа есть хоть один не архивный
-								$archived=false;
-								break;
-							}
-						}
-					}
-				}
-				$listItems[]=$this->glueItem($archived);
+
+			// Разделитель виден без архива, если текущий и хотя бы один предыдущий элемент активны.
+			$archived=$this->isArchived($model);
+			if ($listItems) $listItems[]=$this->glueItem($archived || !$hasActive);
+			if (!$archived) $hasActive=true;
+
+			if ($this->itemRenderer!==null) {
+				$item=($this->itemRenderer)($model,$index);
+				$listItems[]=$archived?$this->archivedSpan($item):$item;
+			} elseif (is_object($model)) {
+				$options=is_callable($this->item_options)?($this->item_options)($model,$index):$this->item_options;
+				$options=ArrayHelper::recursiveOverride(['show_archived'=>$this->show_archived],$options);
+				$listItems[]=isset($this->itemViewPath)
+					?$this->render($this->itemViewPath,ArrayHelper::recursiveOverride(['model'=>$model],$options))
+					:$model->renderItem($this->view,$options);
+			} else {
+				$listItems[]=$this->raw_items?$model:Yii::$app->formatter->asText($model);
 			}
 		}
-		
-		$content=implode('',$listItems);
-		if (!$content) $content=$this->message_on_empty;
-		
-		
-		if ($this->title) {
-			//если явно не заявлено что вся карточка архивная, то выставляем то, что выяснили в процессе
-			if (!isset($this->archived)) $this->archived=$allArchived;
 
+		$content=implode('',$listItems);
+		if ($content==='') $content=$this->message_on_empty;
+		elseif ($this->template!=='{items}') {
+			$content=str_replace('{items}',$content,$this->template);
+			// Скобки или стрелка скрываются вместе со всем архивным списком.
+			if (!$hasActive) $content=$this->archivedSpan($content);
+		}
+
+		if ($this->title) {
 			//заголовок
 			$content=Html::tag(
 				'h4',

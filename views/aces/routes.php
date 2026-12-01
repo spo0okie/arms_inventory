@@ -19,6 +19,7 @@
  * @var string $glue
  */
 
+use app\components\ListObjectsWidget;
 use app\components\widgets\page\ModelWidget;
 use app\models\Aces;
 use yii\helpers\Html;
@@ -37,9 +38,8 @@ $lines = [];
 foreach ($routes as $hops) {
 	/** @var Aces $first */
 	$first = reset($hops);
-	$subjects = [];
-	foreach ($first->subjects as $subject) $subjects[] = $renderObject($subject);
-	$line = Html::tag('span', implode(', ', $subjects), ['class' => 'route-subjects']);
+	$subjects = ListObjectsWidget::inline($first->subjects, ['static_view'=>true, 'short'=>true]);
+	$line = Html::tag('span', $subjects, ['class' => 'route-subjects']);
 
 	$prev = null;
 	foreach ($hops as $hop) {

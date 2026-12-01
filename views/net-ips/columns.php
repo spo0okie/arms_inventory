@@ -1,5 +1,6 @@
 <?php
 
+use app\components\ListObjectsWidget;
 use app\components\widgets\page\ModelWidget;
 /* @var $this yii\web\View */
 $renderer=$this;
@@ -22,21 +23,13 @@ return [
 		}
 	],
 	'attached'=>[
-		'value'=>function($data) use ($renderer){
-			$objects=[];
-			
-			if (is_array($data->comps) && count($data->comps)) {
-				foreach ($data->comps as $comp) $objects[]=ModelWidget::widget(['model'=>$comp,'options'=>['static_view'=>false]]);
-			}
-			if (is_array($data->techs) && count($data->techs)) {
-				foreach ($data->techs as $tech) $objects[]=ModelWidget::widget(['model'=>$tech,'options'=>['static_view'=>false]]);
-			}
-			if (is_array($data->users) && count($data->users)) {
-				foreach ($data->users as $user) $objects[]=ModelWidget::widget(['model'=>$user,'options'=>['short'=>true,'static_view'=>false,'noDelete'=>true]]);
-			}
-			
-			if (count($objects)) return implode(', ',$objects);
-			return null;
+		'value'=>static function($data) {
+			$models=array_merge($data->comps,$data->techs,$data->users);
+			return $models ? ListObjectsWidget::inline($models,static fn($model)=>
+				$model instanceof \app\models\Users
+					? ['static_view'=>false,'short'=>true,'noDelete'=>true]
+					: ['static_view'=>false]
+			) : null;
 		}
 	],
 	'comment',

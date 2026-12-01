@@ -14,8 +14,8 @@
  * @var bool $static_view
  */
 
+use app\components\ListObjectsWidget;
 use app\components\ExpandableCardWidget;
-use app\components\widgets\page\ModelWidget;
 use app\models\Comps;
 use app\models\DnsNames;
 use app\models\Techs;
@@ -29,6 +29,7 @@ $rows = [];
 /** @var Comps[] $comps */
 $comps = $model->getComps()->with(['netIps.network', 'sandbox'])->all();
 foreach ($comps as $comp) $rows[] = [
+	'model' => $comp,
 	'sort' => mb_strtolower($comp->name),
 	'type' => ['fas fa-desktop', Comps::$title],
 	'item' => $this->render('/comps/item', ['model' => $comp, 'static_view' => true, 'show_ips' => true]),
@@ -37,6 +38,7 @@ foreach ($comps as $comp) $rows[] = [
 /** @var Techs[] $techs */
 $techs = $model->getTechs()->with(['netIps.network', 'state'])->all();
 foreach ($techs as $tech) if (trim((string)$tech->hostname) !== '') $rows[] = [
+	'model' => $tech,
 	'sort' => mb_strtolower((string)$tech->hostname),
 	'type' => ['fas fa-server', Techs::$title],
 	'item' => $this->render('/techs/item', [
@@ -48,9 +50,8 @@ foreach ($techs as $tech) if (trim((string)$tech->hostname) !== '') $rows[] = [
 /** @var DnsNames[] $names */
 $names = $model->getDnsNames()->with(['netIps.network'])->all();
 foreach ($names as $name) {
-	$ips = [];
-	foreach ($name->netIps as $ip) $ips[] = ModelWidget::widget(['model' => $ip, 'options' => ['static_view' => true]]);
 	$rows[] = [
+		'model' => $name,
 		'sort' => mb_strtolower($name->host),
 		'type' => ['fas fa-at', DnsNames::$title],
 		//в карте зоны суффикс зоны — шум: показываем имя в зоне, у apex — полное имя
@@ -58,7 +59,7 @@ foreach ($names as $name) {
 			'model' => $name, 'static_view' => true,
 			'name' => $name->isApex ? $name->fqdn : $name->host,
 		])
-			. (count($ips) ? ': ' . implode(', ', $ips) : ''),
+			. ListObjectsWidget::inline($name->netIps, ['static_view'=>true], ', ', ': {items}'),
 	];
 }
 
@@ -66,12 +67,12 @@ if (!count($rows)) return;
 
 usort($rows, static fn($a, $b) => strcmp($a['sort'], $b['sort']));
 
-$lines = [];
-foreach ($rows as $row) {
-	[$icon, $title] = $row['type'];
-	$lines[] = Html::tag('span', '', ['class' => $icon . ' small opacity-75 me-1', 'qtip_ttip' => $title, 'qtip_side' => 'right'])
-		. $row['item'];
-}
+// Значок типа и перенос строки переключаются вместе с объектом зоны.
+$lines = ListObjectsWidget::inline(array_column($rows,'model'), glue:'<br />', itemRenderer: static function($model,$index) use ($rows) {
+	$row=$rows[$index];
+	[$icon,$title]=$row['type'];
+	return Html::tag('span','',['class'=>$icon.' small opacity-75 me-1','qtip_ttip'=>$title,'qtip_side'=>'right']).$row['item'];
+});
 ?>
 <h4 class="mt-3">
 	Имена в зоне
@@ -80,7 +81,7 @@ foreach ($rows as $row) {
 	</span>
 </h4>
 <?= ExpandableCardWidget::widget([
-	'content' => implode('<br />', $lines),
+	'content' => $lines,
 	//короткая карта раскрыта сразу, длинная (корпоративный домен) — свёрнута
 	'initialExpand' => count($rows) <= 25,
 	'maxHeight' => '400',

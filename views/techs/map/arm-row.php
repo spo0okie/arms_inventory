@@ -11,6 +11,7 @@
  */
 
 //подгружаем все ОС АРМа
+use app\components\ListObjectsWidget;
 use app\helpers\ArrayHelper;
 use app\models\Techs;
 
@@ -160,17 +161,14 @@ for ($i=0; $i<count($comps); $i++) {
 
             <td class="arm_uphone <?= count($voipPhones)?'tech_voip_phone':'' ?>  <?= $archClass?>" <?= $archDisplay ?> <?= $rowspan ?>>
 		        <?php if (count($voipPhones)) {
-		            $phones=[];
-		            foreach ($voipPhones as $tech) {
-		            	$phones[]=$this->render('/techs/item',[
-		            		'model'=>$tech,
-							'name'=>strlen($tech->comment)?$tech->comment:$tech->attachModel->shortest
-						]);
-		            	$tech->num='rendered';
-		            	ArrayHelper::deleteByField($techs,'num','rendered');
+		            echo ListObjectsWidget::inline($voipPhones,static fn($tech)=>[
+						'name'=>strlen($tech->comment??'')?$tech->comment:$tech->attachModel->shortest,
+					],'<br />');
+					// Уже выведенные телефоны исключаются из остальных строк оборудования.
+					foreach ($voipPhones as $tech) {
+						$tech->num='rendered';
+						ArrayHelper::deleteByField($techs,'num','rendered');
 					}
-		            
-		            echo implode('<br />',$phones);
 		        } ?>
             </td>
 

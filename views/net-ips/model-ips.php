@@ -1,4 +1,5 @@
 <?php
+use app\components\ListObjectsWidget;
 /*
  * Этот файл должен отрендерить IP адреса суффиксом к comps/item или techs/item или users/item
  */
@@ -12,9 +13,4 @@ if (!isset($options)) $options=[];
 if (!isset($glue)) $glue=', ';
 if (!isset($prefix)) $prefix=': ';
 if (!isset($options['static_view'])) $options['static_view']=true;
-$items=[];
-foreach ($model->netIps as $ip) {
-	$items[]=$ip->renderItem($this,$options);
-}
-if (count($items))
-	echo $prefix.implode($glue,$items);
+echo ListObjectsWidget::inline($model->netIps,$options,$glue,$prefix.'{items}');

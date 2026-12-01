@@ -1,5 +1,6 @@
 <?php
 
+use app\components\ListObjectsWidget;
 use app\components\ModelFieldWidget;
 use app\components\TableTreePrefixWidget;
 use app\components\TextFieldWidget;
@@ -31,27 +32,27 @@ foreach ($dataProvider->models as $service) {
 	}
 	
 	if (is_object($service->responsibleRecursive)) if (!isset($totalSupport[$service->responsibleRecursive->id]))
-		$totalSupport[$service->responsibleRecursive->id]=ModelWidget::widget(['model'=>$service->responsibleRecursive,'options'=>['short'=>true]]);
+		$totalSupport[$service->responsibleRecursive->id]=$service->responsibleRecursive;
 
 	if (is_array($service->supportRecursive))
 		foreach ($service->supportRecursive as $user) if (!isset($totalSupport[$user->id]))
-			$totalSupport[$user->id]=ModelWidget::widget(['model'=>$user,'options'=>['short'=>true]]);
+			$totalSupport[$user->id]=$user;
 	
 	if (is_array($service->comps))
 		foreach ($service->comps as $comp) if (!isset($totalComps[$comp->id]))
-			$totalComps[$comp->id]=ModelWidget::widget(['model'=>$comp,'options'=>['short'=>true]]);
+			$totalComps[$comp->id]=$comp;
 
 	if (is_array($service->techs))
 		foreach ($service->techs as $tech) if (!isset($totalTechs[$tech->id]))
-		$totalTechs[$tech->id]=ModelWidget::widget(['model'=>$tech,'options'=>['short'=>true]]);
+		$totalTechs[$tech->id]=$tech;
 }
 
-$totalSupportRendered=implode(', ',$totalSupport);
+$totalSupportRendered=ListObjectsWidget::inline($totalSupport,['short'=>true]);
 if (count($totalSupport)>10)
 	$totalSupportRendered='<span onclick="{$(this).hide();$(\'#segmentsSupportTotal\').show()}">Показать '.count($totalSupport).' человек</span>'.
 		'<span id="segmentsSupportTotal" style="display: none">'.$totalSupportRendered.'</span>';
 
-$totalCompsAndTechsRendered=implode(', ',array_merge($totalComps,$totalTechs));
+$totalCompsAndTechsRendered=ListObjectsWidget::inline(array_merge($totalComps,$totalTechs),['short'=>true]);
 if ((count($totalComps)+count($totalTechs))>10)
 	$totalCompsAndTechsRendered='<span onclick="$(this).hide();$(\'#segmentsCompsAndTechsTotal\').show()">Показать '.(count($totalComps)+count($totalTechs)).' элементов</span>'.
 		'<span id="segmentsCompsAndTechsTotal" style="display: none">'.$totalCompsAndTechsRendered.'</span>';

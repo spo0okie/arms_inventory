@@ -2,7 +2,7 @@
 
 use yii\helpers\Html;
 use app\components\LinkObjectWidget;
-use app\components\widgets\page\ModelWidget;
+use app\components\ListObjectsWidget;
 /* @var $this yii\web\View */
 /* @var $model app\models\NetIps */
 
@@ -24,38 +24,24 @@ if (!isset($static_view)) $static_view=false;
 echo empty($model->name)?'':'<h4>'.\app\components\ModelFieldWidget::renderFieldValue($model,'name').'</h4>';
 echo empty($model->comment)?'':\app\components\ModelFieldWidget::renderFieldValue($model,'comment');
 
-$objects=[];
+// Общий список учитывает архивность при расстановке запятых между всеми типами привязок.
+$objects=array_merge($model->comps,$model->techs,$model->users);
 
-if (is_array($model->comps) && count ($model->comps)) {
-	foreach ($model->comps as $comp) $objects[]=ModelWidget::widget(['model'=>$comp]);
-}
-
-if (is_array($model->techs) && count ($model->techs)) {
-	$techs=[];
-	foreach ($model->techs as $tech) $objects[]=ModelWidget::widget(['model'=>$tech]);
-}
-
-if (is_array($model->users) && count ($model->users)) {
-	$users=[];
-	foreach ($model->users as $user) $objects[]=ModelWidget::widget(['model'=>$user]);
-}
-
-if (count($objects)) echo '<h4>'
-	.\app\components\ModelFieldWidget::renderCompositeTitle($model,['comps','techs','users'],'Привязан к','span')
-	.': '.implode(', ',$objects).'</h4><br />';
+if ($objects) echo '<h4>'
+	.ListObjectsWidget::inline($objects,template:
+		\app\components\ModelFieldWidget::renderCompositeTitle($model,['comps','techs','users'],'Привязан к','span').': {items}'
+	).'</h4><br />';
 
 //DNS-имена, указывающие на адрес (помимо hostname узлов выше); кнопка — одна форма
 //«выбери заведённое или введи новое»: привязывает либо создаёт с привязкой
-$names=[];
-if (is_array($model->dnsNames)) foreach ($model->dnsNames as $dnsName)
-	$names[]=ModelWidget::widget(['model'=>$dnsName,'options'=>['static_view'=>true]]);
+$names=ListObjectsWidget::inline($model->dnsNames,['static_view'=>true]);
 $dnsButton=$static_view?'':Html::a('<i class="fas fa-plus"></i> DNS-имя',
 	['/dns-names/attach-ip','ips_id'=>$model->id],
 	['class'=>'badge text-bg-success open-in-modal-form','data-reload-page-on-submit'=>1,
 		'title'=>'Привязать заведённое DNS-имя или создать новое с этим адресом']);
-if (count($names) || $dnsButton) {
+if ($names!=='' || $dnsButton) {
 	echo '<h4>'.\app\components\ModelFieldWidget::renderFieldTitle($model,'dnsNames',null,'span')
-		.': '.implode(', ',$names).' '.$dnsButton.'</h4><br />';
+		.': '.$names.' '.$dnsButton.'</h4><br />';
 }
 
 ?>

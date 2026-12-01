@@ -1,5 +1,6 @@
 <?php
 
+use app\components\ListObjectsWidget;
 use app\components\DynaGridWidget;
 use yii\helpers\Html;
 use kartik\grid\GridView;
@@ -10,13 +11,7 @@ $renderer=$this;
 return [
 	'networks_ids'=>[
 		'value'=>function($data) use ($renderer){
-			if (is_array($data->networks)) {
-				$output=[];
-				foreach ($data->networks as $network)
-					$output[]=ModelWidget::widget(['model'=>$network]);
-				return implode('<br />',$output);
-			}
-			return '';
+			return ListObjectsWidget::inline($data->networks,glue:'<br />');
 		},
 		'contentOptions'=>[
 			'class'=>'text-right'

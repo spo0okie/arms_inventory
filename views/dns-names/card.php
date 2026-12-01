@@ -1,5 +1,6 @@
 <?php
 
+use app\components\ListObjectsWidget;
 use app\components\LinkObjectWidget;
 use app\components\ModelFieldWidget;
 use app\components\widgets\page\ModelWidget;
@@ -39,17 +40,15 @@ if (!isset($static_view)) $static_view = false;
 
 	//адреса с узлами, к которым они привязаны: к чему относится имя, выводится
 	//именно отсюда (собственных ссылок на узлы и сервисы у имени нет)
-	$ips = [];
-	foreach ($model->netIps as $ip) {
-		$nodes = [];
-		foreach ($ip->comps as $comp) $nodes[] = ModelWidget::widget(['model' => $comp, 'options' => ['static_view' => $static_view]]);
-		foreach ($ip->techs as $tech) $nodes[] = ModelWidget::widget(['model' => $tech, 'options' => ['static_view' => $static_view]]);
-		$ips[] = ModelWidget::widget(['model' => $ip, 'options' => ['static_view' => $static_view]])
-			. (count($nodes) ? ' <span class="opacity-75">&rarr;</span> ' . implode(', ', $nodes) : '');
-	}
-	if (count($ips)) {
+	$ips = ListObjectsWidget::inline($model->netIps, glue: '<br />', itemRenderer: static function($ip) use ($static_view) {
+		$nodes = array_merge($ip->comps, $ip->techs);
+		return ModelWidget::widget(['model' => $ip, 'options' => ['static_view' => $static_view]])
+			. ListObjectsWidget::inline($nodes, ['static_view' => $static_view], ', ',
+				' <span class="opacity-75">&rarr;</span> {items}');
+	});
+	if ($ips!=='') {
 		echo Html::tag('h4', ModelFieldWidget::renderFieldTitle($model, 'netIps'));
-		echo Html::tag('p', implode('<br />', $ips));
+		echo Html::tag('p', $ips);
 	} else {
 		echo Html::tag('p', ModelFieldWidget::renderFieldTitle($model, 'netIps') . ': '
 			. Html::tag('span', 'ни на что не указывает', ['class' => 'opacity-75']));

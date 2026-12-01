@@ -129,13 +129,13 @@ $columns=[
 
 				if (is_object($data->comp)) {
 					foreach ($data->comp->netIps as $ip)
-						$output[$ip->addr]=ModelWidget::widget(['model'=>$ip,'options'=>['static_view'=>true]]);
+						$output[$ip->addr]=$ip;
 				}
 
 				foreach ($data->netIps as $ip)
-					$output[$ip->addr]=ModelWidget::widget(['model'=>$ip,'options'=>['static_view'=>true]]);
+					$output[$ip->addr]=$ip;
 
-				return ExpandableCardWidget::widget(['content'=>implode('<br />',$output)]);
+				return ExpandableCardWidget::widget(['content'=>ListObjectsWidget::inline($output,['static_view'=>true],'<br />')]);
 			}
 			return null;
 		},

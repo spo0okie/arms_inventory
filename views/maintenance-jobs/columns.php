@@ -3,6 +3,7 @@
 /* @var $this yii\web\View */
 /* @var $dataProvider yii\data\ActiveDataProvider */
 
+use app\components\ListObjectsWidget;
 use app\components\gridColumns\ExpandableCardColumn;
 use app\components\TableTreePrefixWidget;
 use app\modules\schedules\models\Schedules;
@@ -42,16 +43,16 @@ return [
 		'value'=>function($data) use ($renderer){
 			$output=[];
 			foreach ($data->comps as $comp) {
-				$output[$comp->sname]=$comp->renderItem($this,['static_view'=>false]);
+				$output[$comp->sname]=$comp;
 			}
 			foreach ($data->techs as $tech) {
-				$output[$tech->sname]=$tech->renderItem($this,['static_view'=>false]);
+				$output[$tech->sname]=$tech;
 			}
 			foreach ($data->services as $service) {
-				$output[$service->name]=$service->renderItem($this,['static_view'=>false]);
+				$output[$service->name]=$service;
 			}
 			ksort($output);
-			return implode('<br />',$output);
+			return ListObjectsWidget::inline($output,['static_view'=>false],'<br />');
 		},
 	],
 ];

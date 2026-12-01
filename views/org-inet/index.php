@@ -1,5 +1,6 @@
 <?php
 
+use app\components\ListObjectsWidget;
 use yii\helpers\Html;
 use kartik\grid\GridView;
 
@@ -31,10 +32,7 @@ $renderer=$this;
 			],
 			'networks_ids' => [
 				'value' => function ($data) use ($renderer) {
-					$output=[];
-					foreach ($data->networks as $network)
-						$output[]=ModelWidget::widget(['model'=>$network,'options'=>['static_view'=>true]]);
-					return implode('<br />',$output);
+					return ListObjectsWidget::inline($data->networks,['static_view'=>true],'<br />');
 				},
 			],
 			'services_id' => [

@@ -1,8 +1,6 @@
 <?php
 
-use yii\helpers\Html;
-use yii\widgets\DetailView;
-use kartik\markdown\Markdown;
+use app\components\ListObjectsWidget;
 
 /* @var $this yii\web\View */
 /* @var $model app\models\Users */
@@ -14,21 +12,15 @@ if (is_object($model)) {
 	foreach ($model->techs as $tech) {
 		//если это телефон с указанным внутренним номером
 		if ($tech->isVoipPhone && $tech->comment) {
-			//рендерим его
-			$phone=$this->render('/techs/item',[
-				'model'=>$tech,
-				'name'=>$tech->comment,
-				'static_view'=>true
-			]);
 			//ищем его номер в списке телефонов пользователя
-			$pos=array_search(trim($tech->comment),$phones);
+			$pos=array_search(trim($tech->comment),$phones,true);
 			if ($pos===false) {
-				$phones[]=$phone;
+				$phones[]=$tech;
 			} else {
-				$phones[$pos]=$phone;
+				$phones[$pos]=$tech;
 			}
 		}
 	}
-	//var_dump($phones);
-	echo implode(', ',$phones);
+	// Текстовые номера и ссылки на аппараты выводятся в исходном порядке.
+	echo ListObjectsWidget::inline($phones,static fn($tech)=>['static_view'=>true,'name'=>$tech->comment]);
 }

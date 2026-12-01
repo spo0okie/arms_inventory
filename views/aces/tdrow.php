@@ -1,5 +1,6 @@
 <?php
 
+use app\components\ListObjectsWidget;
 use app\components\widgets\page\ModelWidget;
 use app\models\Aces;
 
@@ -9,20 +10,7 @@ use app\models\Aces;
 $deleteable=true; //тут переопределить возможность удаления элемента
 if (!isset($static_view)) $static_view=false;
 
-$items=[];
-
-foreach ($model->users as $user)
-	$items[]= ModelWidget::widget(['model'=>$user,'options'=>['static_view'=>true]]);
-
-foreach ($model->comps as $comp)
-	$items[]= ModelWidget::widget(['model'=>$comp,'options'=>['static_view'=>true]]);
-
-foreach ($model->netIps as $ip)
-	$items[]= ModelWidget::widget(['model'=>$ip,'options'=>['static_view'=>true]]);
-
-if (!count($items))
-	$items[]='- не задано -';
-
+$items=array_merge($model->users,$model->comps,$model->netIps);
 
 $accessTypes=[];
 
@@ -37,7 +25,7 @@ if (!count($accessTypes)) $accessTypes[]= Aces::$noAccessName;
 </td>
 
 <td class="ACE objects">
-	<?= implode(' <br /> ',$items) ?>
+	<?= $items ? ListObjectsWidget::inline($items,['static_view'=>true],'<br />') : '- не задано -' ?>
 </td>
 
 

@@ -1,6 +1,5 @@
 <?php
 
-use app\components\LinkObjectWidget;
 use app\components\ModelFieldWidget;
 
 /**

@@ -63,17 +63,13 @@ return [
 	'ip' => [
 		'value' => function ($data) use ($renderer) {
 			if (is_object($data)) {
-				$output=[];
-				/* @var $data Comps */
-				foreach ($data->netIps as $ip) {
+				// Имя ОС уже видно в строке, поэтому исключаем его из подписи IP.
+				$content=ListObjectsWidget::inline($data->netIps,static function($ip) use ($data) {
 					$name=strtolower($ip->name??'');
-					//выводим пояснение к IP только если он не поясняет про FQDN или hostname нашей ОС
 					$sname=$ip->text_addr.(trim($name) && $name!=strtolower($data->name) && $name!=strtolower($data->fqdn)?' ('.$ip->name.')':'');
-					$output[]=ModelWidget::widget(['model'=>$ip,'options'=>['static_view'=>true,'name'=>$sname]]);
-				}
-				return ExpandableCardWidget::widget([
-					'content'=>implode('<br />',$output)
-				]);
+					return ['static_view'=>true,'name'=>$sname];
+				},'<br />');
+				return ExpandableCardWidget::widget(['content'=>$content]);
 			}
 			return null;
 		},

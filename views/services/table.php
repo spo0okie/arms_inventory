@@ -1,5 +1,6 @@
 <?php
 
+use app\components\ListObjectsWidget;
 use app\components\UrlListWidget;
 use app\models\Services;
 use kartik\grid\GridView;
@@ -30,27 +31,27 @@ foreach ($dataProvider->models as $model) {
 	}
 	
 	if (is_object($model->responsibleRecursive)) if (!isset($totalSupport[$model->responsibleRecursive->id]))
-		$totalSupport[$model->responsibleRecursive->id]=ModelWidget::widget(['model'=>$model->responsibleRecursive,'options'=>['short'=>true]]);
+		$totalSupport[$model->responsibleRecursive->id]=$model->responsibleRecursive;
 
 	if (is_array($model->supportRecursive))
 		foreach ($model->supportRecursive as $user) if (!isset($totalSupport[$user->id]))
-			$totalSupport[$user->id]=ModelWidget::widget(['model'=>$user,'options'=>['short'=>true]]);
+			$totalSupport[$user->id]=$user;
 	
 	if (is_array($model->comps))
 		foreach ($model->comps as $comp) if (!isset($totalComps[$comp->id]))
-			$totalComps[$comp->id]=ModelWidget::widget(['model'=>$comp,'options'=>['short'=>true]]);
+			$totalComps[$comp->id]=$comp;
 
 	if (is_array($model->techs))
 		foreach ($model->techs as $tech) if (!isset($totalTechs[$tech->id]))
-		$totalTechs[$tech->id]=ModelWidget::widget(['model'=>$tech,'options'=>['short'=>true]]);
+		$totalTechs[$tech->id]=$tech;
 }
 
-$totalSupportRendered=implode(', ',$totalSupport);
+$totalSupportRendered=ListObjectsWidget::inline($totalSupport,['short'=>true]);
 if (count($totalSupport)>10)
 	$totalSupportRendered='<span onclick="{$(this).hide();$(\'#segmentsSupportTotal\').show()}">Показать '.count($totalSupport).' человек</span>'.
 		'<span id="segmentsSupportTotal" style="display: none">'.$totalSupportRendered.'</span>';
 
-$totalCompsAndTechsRendered=implode(', ',array_merge($totalComps,$totalTechs));
+$totalCompsAndTechsRendered=ListObjectsWidget::inline(array_merge($totalComps,$totalTechs),['short'=>true]);
 if ((count($totalComps)+count($totalTechs))>10)
 	$totalCompsAndTechsRendered='<span onclick="$(this).hide();$(\'#segmentsCompsAndTechsTotal\').show()">Показать '.(count($totalComps)+count($totalTechs)).' элементов</span>'.
 		'<span id="segmentsCompsAndTechsTotal" style="display: none">'.$totalCompsAndTechsRendered.'</span>';
@@ -107,12 +108,12 @@ foreach ($columns as $column) {
 				'attribute' => $column,
 				'header' => 'Отв., поддержка.',
 				'format' => 'raw',
-				'value' => function ($data) use ($renderer) {
-					$output = [];
-					if (is_object($data->responsibleRecursive)) $output[] = '<strong>'.ModelWidget::widget(['model'=>$data->responsibleRecursive,'options'=>['short'=>true]]).'</strong>';
-					if (is_array($data->supportRecursive)) foreach ($data->supportRecursive as $user)
-						$output[] = ModelWidget::widget(['model'=>$user,'options'=>['short'=>true]]);
-					return count($output) ? implode(', ', $output) : null;
+				'value' => static function ($data) {
+					$people=$data->supportRecursive ?? [];
+					if ($data->responsibleRecursive) $people=['responsible'=>$data->responsibleRecursive]+$people;
+					return $people ? ListObjectsWidget::inline($people,static fn($user,$key)=>
+						$key==='responsible' ? ['name'=>'<strong>'.$user->shortName.'</strong>'] : ['short'=>true]
+					) : null;
 				},
 				'contentOptions' => ['class' => $column . '_col'],
 				'footer'=>$totalSupportRendered,
@@ -121,82 +122,26 @@ foreach ($columns as $column) {
 		
 		
 		case 'arms':
-			$render_columns[] = [
-				'attribute' => $column,
-				//'header' => 'Инв. номер',
-				'format' => 'raw',
-				'value' => function ($data) use ($renderer) {
-					$output = [];
-					if (is_array($data->arms)) foreach ($data->arms as $arm)
-						$output[] = ModelWidget::widget(['model'=>$arm,'options'=>['short'=>true]]);
-					return count($output) ? implode(', ', $output) : null;
-				},
-				'contentOptions' => ['class' => $column . '_col']
-			];
-			break;
-		
 		case 'comps':
-			$render_columns[] = [
-				'attribute' => $column,
-				//'header' => 'Инв. номер',
-				'format' => 'raw',
-				'value' => function ($data) use ($renderer) {
-					$output = [];
-					if (is_array($data->comps)) foreach ($data->comps as $comp)
-						$output[] = ModelWidget::widget(['model'=>$comp,'options'=>['short'=>true]]);
-					return count($output) ? implode(', ', $output) : null;
-				},
-				'contentOptions' => ['class' => $column . '_col']
-			];
-			break;
-		
 		case 'techs':
-			$render_columns[] = [
-				'attribute' => $column,
-				'format' => 'raw',
-				'value' => function ($data) use ($renderer) {
-					$output = [];
-					if (is_array($data->techs)) foreach ($data->techs as $tech)
-						$output[] = ModelWidget::widget(['model'=>$tech,'options'=>['short'=>true]]);
-					return count($output) ? implode(', ', $output) : null;
-				},
-				'contentOptions' => ['class' => $column . '_col']
-			];
-			break;
-		
+		case 'places':
 		case 'compsAndTechs':
-			$render_columns[] = [
-				'attribute' => $column,
-				'header' => 'Оборуд./ПК',
-				'format' => 'raw',
-				'value' => function ($data) use ($renderer) {
-					$output = [];
-					if (is_array($data->comps)) foreach ($data->comps as $comp)
-						$output[] = ModelWidget::widget(['model'=>$comp,'options'=>['short'=>true]]);
-					if (is_array($data->techs)) foreach ($data->techs as $tech)
-						$output[] = ModelWidget::widget(['model'=>$tech,'options'=>['short'=>true]]);
-					return count($output) ? implode(', ', $output) : null;
+			$config=[
+				'attribute'=>$column,
+				'format'=>'raw',
+				'value'=>static function ($data) use ($column) {
+					$models=$column==='compsAndTechs' ? array_merge($data->comps,$data->techs) : $data->$column;
+					return $models ? ListObjectsWidget::inline($models,['short'=>true]) : null;
 				},
-				'contentOptions' => ['class' => $column . '_col'],
-				'footer' => $totalCompsAndTechsRendered,
+				'contentOptions'=>['class'=>$column.'_col'],
 			];
+			if ($column==='compsAndTechs') {
+				$config['header']='Оборуд./ПК';
+				$config['footer']=$totalCompsAndTechsRendered;
+			}
+			$render_columns[]=$config;
 			break;
 
-		case 'places':
-			$render_columns[] = [
-				'attribute' => $column,
-				//'header' => 'Инв. номер',
-				'format' => 'raw',
-				'value' => function ($data) use ($renderer) {
-					$output = [];
-					if (is_array($data->places)) foreach ($data->places as $place)
-						$output[] = ModelWidget::widget(['model'=>$place,'options'=>['short'=>true]]);
-					return count($output) ? implode(', ', $output) : null;
-				},
-				'contentOptions' => ['class' => $column . '_col']
-			];
-			break;
-		
 		case 'sites':
 			$render_columns[] = [
 				'attribute' => $column,

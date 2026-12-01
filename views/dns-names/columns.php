@@ -1,5 +1,6 @@
 <?php
 
+use app\components\ListObjectsWidget;
 use app\components\ExpandableCardWidget;
 use app\components\gridColumns\ItemColumn;
 use app\components\widgets\page\ModelWidget;
@@ -24,8 +25,8 @@ return [
 			if (!is_object($data)) return null;
 			$output = [];
 			foreach ($data->netIps as $ip)
-				$output[$ip->addr] = ModelWidget::widget(['model' => $ip, 'options' => ['static_view' => true]]);
-			return count($output) ? ExpandableCardWidget::widget(['content' => implode('<br />', $output)]) : null;
+				$output[$ip->addr] = $ip;
+			return count($output) ? ExpandableCardWidget::widget(['content' => ListObjectsWidget::inline($output,['static_view'=>true],'<br />')]) : null;
 		},
 	],
 	'comment',

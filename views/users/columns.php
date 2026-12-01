@@ -1,5 +1,6 @@
 <?php
 
+use app\components\ListObjectsWidget;
 use yii\helpers\Html;
 use kartik\grid\GridView;
 
@@ -40,30 +41,14 @@ return [
 		}
 	],
 	'techs'=>[
-		'value' => function($data)use($renderer){
-			$arms=$data->techs;
-			if (!is_array($arms)||! count($arms)) {
-					return null;
-			} else {
-				$items=[];
-				foreach ($arms as $arm)
-					$items[]=ModelWidget::widget(['model'=>$arm,'options'=>['static_view'=>true]]);
-				return implode('<br />',$items);
-			}
+		'value' => static function($data){
+			return $data->techs ? ListObjectsWidget::inline($data->techs,['static_view'=>true],'<br />') : null;
 		}
 	],
 	'arms'=>[
-		'value' => function($data)use($renderer){
-			$arms=$data->techs;
-			if (!is_array($arms)||! count($arms)) {
-				return null;
-			} else {
-				$items=[];
-				foreach ($arms as $arm)
-					if ($arm->model->type->is_computer??false)
-						$items[]=ModelWidget::widget(['model'=>$arm,'options'=>['static_view'=>true]]);
-				return implode('<br />',$items);
-			}
+		'value' => static function($data){
+			$arms=array_filter($data->techs,static fn($tech)=>$tech->model->type->is_computer??false);
+			return $arms ? ListObjectsWidget::inline($arms,['static_view'=>true],'<br />') : null;
 		}
 	],
 	//где сотрудник работает сейчас и работал недавно — то же, что блок «Входы на ПК» в карточке.
