@@ -13,15 +13,21 @@ use yii\helpers\Html;
 <div class="tags-form">
 
     <?php $form = ArmsForm::begin(); ?>
+    <div class="row">
+	    <div class="col-4"><?= $form->field($model, 'name')->textInput(['maxlength' => true]) ?></div>
+	    <div class="col-4"><?= $form->field($model, 'color') ?></div>
+	    <div class="col-4"><?= $form->field($model, 'slug') ?></div>
+    </div>
 
-    <?= $form->field($model, 'name')->textInput(['maxlength' => true]) ?>
 
-    <?php //цветовой пикер подставит ColorType::renderInput ?>
-    <?= $form->field($model, 'color') ?>
-	<?= $form->field($model, 'slug') ?>
+    <div class="row">
+    	<div class="col-7"><?= $form->field($model, 'description')->textAutoresize(['rows' => 2]) ?></div>
+     	<div class="col-5"><?= $form->field($model, 'links')->textAutoresize(['rows' => 2]) ?></div>
+    </div>
 
 
-	<?= $form->field($model, 'description')->textarea(['rows' => 3]) ?>
+
+
 
 
     <?= $form->field($model, 'inheritable') ?>

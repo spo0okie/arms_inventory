@@ -15,6 +15,7 @@ use yii\helpers\Inflector;
  * @property string $slug Уникальный идентификатор
  * @property string $color Цвет фона в HEX формате
  * @property string $description Описание назначения тега
+ * @property string|null $links Ссылки на связанные ресурсы, по одной на строку
  * @property int $usage_count Количество использований
  * @property bool $archived Признак архивирования
  * @property bool $inheritable Признак наследования дочерними объектами
@@ -96,6 +97,8 @@ class Tags extends ArmsModel
             [['color'], 'string', 'max' => 7],
             [['color'], 'match', 'pattern' => '/^#[0-9A-Fa-f]{6}$/', 'message' => 'Цвет должен быть в формате HEX (#RRGGBB)'],
             [['description'], 'string', 'max' => 255],
+            // Формат ввода и вывод ссылок задаёт общий тип атрибута links.
+            [['links'], 'string'],
             [['usage_count'], 'integer'],
             [['usage_count'], 'default', 'value' => 0],
             [['archived', 'inheritable'], 'boolean'],
@@ -137,8 +140,8 @@ class Tags extends ArmsModel
             'description' => [
                 'label' => 'Описание',
                 'hint' => 'Краткое описание назначения тега (до 255 символов)',
-                'type' => 'string',
-                'typeClass' => \app\types\StringType::class,
+                'type' => 'text',
+                'typeClass' => \app\types\TextType::class,
             ],
             'usage_count' => [
                 'label' => 'Использований',

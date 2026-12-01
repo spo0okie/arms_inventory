@@ -5,7 +5,7 @@ use app\components\ModelFieldWidget;
 
 /**
  * Карточка тега для view и tooltip
- * 
+ *
  * @var yii\web\View $this
  * @var app\models\Tags $model
  * @var $static_view
@@ -15,21 +15,24 @@ use app\components\ModelFieldWidget;
 $textColor = $model->getTextColor();
 ?>
 
-<div class="tags-card">
-    
-	<h1>
-		<?= $model->renderItem($this,[
-			'static_view'=>$static_view,
-			'noDelete'=>$static_view,
-			'hideUndeletable'=>false,
-		]) ?>
-	</h1>
+<div class="tags-card d-flex">
 
-	<?= ModelFieldWidget::widget([
-		'model' => $model,
-		'field' => 'description',
-		'title' => false
-	]) ?>
-	<?= ModelFieldWidget::widget(['model' => $model, 'field' => 'inheritable']) ?>
-    
+	<div class="me-5">
+		<h1>
+			<?= $model->renderItem($this,[
+				'static_view'=>$static_view,
+				'noDelete'=>$static_view,
+				'hideUndeletable'=>false,
+			]) ?>
+		</h1>
+
+		<?= ModelFieldWidget::widget([
+			'model' => $model,
+			'field' => 'description',
+			'title' => false
+		]) ?>
+	</div>
+
+	<?= ModelFieldWidget::widget(['model' => $model, 'field' => 'links']) ?>
+
 </div>
