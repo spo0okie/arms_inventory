@@ -17,7 +17,7 @@ $canEdit = SoftController::canEditVersionRules();
 		<?php if ($canEdit): ?>
 			<?= Html::a('Изменить',['version-rule','id'=>$model->id,'ruleId'=>$rule->id]) ?>
 			<?= Html::a('Удалить',['delete-version-rule','id'=>$model->id,'ruleId'=>$rule->id],[
-				'data-method'=>'post','data-confirm'=>'Удалить правило тегирования?',
+				'data-method'=>'post','data-confirm'=>'Удалить правило тегирования для всех связанных продуктов?',
 			]) ?>
 		<?php endif ?>
 		</li>

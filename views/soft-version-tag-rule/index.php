@@ -10,10 +10,12 @@ use yii\helpers\Html;
 
 $this->title = SoftVersionTagRule::$titles;
 $columns = [
-	'soft_id'=>[
+	'soft_ids'=>[
+		'enableSorting'=>false,
 		'value'=>static fn (SoftVersionTagRule $rule)=>$rule->soft
-			? Html::a(Html::encode($rule->soft->name), ['/soft/view','id'=>$rule->soft_id,'tab'=>'version-rules'])
-			: 'Удалённый продукт',
+			? implode('<br>', array_map(static fn ($soft)=>Html::a(Html::encode($soft->name),
+				['/soft/view','id'=>$soft->id,'tab'=>'version-rules']), $rule->soft))
+			: 'Нет связанных продуктов',
 	],
 	'tag_id'=>[
 		'value'=>static fn (SoftVersionTagRule $rule)=>$rule->tag
@@ -33,15 +35,19 @@ if (SoftController::canEditVersionRules()) {
 	$columns['actions'] = [
 		'label'=>'Действия',
 		'enableSorting'=>false,
-		'value'=>static fn (SoftVersionTagRule $rule)=>$rule->soft
-			? Html::a('Изменить', ['/soft/version-rule','id'=>$rule->soft_id,'ruleId'=>$rule->id])
-			: '',
+		'value'=>static fn (SoftVersionTagRule $rule)=>Html::a('Изменить', ['/soft/version-rule','ruleId'=>$rule->id])
+			.' '.Html::a('Удалить', ['/soft/delete-version-rule','ruleId'=>$rule->id], [
+				'data-method'=>'post','data-confirm'=>'Удалить правило тегирования для всех связанных продуктов?',
+			]),
 	];
 }
 
 echo DynaGridWidget::widget([
 	'id'=>'soft-version-tag-rule-index',
 	'header'=>$this->title,
+	'createButton'=>SoftController::canEditVersionRules()
+		? Html::a('Добавить правило', ['/soft/version-rule'], ['class'=>'btn btn-success'])
+		: null,
 	'model'=>new SoftVersionTagRule(),
 	'columns'=>$columns,
 	'dataProvider'=>$dataProvider,

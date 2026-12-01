@@ -4006,20 +4006,32 @@ UNLOCK TABLES;
 
 --
 -- Table structure for table `soft_version_tag_rules`
--- Схема из M261126120000CreateSoftVersionTagRules; правила создают сами тесты.
+-- Правила и привязки создают сами тесты.
 --
 
+DROP TABLE IF EXISTS `soft_version_tag_rule_products`;
 DROP TABLE IF EXISTS `soft_version_tag_rules`;
 CREATE TABLE `soft_version_tag_rules` (
   `id` int NOT NULL AUTO_INCREMENT,
-  `soft_id` int NOT NULL,
   `tag_id` int NOT NULL,
   `format` varchar(255) NOT NULL,
   `conditions` text NOT NULL,
   PRIMARY KEY (`id`),
-  KEY `idx-version-rule-soft` (`soft_id`),
   KEY `idx-version-rule-tag` (`tag_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `soft_version_tag_rule_products` (
+  `rule_id` int NOT NULL,
+  `soft_id` int NOT NULL,
+  PRIMARY KEY (`rule_id`,`soft_id`),
+  KEY `idx-version-rule-product` (`soft_id`),
+  CONSTRAINT `fk-version-rule-product-rule` FOREIGN KEY (`rule_id`) REFERENCES `soft_version_tag_rules` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk-version-rule-product-soft` FOREIGN KEY (`soft_id`) REFERENCES `soft` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `migration` (`version`, `apply_time`) VALUES
+  ('app\\migrations\\M261126120000CreateSoftVersionTagRules',1795694400),
+  ('app\\migrations\\M261201120000LinkSoftVersionTagRulesToProducts',1796126400);
 
 --
 -- Table structure for table `tags`

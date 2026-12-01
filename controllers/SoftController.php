@@ -106,7 +106,7 @@ class SoftController extends ArmsBaseController
 			'searchModel'=>$searchModel,
 			'dataProvider'=>$dataProvider,
 			'licProvider'=>$licProvider,
-			'versionRules'=>SoftVersionTagRule::find()->where(['soft_id'=>$id])->with('tag')->orderBy('id')->all(),
+			'versionRules'=>SoftVersionTagRule::findForSoft($id)->with('tag')->orderBy('id')->all(),
 		]);
 	}
 
@@ -119,10 +119,11 @@ class SoftController extends ArmsBaseController
 		return $behaviors;
 	}
 
-	/** Ищет правило только среди правил открытого продукта. */
-	private function findVersionRule(int $id, int $ruleId): SoftVersionTagRule
+	/** Ищет правило и проверяет привязку, если открыта карточка продукта. */
+	private function findVersionRule(?int $id, int $ruleId): SoftVersionTagRule
 	{
-		return SoftVersionTagRule::findOne(['id'=>$ruleId,'soft_id'=>$id])
+		$query = $id === null ? SoftVersionTagRule::find() : SoftVersionTagRule::findForSoft($id);
+		return $query->andWhere(['id'=>$ruleId])->one()
 			?? throw new NotFoundHttpException('Правило не найдено.');
 	}
 
@@ -137,41 +138,53 @@ class SoftController extends ArmsBaseController
 	}
 
 	/** Создаёт или редактирует правило тегирования установки ПО. */
-	public function actionVersionRule(int $id, ?int $ruleId=null)
+	public function actionVersionRule(?int $id=null, ?int $ruleId=null)
 	{
-		$model = $this->findModel($id);
-		$rule = $ruleId === null ? new SoftVersionTagRule(['soft_id'=>$id]) : $this->findVersionRule($id, $ruleId);
+		if ($id !== null) $this->findModel($id);
+		$rule = $ruleId === null ? new SoftVersionTagRule(['soft_ids'=>$id === null ? [] : [$id]]) : $this->findVersionRule($id, $ruleId);
+		$returnUrl = $this->versionRuleReturnUrl($id);
 		$conditions = $rule->getConditionsArray() ?? [];
 		$request = Yii::$app->request;
 		if ($request->isPost) {
-			$rule->format = $request->post('format');
-			$rule->tag_id = $request->post('tag_id');
+			$rule->soft_ids = $request->post('soft_ids', []);
+			$format = $request->post('format');
+			$tagId = $request->post('tag_id');
+			$rule->format = is_string($format) ? $format : '';
+			$rule->tag_id = is_scalar($tagId) ? $tagId : null;
 			// Каждая группа полей в форме принадлежит своему формату.
-			$conditions = is_string($rule->format) ? ($request->post('conditions', [])[$rule->format] ?? []) : [];
+			$postedConditions = $request->post('conditions', []);
+			$conditions = is_array($postedConditions) ? ($postedConditions[$rule->format] ?? []) : [];
 			$rule->conditions = json_encode($conditions, JSON_THROW_ON_ERROR);
-			if ($rule->save()) return $this->redirect(['view','id'=>$id,'tab'=>'version-rules']);
+			if ($rule->save()) return $this->redirect($returnUrl);
 		}
-		return $this->render('version-rule', compact('model','rule','conditions'));
+		return $this->render('version-rule', compact('rule','conditions','returnUrl'));
 	}
 
-	/** Удаляет выбранное правило из карточки ПО. */
-	public function actionDeleteVersionRule(int $id, int $ruleId)
+	/** Удаляет общее правило со всеми привязками. */
+	public function actionDeleteVersionRule(int $ruleId, ?int $id=null)
 	{
 		$this->findVersionRule($id, $ruleId)->delete();
-		return $this->redirect(['view','id'=>$id,'tab'=>'version-rules']);
+		return $this->redirect($this->versionRuleReturnUrl($id));
+	}
+
+	private function versionRuleReturnUrl(?int $id): array
+	{
+		return $id === null ? ['/soft-version-tag-rule/index'] : ['view','id'=>$id,'tab'=>'version-rules'];
 	}
 
 	/** Сценарии открытия формы и сохранения нового правила. */
 	public function testVersionRule(): array
 	{
-		$softId = $this->getTestData()['full']->id;
-		$rule = ModelFactory::create(SoftVersionTagRule::class, ['overrides'=>['soft_id'=>$softId]]);
+		$products = $this->getTestData();
+		$softId = $products['full']->id;
+		$rule = ModelFactory::create(SoftVersionTagRule::class, ['overrides'=>['soft_ids'=>[$softId]]]);
 		return [
 			['name'=>'create-form', 'GET'=>['id'=>$softId], 'response'=>200],
 			['name'=>'edit-form', 'GET'=>['id'=>$softId, 'ruleId'=>$rule->id], 'response'=>200],
 			[
 				'name'=>'create', 'GET'=>['id'=>$softId], 'response'=>302,
 				'POST'=>[
+					'soft_ids'=>[$softId, $products['empty']->id],
 					'tag_id'=>$rule->tag_id,
 					'format'=>$rule->format,
 					// Форма группирует условия по формату версии.
@@ -185,7 +198,7 @@ class SoftController extends ArmsBaseController
 	public function testDeleteVersionRule(): array
 	{
 		$softId = $this->getTestData()['empty']->id;
-		$rule = ModelFactory::create(SoftVersionTagRule::class, ['overrides'=>['soft_id'=>$softId]]);
+		$rule = ModelFactory::create(SoftVersionTagRule::class, ['overrides'=>['soft_ids'=>[$softId]]]);
 		$params = ['id'=>$softId, 'ruleId'=>$rule->id];
 		return [
 			['name'=>'get-not-allowed', 'GET'=>$params, 'response'=>405],

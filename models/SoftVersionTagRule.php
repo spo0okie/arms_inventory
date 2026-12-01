@@ -9,13 +9,15 @@ use app\models\base\ArmsModel;
 use app\types\StringType;
 use app\types\TextType;
 use Yii;
+use yii\db\ActiveQuery;
+use yii\db\Query;
 
-/** Условие назначения тега установке конкретного продукта.
- * @property int $soft_id
+/** Условие назначения тега установкам выбранных продуктов.
+ * @property int[] $soft_ids
  * @property int $tag_id
  * @property string $format
  * @property string $conditions
- * @property Soft|null $soft
+ * @property Soft[] $soft
  * @property Tags $tag
  */
 class SoftVersionTagRule extends ArmsModel
@@ -23,26 +25,67 @@ class SoftVersionTagRule extends ArmsModel
 	public static $title = 'Правило тегирования версий';
 	public static $titles = 'Правила тегирования версий';
 
+	public const PRODUCTS_TABLE = 'soft_version_tag_rule_products';
+
+	public $linksSchema = [
+		'soft_ids'=>[Soft::class, null, 'loader'=>'soft'],
+	];
+
+	private array $previousProductIds = [];
+
 	/** Сохраняет правило и инициированный им рескан в одной транзакции. */
 	public function transactions()
 	{
 		return [self::SCENARIO_DEFAULT=>self::OP_ALL];
 	}
 
-	/** Пересчитывает обнаружения обоих продуктов, если правило было перенесено. */
+	/** Запоминает привязки до записи правила и обновления таблицы связей. */
+	public function beforeSave($insert)
+	{
+		if (!parent::beforeSave($insert)) return false;
+		$this->previousProductIds = $insert ? [] : $this->storedProductIds();
+		return true;
+	}
+
+	/** Пересчитывает обнаружения у продуктов, которых коснулось изменение. */
 	public function afterSave($insert, $changedAttributes)
 	{
 		parent::afterSave($insert, $changedAttributes);
-		if (!$insert && !$changedAttributes) return;
-		if (!empty($changedAttributes['soft_id'])) Soft::rescanInstallations($changedAttributes['soft_id']);
-		Soft::rescanInstallations($this->soft_id);
+		$current = $this->storedProductIds();
+		$previous = $this->previousProductIds;
+		$affected = $insert || $changedAttributes
+			? array_unique(array_merge($previous, $current))
+			: array_merge(array_diff($previous, $current), array_diff($current, $previous));
+		foreach ($affected as $softId) Soft::rescanInstallations($softId);
 	}
 
-	/** Обновляет установки бывшего владельца правила после удаления. */
+	/** Запоминает продукты, пока каскадное удаление ещё не удалило привязки. */
+	public function beforeDelete()
+	{
+		if (!parent::beforeDelete()) return false;
+		$this->previousProductIds = $this->storedProductIds();
+		return true;
+	}
+
+	/** Обновляет установки всех продуктов после удаления правила. */
 	public function afterDelete()
 	{
 		parent::afterDelete();
-		Soft::rescanInstallations($this->soft_id);
+		foreach ($this->previousProductIds as $softId) Soft::rescanInstallations($softId);
+	}
+
+	/** Читает актуальные привязки и сериализует изменения одного правила. */
+	private function storedProductIds(): array
+	{
+		$db = static::getDb();
+		$command = (new Query())->select('products.soft_id')->from(['rule'=>static::tableName()])
+			->leftJoin(['products'=>self::PRODUCTS_TABLE], 'products.rule_id = rule.id')
+			->where(['rule.id'=>$this->id])->createCommand($db);
+		if ($db->driverName === 'mysql') {
+			$params = $command->params;
+			$command->setSql($command->getSql().' FOR UPDATE')->bindValues($params);
+		}
+		return array_values(array_filter($command->queryColumn()));
 	}
 
 	/** Таблица правил продукта. */
@@ -61,7 +104,8 @@ class SoftVersionTagRule extends ArmsModel
 	public function attributeData()
 	{
 		return array_merge(parent::attributeData(), [
-			'soft_id'=>['Программный продукт', 'hint'=>'Карточка ПО, к установкам которого применяется правило.'],
+			'soft_ids'=>['Программные продукты', 'hint'=>'ПО, к установкам которого применяется правило.',
+				'typeClass'=>\app\types\LinkType::class],
 			'tag_id'=>['Тег', 'hint'=>'Неархивный тег, который показывается у подходящей установки.'],
 			'format'=>[
 				'Формат версии',
@@ -81,8 +125,12 @@ class SoftVersionTagRule extends ArmsModel
 	public function rules()
 	{
 		return [
-			[['soft_id','tag_id','format','conditions'],'required'],
-			[['soft_id','tag_id'],'integer'],
+			['soft_ids','filter','filter'=>static fn ($ids)=>is_array($ids)
+				? array_values(array_unique($ids, SORT_REGULAR)) : []],
+			[['soft_ids','tag_id','format','conditions'],'required'],
+			['soft_ids','each','rule'=>['integer','min'=>1]],
+			['soft_ids','exist','targetClass'=>Soft::class,'targetAttribute'=>'id','allowArray'=>true],
+			['tag_id','integer'],
 			['tag_id','exist','targetClass'=>Tags::class,'targetAttribute'=>'id','filter'=>['archived'=>0]],
 			['format','in','range'=>array_keys(Yii::$app->params['soft.version_formats']),'strict'=>true],
 			['conditions','validateConditions'],
@@ -101,9 +149,10 @@ class SoftVersionTagRule extends ArmsModel
 			$field = array_key_first($formats[$this->format]['fields'] ?? []);
 			$this->conditions = $field === null ? '{}' : json_encode([$field=>['op'=>'=', 'value'=>'1']], JSON_THROW_ON_ERROR);
 		}
-		if (!array_key_exists('soft_id', $overrides)) {
-			$this->soft_id = Soft::find()->select('id')->orderBy('id')->scalar()
+		if (!array_key_exists('soft_ids', $overrides)) {
+			$softId = Soft::find()->select('id')->orderBy('id')->scalar()
 				?: ModelFactory::create(Soft::class, ['seed'=>$context->seed])?->id;
+			$this->soft_ids = $softId ? [$softId] : [];
 		}
 		if (!array_key_exists('tag_id', $overrides)) {
 			$this->tag_id = Tags::find()->select('id')->where(['archived'=>0])->orderBy('id')->scalar()
@@ -117,10 +166,18 @@ class SoftVersionTagRule extends ArmsModel
 		return $this->hasOne(Tags::class, ['id'=>'tag_id']);
 	}
 
-	/** Возвращает продукт, к установкам которого применяется правило. */
-	public function getSoft(): \yii\db\ActiveQuery
+	/** Возвращает продукты, к установкам которых применяется правило. */
+	public function getSoft(): ActiveQuery
 	{
-		return $this->hasOne(Soft::class, ['id'=>'soft_id']);
+		return $this->hasMany(Soft::class, ['id'=>'soft_id'])
+			->viaTable(self::PRODUCTS_TABLE, ['rule_id'=>'id']);
+	}
+
+	/** Ограничивает выборку правил привязками к указанному продукту. */
+	public static function findForSoft(int $softId): ActiveQuery
+	{
+		return static::find()->where(['id'=>(new Query())->select('rule_id')
+			->from(self::PRODUCTS_TABLE)->where(['soft_id'=>$softId])]);
 	}
 
 	/** Возвращает название формата, сохраняя код удалённого формата. */

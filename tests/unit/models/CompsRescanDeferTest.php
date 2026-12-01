@@ -147,7 +147,7 @@ class CompsRescanDeferTest extends Unit
 		Yii::$app->params['soft.deferred_rescan'] = true;
 		$tag = new \app\models\Tags(['name'=>uniqid('queue-'),'color'=>'#ff0000']);
 		$this->assertTrue($tag->save());
-		$rule = new \app\models\SoftVersionTagRule(['soft_id'=>$product->id,'tag_id'=>$tag->id,
+		$rule = new \app\models\SoftVersionTagRule(['soft_ids'=>[$product->id],'tag_id'=>$tag->id,
 			'format'=>'debian-stable','conditions'=>'{}']);
 		$this->assertTrue($rule->save());
 		$this->assertEquals([$new->id], $queue());
@@ -183,11 +183,11 @@ class CompsRescanDeferTest extends Unit
 		$tag = new \app\models\Tags(['name'=>'test-version-'.uniqid(),'color'=>'#ff0000']);
 		$this->assertTrue($tag->save());
 		$rule = new \app\models\SoftVersionTagRule([
-			'soft_id'=>$product->id,'tag_id'=>$tag->id,'format'=>'debian-stable',
+			'soft_ids'=>[$product->id],'tag_id'=>$tag->id,'format'=>'debian-stable',
 			'conditions'=>json_encode(['release'=>['op'=>'=','value'=>'13'],'update'=>['op'=>'<','value'=>'11']]),
 		]);
 		$this->assertTrue($rule->save());
-		$rules = \app\models\SoftVersionTagRule::find()->where(['soft_id'=>$product->id])->with('tag')->all();
+		$rules = \app\models\SoftVersionTagRule::findForSoft($product->id)->with('tag')->all();
 		// Два совпадения дают один тег конкретной установки.
 		$this->assertEquals([$tag->id], array_keys($search->versionTags($comp->id, array_merge($rules,$rules))));
 		$params['CompsSearch']['versionConditions']['debian-stable']['release']['value'] = '13';
@@ -217,7 +217,7 @@ class CompsRescanDeferTest extends Unit
 		$this->assertTrue($tag->save());
 		$conditions = ['@os'=>['op'=>'=', 'value'=>'Debian'], '@major'=>['op'=>'=', 'value'=>'11'],
 			'full'=>['op'=>'<','value'=>'1.14.0-1+deb11u1']];
-		$rule = new \app\models\SoftVersionTagRule(['soft_id'=>$product->id,'tag_id'=>$tag->id,
+		$rule = new \app\models\SoftVersionTagRule(['soft_ids'=>[$product->id],'tag_id'=>$tag->id,
 			'format'=>'deb-full','conditions'=>json_encode($conditions)]);
 		$this->assertTrue($rule->save());
 		$params = ['CompsSearch'=>['linkedSoft_ids'=>$product->id, 'versionFormat'=>$rule->format,

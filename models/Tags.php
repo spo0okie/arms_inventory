@@ -29,7 +29,7 @@ class Tags extends ArmsModel
 	public function afterDelete()
 	{
 		$rules = SoftVersionTagRule::find()->where(['tag_id'=>$this->id]);
-		$products = $rules->select('soft_id')->distinct()->column();
+		$products = $this->getSoft()->select('id')->column();
 		SoftVersionTagRule::deleteAll(['tag_id'=>$this->id]);
 		foreach ($products as $softId) Soft::rescanInstallations($softId);
 		parent::afterDelete();
@@ -269,10 +269,12 @@ class Tags extends ArmsModel
     /** Возвращает ПО, в правилах тегирования версий которого используется этот тег. */
     public function getSoft(): \yii\db\ActiveQuery
     {
+        $products = (new \yii\db\Query())->from(['products'=>SoftVersionTagRule::PRODUCTS_TABLE])
+            ->innerJoin(['rule'=>SoftVersionTagRule::tableName()], 'rule.id = products.rule_id')
+            ->select(['rule.tag_id', 'products.soft_id'])->distinct();
         return $this->hasMany(Soft::class, ['id' => 'soft_id'])
-            ->viaTable(SoftVersionTagRule::tableName(), ['tag_id' => 'id'], function ($query) {
-                $query->select(['tag_id', 'soft_id'])->distinct();
-            });
+            ->viaTable(SoftVersionTagRule::PRODUCTS_TABLE, ['tag_id' => 'id'],
+                static fn ($query) => $query->from(['tag_products'=>$products]));
     }
  
 }

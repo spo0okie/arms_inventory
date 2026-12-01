@@ -6,26 +6,36 @@ use yii\helpers\Html;
 /** Общий редактор условий для фильтра обнаружений и формы правила. */
 $formats = Yii::$app->params['soft.version_formats'];
 $mode = isset($formats[$selected]) ? ($formats[$selected]['mode'] ?? 'parts') : '';
-$modes = ['full'=>'Полная версия пакета', 'parts'=>'Части версии'];
+$modes = ['full'=>'Полная версия пакета', 'parts'=>'Версия по частям'];
+
 $formatOptions = [];
 foreach ($formats as $key=>$format) {
 	$group = $format['mode'] ?? 'parts';
 	$formatOptions[$key] = ['data-mode'=>$group, 'hidden'=>$group !== $mode, 'disabled'=>$group !== $mode];
 }
 ?>
-<div class="version-editor" data-product="<?= Html::encode($model->descr) ?>">
-	<?= Html::label('Что сравниваем?', $idPrefix.'mode') ?>
-	<?= Html::dropDownList('', $mode, $modes, [
-		'id'=>$idPrefix.'mode','class'=>'form-select w-auto version-mode',
-		'prompt'=>$tagging ? 'Выберите режим' : 'Без фильтра версий',
-	]) ?>
-	<?= Html::label('Формат версии', $idPrefix.'format') ?>
-	<?= Html::dropDownList($formatName, $selected, array_map(static fn($format) => $format['label'], $formats), [
-		'id'=>$idPrefix.'format','class'=>'form-select w-auto version-format',
-		'prompt'=>'Выберите формат','options'=>$formatOptions,'required'=>$tagging,
-	]) ?>
+
+
+<div class="version-editor" data-product="<?= Html::encode($model->descr ?? '') ?>">
+	<div id="filter_select_section" class="border p-2 d-flex mb-3">
+		<div class="me-2">
+			<?= Html::label('Что сравниваем?', $idPrefix.'mode') ?>
+			<?= Html::dropDownList('', $mode, $modes, [
+				'id'=>$idPrefix.'mode','class'=>'form-select w-auto version-mode',
+				'prompt'=>$tagging ? 'Выберите режим' : 'Без фильтра версий',
+			]) ?>
+		</div>
+		<div class="me-2">
+			<?= Html::label('Формат версии', $idPrefix.'format') ?>
+			<?= Html::dropDownList($formatName, $selected, array_map(static fn($format) => $format['label'], $formats), [
+				'id'=>$idPrefix.'format','class'=>'form-select w-auto version-format',
+				'prompt'=>'Выберите формат','options'=>$formatOptions,'required'=>$tagging,
+			]) ?>
+		</div>
+	</div>
 	<?php foreach ($formats as $key=>$format): ?>
 		<fieldset data-format="<?= Html::encode($key) ?>" <?= $key === $selected ? '' : 'hidden disabled' ?>>
+			<div class="d-flex border p-2">
 		<?php foreach (SoftwareVersionFilter::HOST_FIELDS + $format['fields'] as $field=>$definition):
 			[$label,$type] = $definition;
 			$prefix = $conditionsName.'['.$key.']['.$field.']';
@@ -34,7 +44,7 @@ foreach ($formats as $key=>$format) {
 			$id = $idPrefix.$key.'-'.$field;
 			$operators = $type === 'distribution' ? ['='=>'='] : SoftwareVersionFilter::OPERATORS;
 		?>
-			<div class="mt-2 version-condition" data-label="<?= Html::encode($label) ?>" data-host="<?= isset(SoftwareVersionFilter::HOST_FIELDS[$field]) ? Html::encode($field) : '' ?>">
+			<div class="me-3 version-condition" data-label="<?= Html::encode($label) ?>" data-host="<?= isset(SoftwareVersionFilter::HOST_FIELDS[$field]) ? Html::encode($field) : '' ?>">
 				<?= Html::label($label, $id) ?>
 				<div class="d-flex gap-2">
 				<?= Html::dropDownList($prefix.'[op]', $condition['op'] ?? '=', $operators,
@@ -52,6 +62,7 @@ foreach ($formats as $key=>$format) {
 				<?= Html::tag('small', Html::encode($definition[2] ?? ''), ['id'=>$id.'-hint','class'=>'form-text']) ?>
 			</div>
 		<?php endforeach ?>
+			</div>
 		</fieldset>
 	<?php endforeach ?>
 	<p class="mt-3" aria-live="polite"><strong>Описание <?= $tagging ? 'правила' : 'фильтра' ?></strong><br><span class="version-summary"></span></p>
@@ -64,6 +75,7 @@ jQuery('.version-editor').each(function () {
 	const mode = editor.querySelector('.version-mode');
 	const format = editor.querySelector('.version-format');
 	const tag = editor.closest('form').querySelector('[name="tag_id"]');
+	const products = editor.closest('form').querySelector('#rule-products');
 	const words = $words;
 	let previousGroup = null;
 
@@ -92,7 +104,10 @@ jQuery('.version-editor').each(function () {
 			summary = terms.join(', ');
 		}
 		const prefix = tag && tag.value ? 'Присвоить тег «' + tag.selectedOptions[0].text + '» установкам ' : 'Установки ';
-		editor.querySelector('.version-summary').textContent = prefix + editor.dataset.product + (summary ? ' — ' + summary : '');
+		const productNames = products
+			? Array.from(products.selectedOptions, option => option.text).join(', ') || 'выбранных продуктов'
+			: editor.dataset.product;
+		editor.querySelector('.version-summary').textContent = prefix + productNames + (summary ? ' — ' + summary : '');
 	}
 	mode.addEventListener('change', function () {
 		format.value = Array.from(format.options).find(option => option.dataset.mode === mode.value)?.value || '';
@@ -103,6 +118,7 @@ jQuery('.version-editor').each(function () {
 	});
 	editor.addEventListener('change', refresh);
 	if (tag) tag.addEventListener('change', refresh);
+	if (products) jQuery(products).on('change', refresh);
 	refresh();
 });
 JS);
