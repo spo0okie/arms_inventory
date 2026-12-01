@@ -288,6 +288,13 @@ class Comps extends ArmsModel
 			//read-only вычисляемые ссылки (категория C): только вывод
 			'place' => ['ref'=>\app\models\Places::class],
 			'site' => ['ref'=>\app\models\Places::class],
+			'segments' => [
+				'Сегменты',
+				'hint' => 'Сегменты привязанных IP, адресов входа по всей цепочке действующих пробросов '
+					.'и сервисов ОС с учётом наследования от родительского сервиса.',
+				'indexHint' => '{same}',
+				'ref' => Segments::class, 'refMulti' => true,
+			],
 			'tags' => [
 				'Теги',
 				'hint' => 'ОС получает теги от сервисов, которые на ней работают, и от подразделений '
@@ -741,6 +748,36 @@ class Comps extends ArmsModel
 	{
 		return $this->hasMany(Services::class, ['id' => 'services_id'])
 			->viaTable('{{%comps_in_services}}', ['comps_id' => 'id']);
+	}
+
+	/**
+	 * Собирает сегменты сервисов, собственных IP и адресов входящих пробросов.
+	 * @return Segments[] Сегменты по ID.
+	 */
+	public function getSegments(): array
+	{
+		$segments=[];
+		foreach ($this->services as $service) {
+			if ($segment=$service->segmentRecursive) $segments[$segment->id]=$segment;
+		}
+
+		// Входящий проброс может указывать как на IP, так и непосредственно на ОС.
+		$pending=$this->netIps;
+		foreach ($this->forwardsIn as $forward) {
+			foreach ($forward->netIps as $ip) $pending[]=$ip;
+		}
+		$visited=[];
+		while ($pending) {
+			$ip=array_pop($pending);
+			// Общие участки цепочек и циклы обходим только один раз.
+			if (isset($visited[$ip->id])) continue;
+			$visited[$ip->id]=true;
+			if ($segment=$ip->segment) $segments[$segment->id]=$segment;
+			foreach ($ip->forwardsIn as $forward) {
+				foreach ($forward->netIps as $sourceIp) $pending[]=$sourceIp;
+			}
+		}
+		return $segments;
 	}
 
 	/** @return Tags[] Уникальные теги сервисов ОС и непосредственных подразделений пользователей ОС и АРМ. */

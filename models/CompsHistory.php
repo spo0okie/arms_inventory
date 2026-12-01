@@ -41,5 +41,7 @@ class CompsHistory extends HistoryModel
 	public $responsible=null;
 	public $supportTeam=[];
 	public $netIps=[];
+	/** @var Segments[] Вычисляемые сегменты не сохраняются в снимке ОС. */
+	public $segments=[];
 	public $lastThreeLogins=[];
 }

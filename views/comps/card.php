@@ -106,7 +106,22 @@ $remoteControl=(is_object($model->sandbox)&&!$model->sandbox->network_accessible
 		</div>
 	<?php } ?>
 	<?= $this->render('ips_list',['model'=>$model,'static_view'=>$static_view,'glue'=>$ips_glue]) ?>
+	<?php /* Та же выборка сегментов, что и в списке ОС. */ ?>
+	<?= ModelFieldWidget::widget([
+		'model'=>$model,
+		'field'=>'segments',
+		'item_options'=>['static_view'=>$static_view],
+		'card_options'=>['cardClass'=>'pe-5 mb-3'],
+	]) ?>
 	<?= $this->render('lics_list',['model'=>$model,'static_view'=>$static_view]) ?>
+	<?php
+	// Широкий блок пробросов завершает ряд после компактных блоков карточки.
+	$forwards=$this->render('/aces/forwards',[
+		'models'=>$model->forwardsIn,'owner'=>$model,'attribute'=>'forwardsIn','static_view'=>$static_view,
+	]);
+	if ($forwards) { ?>
+		<div class="pe-4"><?= $forwards ?></div>
+	<?php } ?>
 </div>
 
 	<?php if (count($model->services)||count($model->effectiveMaintenanceReqs)||count($model->maintenanceJobs)) { ?>

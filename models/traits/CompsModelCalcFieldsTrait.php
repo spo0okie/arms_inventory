@@ -193,16 +193,6 @@ trait CompsModelCalcFieldsTrait
 	}
 
 
-	public function getSegments() {
-		$segments=[];
-		foreach ($this->filteredIps as $ip)
-			if (is_object($ip)){
-				if (is_object($segment=$ip->segment))
-					$segments[$segment->id]=$segment;
-			}
-		return $segments;
-	}
-
 	//фильтр наложенный пользователем
 	public function getIgnoredIps() {
 		if (!is_null($this->ip_ignore_cache)) return $this->ip_ignore_cache;

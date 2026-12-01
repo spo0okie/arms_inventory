@@ -80,6 +80,11 @@ return [
 				ModelWidget::widget(['model'=>$data->arm->user]) : null;
 		},
 	],
+	// Ответственного определяет модель ОС, колонка включается в настройках таблицы.
+	'responsible' => [
+		'visible' => false,
+		'filter' => false,
+	],
 	'user_position' => [
 		'label' => 'Должность',
 		'value' => function ($data) use ($renderer) {
@@ -109,6 +114,10 @@ return [
 	'tags' => [
 		'filter' => false,
 		'value' => static fn(Comps $model) => TagsWidget::widget(['model' => $model]),
+	],
+	'segments' => [
+		'filter' => false,
+		'value' => static fn(Comps $model) => ListObjectsWidget::inline($model->segments),
 	],
 	'raw_hw' => [
 		'value' => function ($data) use ($manufacturers) {

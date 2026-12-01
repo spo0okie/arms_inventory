@@ -49,19 +49,6 @@ if (count($activeIps) || count($ignoredIps)) {
 }
 ?>
 
-<?php /* пробросы снаружи на эту ОС и её адреса — общий вью с оборудованием и IP */
-$forwards=$this->render('/aces/forwards',[
-	'models'=>$model->forwardsIn,'owner'=>$model,'attribute'=>'forwardsIn','static_view'=>$static_view,
-]);
-
-if ($forwards) { ?>
-<div class="pe-4">
-	<?= $forwards ?>
-</div>
-<?php } ?>
-
-
-
 <div class="pe-5">
 	<?= \app\components\ModelFieldWidget::renderFieldTitle($model,'mac') ?>
 	<?php /* рядом с адресом - иконка поиска по MAC (функциональность, а не просто
