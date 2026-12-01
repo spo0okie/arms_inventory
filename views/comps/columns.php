@@ -117,7 +117,10 @@ return [
 	],
 	'segments' => [
 		'filter' => false,
-		'value' => static fn(Comps $model) => ListObjectsWidget::inline($model->segments),
+		// Переносим сегменты целиком, расстояние между ними задаёт контейнер.
+		'value' => static fn(Comps $model) => ListObjectsWidget::inline(
+			$model->segments, [], '', '<div class="d-flex flex-wrap gap-1 text-nowrap">{items}</div>'
+		),
 	],
 	'raw_hw' => [
 		'value' => function ($data) use ($manufacturers) {
