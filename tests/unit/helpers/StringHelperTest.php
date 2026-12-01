@@ -39,8 +39,8 @@ class StringHelperTest extends Unit
 		$this->assertSame(0, StringHelper::compareVersions('1.18.0-3', '1.18.0-3'));
 		$formats = require dirname(__DIR__, 3).'/config/soft-version-formats.php';
 		$before = ['op'=>'<', 'value'=>'1.18.0-3'];
-		$this->assertTrue(SoftwareVersionFilter::matches('1.8.0-3+deb12u1', $formats['debian-stable'], ['base'=>$before]));
-		$this->assertFalse(SoftwareVersionFilter::matches('1.18.0-3+deb12u1', $formats['debian-stable'], ['base'=>$before]));
+		$this->assertTrue(SoftwareVersionFilter::matches('1.8.0-3+deb12u1', $formats['debian'], ['base'=>$before]));
+		$this->assertFalse(SoftwareVersionFilter::matches('1.18.0-3+deb12u1', $formats['debian'], ['base'=>$before]));
 		$this->assertTrue(SoftwareVersionFilter::matches('1.8.0-3ubuntu7.9', $formats['ubuntu'], [
 			'base'=>$before, 'revision'=>['op'=>'<', 'value'=>'7.20'],
 		]));

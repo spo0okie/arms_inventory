@@ -266,6 +266,12 @@ class Tags extends ArmsModel
             });
     }
 
+    /** Возвращает правила тегирования версий, которые назначают этот тег. */
+    public function getVersionRules(): \yii\db\ActiveQuery
+    {
+        return $this->hasMany(SoftVersionTagRule::class, ['tag_id'=>'id']);
+    }
+
     /** Возвращает ПО, в правилах тегирования версий которого используется этот тег. */
     public function getSoft(): \yii\db\ActiveQuery
     {

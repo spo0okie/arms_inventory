@@ -148,7 +148,7 @@ class CompsRescanDeferTest extends Unit
 		$tag = new \app\models\Tags(['name'=>uniqid('queue-'),'color'=>'#ff0000']);
 		$this->assertTrue($tag->save());
 		$rule = new \app\models\SoftVersionTagRule(['soft_ids'=>[$product->id],'tag_id'=>$tag->id,
-			'format'=>'debian-stable','conditions'=>'{}']);
+			'format'=>'debian','conditions'=>'{}']);
 		$this->assertTrue($rule->save());
 		$this->assertEquals([$new->id], $queue());
 		$clear();
@@ -171,26 +171,26 @@ class CompsRescanDeferTest extends Unit
 		$raw = static fn($v) => json_encode(['publisher'=>$publisher, 'name'=>'rescan-test-nginx', 'version'=>$v]);
 		$comp = $this->makeComp($raw('1.26.3-3+deb13u9'));
 		$search = new \app\models\CompsSearch(['scenario'=>\app\models\CompsSearch::SCENARIO_INSTALLATIONS]);
-		$params = ['CompsSearch'=>['linkedSoft_ids'=>$product->id, 'versionFormat'=>'debian-stable',
-			'versionConditions'=>['debian-stable'=>['release'=>['op'=>'=', 'value'=>'13'],
+		$params = ['CompsSearch'=>['linkedSoft_ids'=>$product->id, 'versionFormat'=>'debian',
+			'versionConditions'=>['debian'=>['release'=>['op'=>'=', 'value'=>'13'],
 				'update'=>['op'=>'<', 'value'=>'11']]]]];
 		$this->assertEquals(1, $search->search($params)->totalCount);
 		$this->assertSame('1.26.3-3+deb13u9', $search->versionLabel($comp->id));
-		$params['CompsSearch']['versionConditions']['debian-stable']['release']['value'] = '12';
+		$params['CompsSearch']['versionConditions']['debian']['release']['value'] = '12';
 		$this->assertEquals(0, $search->search($params)->totalCount);
 		// В общем списке ОС условия из ссылки на карточку ПО не применяются.
 		$this->assertEquals(1, (new \app\models\CompsSearch())->search($params)->totalCount);
 		$tag = new \app\models\Tags(['name'=>'test-version-'.uniqid(),'color'=>'#ff0000']);
 		$this->assertTrue($tag->save());
 		$rule = new \app\models\SoftVersionTagRule([
-			'soft_ids'=>[$product->id],'tag_id'=>$tag->id,'format'=>'debian-stable',
+			'soft_ids'=>[$product->id],'tag_id'=>$tag->id,'format'=>'debian',
 			'conditions'=>json_encode(['release'=>['op'=>'=','value'=>'13'],'update'=>['op'=>'<','value'=>'11']]),
 		]);
 		$this->assertTrue($rule->save());
 		$rules = \app\models\SoftVersionTagRule::findForSoft($product->id)->with('tag')->all();
 		// Два совпадения дают один тег конкретной установки.
 		$this->assertEquals([$tag->id], array_keys($search->versionTags($comp->id, array_merge($rules,$rules))));
-		$params['CompsSearch']['versionConditions']['debian-stable']['release']['value'] = '13';
+		$params['CompsSearch']['versionConditions']['debian']['release']['value'] = '13';
 		// Обновление до порога сохраняет ту же связь, но меняет версию.
 		$comp->raw_soft = $raw('1.26.3-3+deb13u11');
 		$this->assertTrue($comp->save(false));
@@ -202,7 +202,7 @@ class CompsRescanDeferTest extends Unit
 		$this->assertTrue($comp->save(false));
 		$this->assertEquals(0, $search->search($params)->totalCount);
 		$this->assertSame([], $search->versionTags($comp->id, $rules));
-		$params['CompsSearch']['versionConditions']['debian-stable']['release']['value'] = '12';
+		$params['CompsSearch']['versionConditions']['debian']['release']['value'] = '12';
 		$this->assertEquals(1, $search->search($params)->totalCount);
 	}
 

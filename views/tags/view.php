@@ -31,6 +31,12 @@ foreach ([
 		'soft',
 		['descr','comment','hitsCount','compsCount'],
 	],
+	'version-rules'=>[
+		'Правила тегирования ПО',
+		$model->getVersionRules()->with(['soft.manufacturer','tag'])->orderBy('id'),
+		'soft-version-tag-rule',
+		['soft_ids','format','conditions'],
+	],
 ] as $id=>[$label, $query, $viewDir, $defaultOrder]) {
 	$modelClass = $query->modelClass;
 	$dataProvider = new ActiveDataProvider([
