@@ -26,8 +26,8 @@ $tags = Tags::find()->where(['archived'=>0])->orderBy('name')->all();
 	<?= Html::dropDownList('tag_id', $rule->tag_id, ArrayHelper::map($tags,'id','name'), [
 		'id'=>'rule-tag','class'=>'form-select w-auto mb-2','prompt'=>'Выберите тег','required'=>true,
 	]) ?>
-	<?= $this->render('_version_conditions', [
-		'selected'=>$selected, 'conditions'=>is_array($conditions) ? $conditions : [],
+	<?= $this->render('/soft/_version_conditions', [
+		'selected'=>$selected, 'conditions'=>$rule->getConditionsArray() ?? [],
 		'formatName'=>'format', 'conditionsName'=>'conditions', 'idPrefix'=>'rule-', 'tagging'=>true,
 	]) ?>
 	<?= Html::submitButton('Сохранить правило',['class'=>'btn btn-primary']) ?>

@@ -10,6 +10,7 @@ use yii\data\ActiveDataProvider;
 $this->params['headerContent'] = $this->render('/layouts/view', ['model'=>$model]);
 $this->params['tabsParams'] = ['cookieName'=>'tags-view-tab-'.$model->id];
 
+$ruleContext = ['tagId'=>$model->id];
 $softItemOptions = ['static_view'=>true];
 $tabs = [];
 foreach ([
@@ -35,7 +36,7 @@ foreach ([
 		'Правила тегирования ПО',
 		$model->getVersionRules()->with(['soft.manufacturer','tag'])->orderBy('id'),
 		'soft-version-tag-rule',
-		['soft_ids','format','conditions'],
+		['soft_ids','format','conditions','actions'],
 	],
 ] as $id=>[$label, $query, $viewDir, $defaultOrder]) {
 	$modelClass = $query->modelClass;

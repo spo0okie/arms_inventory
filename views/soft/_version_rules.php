@@ -1,28 +1,19 @@
 <?php
 
-use app\controllers\SoftController;
+use app\components\DynaGridWidget;
+use app\models\SoftVersionTagRule;
+use yii\data\ArrayDataProvider;
 use yii\helpers\Html;
 
-$canEdit = SoftController::canEditVersionRules();
-?>
-<div class="mb-3">
-	<?php if (!$versionRules): ?>
-		<p class="text-muted">Правила тегирования пока не заданы.</p>
-	<?php else: ?>
-	<ul>
-	<?php foreach ($versionRules as $rule):
-		$parts = [$rule->formatLabel, ...$rule->conditionLabels()];
-	?>
-		<li><?= Html::encode('Присвоить тег «'.($rule->tag->name ?? 'Удалённый тег').'» установкам '.$model->descr.' — '.implode(', ', $parts)) ?>
-		<?php if ($canEdit): ?>
-			<?= Html::a('Изменить',['version-rule','id'=>$model->id,'ruleId'=>$rule->id]) ?>
-			<?= Html::a('Удалить',['delete-version-rule','id'=>$model->id,'ruleId'=>$rule->id],[
-				'data-method'=>'post','data-confirm'=>'Удалить правило тегирования для всех связанных продуктов?',
-			]) ?>
-		<?php endif ?>
-		</li>
-	<?php endforeach ?>
-	</ul>
-	<?php endif ?>
-	<?php if ($canEdit) echo Html::a('Добавить правило',['version-rule','id'=>$model->id],['class'=>'btn btn-outline-primary']); ?>
-</div>
+$ruleContext = ['softId'=>$model->id];
+echo DynaGridWidget::widget([
+	'id'=>'soft-version-rules-list',
+	'header'=>'Правила тегирования',
+	'model'=>new SoftVersionTagRule(),
+	'columns'=>require __DIR__.'/../soft-version-tag-rule/columns.php',
+	'defaultOrder'=>['tag_id','format','conditions','actions'],
+	// Вкладка обнаружений использует тот же полный набор правил.
+	'dataProvider'=>new ArrayDataProvider(['allModels'=>$versionRules, 'pagination'=>false, 'sort'=>false]),
+	'gridOptions'=>['emptyText'=>'Правила тегирования пока не заданы.'],
+	'createButton'=>Html::a('Добавить правило', ['/soft-version-tag-rule/create'] + $ruleContext, ['class'=>'btn btn-outline-primary']),
+]);

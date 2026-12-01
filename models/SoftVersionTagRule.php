@@ -121,6 +121,33 @@ class SoftVersionTagRule extends ArmsModel
 		]);
 	}
 
+	/** Заполняет правило полями формы с учётом выбранного формата версии. */
+	public function loadForm(array $data): void
+	{
+		$this->soft_ids = $data['soft_ids'] ?? [];
+		$this->format = is_string($data['format'] ?? null) ? $data['format'] : '';
+		$this->tag_id = is_scalar($data['tag_id'] ?? null) ? $data['tag_id'] : null;
+		// В форме каждый формат имеет собственную группу условий.
+		$conditions = $data['conditions'][$this->format] ?? [];
+		$this->conditions = json_encode($conditions, JSON_THROW_ON_ERROR);
+	}
+
+	/** Собирает действующие теги по версиям пакетов одной установки. */
+	public static function matchingTags(array $rules, array $packages, string $os): array
+	{
+		$tags = [];
+		foreach ($rules as $rule) {
+			if (!$rule->tag || $rule->tag->archived || isset($tags[$rule->tag_id])) continue;
+			foreach ($packages as $package) {
+				if ($rule->matches($package['version'], $os)) {
+					$tags[$rule->tag_id] = $rule->tag;
+					break;
+				}
+			}
+		}
+		return $tags;
+	}
+
 	/** Проверяет тег, формат и условия до записи. */
 	public function rules()
 	{
@@ -171,6 +198,22 @@ class SoftVersionTagRule extends ArmsModel
 	{
 		return $this->hasMany(Soft::class, ['id'=>'soft_id'])
 			->viaTable(self::PRODUCTS_TABLE, ['rule_id'=>'id']);
+	}
+
+	/** Выбирает уникальные пары тегов и продуктов через правила. */
+	public static function tagProductsQuery(): Query
+	{
+		return (new Query())->from(['products'=>self::PRODUCTS_TABLE])
+			->innerJoin(['rule'=>static::tableName()], 'rule.id = products.rule_id')
+			->select(['rule.tag_id','products.soft_id'])->distinct();
+	}
+
+	/** Удаляет правила тега и пересчитывает каждый затронутый продукт один раз. */
+	public static function deleteForTag(int $tagId): void
+	{
+		$productIds = static::tagProductsQuery()->select('products.soft_id')->where(['rule.tag_id'=>$tagId])->column();
+		static::deleteAll(['tag_id'=>$tagId]);
+		foreach ($productIds as $softId) Soft::rescanInstallations($softId);
 	}
 
 	/** Ограничивает выборку правил привязками к указанному продукту. */

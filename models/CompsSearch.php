@@ -31,17 +31,7 @@ class CompsSearch extends Comps
 	/** Собирает уникальные теги установок выбранного продукта на ОС. */
 	public function versionTags(int $compId, array $rules): array
 	{
-		$tags = [];
-		foreach ($rules as $rule) {
-			if (!$rule->tag || $rule->tag->archived || isset($tags[$rule->tag_id])) continue;
-			foreach ($this->packagesByHost[$compId] ?? [] as $package) {
-				if ($rule->matches($package['version'], $this->osByHost[$compId] ?? '')) {
-					$tags[$rule->tag_id] = $rule->tag;
-					break;
-				}
-			}
-		}
-		return $tags;
+		return SoftVersionTagRule::matchingTags($rules, $this->packagesByHost[$compId] ?? [], $this->osByHost[$compId] ?? '');
 	}
 
 	/** Различные версии пакетов выбранного продукта на одной ОС. */
