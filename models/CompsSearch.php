@@ -224,7 +224,8 @@ class CompsSearch extends Comps
 				'IFNULL(techs.num,"")','IFNULL(platforms.name,"")', 'IFNULL(platforms.search_text,"")'],
 				$this->arm_id
 			))
-			->andFilterWhere(QueryHelper::querySearchString('comment', $this->comment))
+			// В присоединённых таблицах тоже есть comment. Фильтр относится к карточке ОС.
+			->andFilterWhere(QueryHelper::querySearchString('comps.comment', $this->comment))
 			->andFilterWhere(QueryHelper::querySearchString('comps.external_links', $this->vm_uuid))
 			/*->andFilterWhere(['or',
 				QueryHelper::querySearchString('services.name', $this->services_ids),
