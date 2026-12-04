@@ -18,6 +18,7 @@ class CompsSearch extends Comps
 	public const SCENARIO_INSTALLATIONS = 'installations';
 	public $places_id;
 	public $services_ids;
+	public $responsibleName;
 	public $linkedSoft_ids;
 	public $ids;
 	public $vm_uuid;
@@ -39,6 +40,22 @@ class CompsSearch extends Comps
 	{
 		$versions = array_unique(array_column($this->packagesByHost[$compId] ?? [], 'version'));
 		return $versions ? implode(', ', $versions) : 'Версия неизвестна';
+	}
+
+	/** Отбирает ОС по ФИО вычисленного ответственного до подсчёта строк и пагинации. */
+	private function filterResponsible(\yii\db\ActiveQuery $query): void
+	{
+		$matches = QueryHelper::stringMatcher(trim($this->responsibleName));
+		// Применяем остальные фильтры, но загружаем все сервисы каждой найденной ОС для расчёта ответственного.
+		$candidateIds = (clone $query)->select('comps.id');
+		$candidates = Comps::find()->select(['id', 'user_id', 'arm_id'])
+			->where(['id' => $candidateIds])
+			->with(['user', 'services.responsible', 'services.infrastructureResponsible', 'arm.managementService.responsible']);
+		$ids = [];
+		foreach ($candidates->each() as $comp) {
+			if ($matches($comp->responsible->Ename ?? '')) $ids[] = $comp->id;
+		}
+		$query->andWhere(['comps.id' => $ids]);
 	}
 
 	/** Сначала проверяет все условия на одной версии, затем отбирает ОС до пагинации. */
@@ -82,6 +99,7 @@ class CompsSearch extends Comps
     public function rules()
     {
         return [
+			['responsibleName', 'string'],
 			['versionConditions','safe','on'=>self::SCENARIO_INSTALLATIONS],
 			[['ids','arm_state'],'each','rule'=>['integer']],
             [['id', 'domain_id','soft_ids','linkedSoft_ids','softHits_ids'], 'integer'],
@@ -265,6 +283,7 @@ class CompsSearch extends Comps
 		}
 
 		if ($this->scenario === self::SCENARIO_INSTALLATIONS && $this->linkedSoft_ids) $this->filterInstallations($query);
+		if (trim((string)$this->responsibleName) !== '') $this->filterResponsible($query);
 		$totalQuery=clone $query;
 
 		return new ActiveDataProvider([

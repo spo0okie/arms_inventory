@@ -83,7 +83,7 @@ return [
 	// Ответственного определяет модель ОС, колонка включается в настройках таблицы.
 	'responsible' => [
 		'visible' => false,
-		'filter' => false,
+		'filterAttribute' => 'responsibleName',
 	],
 	'user_position' => [
 		'label' => 'Должность',
