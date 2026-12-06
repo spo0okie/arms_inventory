@@ -16,7 +16,12 @@ if (!isset($suffix)) $suffix='';
 if (!isset($static_view)) $static_view=false;
 
 if (is_object($model)) {
-	echo ModelWidget::widget(['model'=>$model->user,'options'=>['name'=>$model->userDescr]]);
+	if ($model->user === null) {
+		// Для нераспознанного пользователя показываем исходный логин из журнала.
+		echo Html::encode($model->user_login);
+	} else {
+		echo ModelWidget::widget(['model'=>$model->user,'options'=>['name'=>$model->userDescr]]);
+	}
 	echo $this->render('/login-journal/status',['model'=>$model,'static_view'=>$static_view]);
 	echo $suffix;
 }
