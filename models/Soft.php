@@ -560,7 +560,7 @@ class Soft extends ArmsModel
 			// Якоря ^ и $ относятся к имени отдельного пакета внутри отпечатка.
 			foreach ($prints->each(25) as $row) {
 				if (isset($ids[$row['id']])) continue;
-				foreach (json_decode('['.$row['raw_soft'].']', true) ?? [] as $item) {
+				foreach (SwList::decodeRaw($row['raw_soft']) ?? [] as $item) {
 					$name = $item['name'] ?? null;
 					if (!is_string($name)) continue;
 					if (SoftHits::SearchHits($masks, [$name])) {

@@ -87,7 +87,7 @@ trait CompsModelCalcFieldsTrait
 	public function getRawSoftLines(): array
 	{
 		$lines = [];
-		$soft = json_decode('['.($this->raw_soft ?? '').']', true);
+		$soft = SwList::decodeRaw($this->raw_soft);
 		foreach (is_array($soft) ? $soft : [] as $item) {
 			if (!is_array($item)) continue;
 			$name = trim((string)($item['name'] ?? ''));

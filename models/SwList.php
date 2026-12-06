@@ -271,13 +271,20 @@ class SwList {
         if (!strlen($data??'')) return false;
         $this->rawData='['.$data.']';
 
-        $json = json_decode($this->rawData,true);
+        $json = self::decodeRaw($data);
         if (!is_array($json)) return false;
         $this->data=$json;
         $this->findDevs();
         $this->findHits();
         $this->findItems();
         return true;
+    }
+
+    /** Декодирует записи ПО, сохраняя буквальный NUL в значении строки как допустимый JSON-escape. */
+    public static function decodeRaw(?string $data): ?array
+    {
+        // Старые сборщики могли передать байт 00 внутри издателя. Экранируем его только для декодера.
+        return json_decode('['.str_replace("\0", '\u0000', $data ?? '').']', true);
     }
 
     /** Возвращает основную маску, которая соответствует полному имени. */
