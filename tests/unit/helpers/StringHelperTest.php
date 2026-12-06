@@ -48,6 +48,40 @@ class StringHelperTest extends Unit
 			$this->assertNull(SemVer::compare($invalid, '1.0.0'));
 	}
 
+	/** Проверяет оба простых формата через те же условия, что отправляет редактор. */
+	public function testRpmAndNumericFilters()
+	{
+		$formats = require dirname(__DIR__, 3).'/config/soft-version-formats.php';
+		foreach ([
+			'rpm'=>['2.0~rc1','2.0','2.0^git1','2.0.1','2.0.1-9.el9','2.0.1-10.el9','1:1.0-1'],
+			'numeric'=>['1.2','1.2.0','1.2.0.0','1.2.0.10','1.10','10.0.19045.4046'],
+		] as $key=>$versions) {
+			$format = $formats[$key];
+			foreach (array_slice($versions, 1) as $i=>$newer) {
+				$older = $versions[$i];
+				$this->assertTrue(SoftwareVersionFilter::matches($older, $format, ['full'=>['op'=>'<','value'=>$newer]]));
+				$this->assertTrue(SoftwareVersionFilter::matches($newer, $format, ['full'=>['op'=>'>','value'=>$older]]));
+			}
+			// Закрытое начало и открытый конец проверяются в семантике текущего формата.
+			$range = ['full'=>['op'=>'range','lowerOp'=>'>=','value'=>$versions[0],'upperOp'=>'<','end'=>$versions[2]]];
+			$this->assertNull(SoftwareVersionFilter::error($format, $range));
+			$this->assertTrue(SoftwareVersionFilter::matches($versions[0], $format, $range));
+			$this->assertTrue(SoftwareVersionFilter::matches($versions[1], $format, $range));
+			$this->assertFalse(SoftwareVersionFilter::matches($versions[2], $format, $range));
+		}
+		foreach ([
+			['rpm','0:1+001a-03','1.1a-3'], ['numeric','1.002.2147483647','1.2.2147483647'],
+		] as [$key,$left,$right]) {
+			$this->assertTrue(SoftwareVersionFilter::matches($left, $formats[$key], ['full'=>['op'=>'=','value'=>$right]]));
+		}
+		foreach (['rpm'=>['x:1.0','1:','1--2','1.2-', '1.0/2'], 'numeric'=>['1','1.0rc1','1..2','1.2.3.4.5','1.2147483648']] as $key=>$invalid) {
+			foreach ($invalid as $value) {
+				$this->assertNotNull(SoftwareVersionFilter::error($formats[$key], ['full'=>['op'=>'=','value'=>$value]]));
+				$this->assertFalse(SoftwareVersionFilter::matches($value, $formats[$key], ['full'=>['op'=>'>','value'=>'1.0']]));
+			}
+		}
+	}
+
 	/** Проверяет границы из бюллетеня, числовые токены и ошибочные интервалы. */
 	public function testVersionRanges()
 	{

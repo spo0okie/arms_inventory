@@ -17,6 +17,12 @@ final class SoftwareVersionFilter
 	{
 		if ($type === 'string') return strcmp($a, $b);
 		if ($type === 'dpkg') return DpkgVersion::compare($a, $b);
+		if ($type === 'rpm') return RpmVersion::compare($a, $b);
+		if ($type === 'numeric') {
+			$left = self::numericParts($a);
+			$right = self::numericParts($b);
+			return $left === null || $right === null ? null : $left <=> $right;
+		}
 		if ($type === 'semver') return SemVer::compare($a, $b);
 		if ($type === 'distribution') return isset(\Yii::$app->params['soft.os_patterns'][$b]) ? strcmp($a, $b) : null;
 		if ($type === 'version') return StringHelper::compareVersions($a, $b);
@@ -24,6 +30,20 @@ final class SoftwareVersionFilter
 		$a = ltrim($a, '0');
 		$b = ltrim($b, '0');
 		return (strlen($a) <=> strlen($b)) ?: strcmp($a, $b);
+	}
+
+	/** Разбирает 2–4 числовых компонента в пределах Int32 по порядку System.Version. */
+	private static function numericParts(string $value): ?array
+	{
+		if (!preg_match('/\A[0-9]+(?:\.[0-9]+){1,3}\z/', $value)) return null;
+		$parts = [];
+		foreach (explode('.', $value) as $part) {
+			$part = ltrim($part, '0');
+			if (strlen($part) > 10 || (strlen($part) === 10 && strcmp($part, '2147483647') > 0)) return null;
+			$parts[] = (int)$part;
+		}
+		// Пропущенный компонент младше нуля: 1.2 < 1.2.0.
+		return array_pad($parts, 4, -1);
 	}
 
 	/** Проверяет структуру и значения введённых условий перед перебором установок. */

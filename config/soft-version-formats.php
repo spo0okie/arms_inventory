@@ -15,6 +15,18 @@ return [
 		'pattern'=>'/\A(?<full>.+)\z/D',
 		'fields'=>['full'=>['Полная версия пакета','dpkg','Порядок: эпоха, версия, ревизия.','debian']],
 	],
+	'rpm'=>[
+		'label'=>'RPM (простой)', 'mode'=>'full', 'help'=>'guides/version-rpm.md',
+		'example'=>'1:2.0-3.el9 → эпоха 1, версия 2.0, выпуск пакета 3.el9.',
+		'pattern'=>'/\A(?<full>.+)\z/D',
+		'fields'=>['full'=>['Полная версия пакета','rpm','Порядок: эпоха, версия, выпуск пакета.','разбор-версии']],
+	],
+	'numeric'=>[
+		'label'=>'Числовой (простой)', 'mode'=>'full', 'help'=>'guides/version-numeric.md',
+		'example'=>'10.0.19045.9 ниже 10.0.19045.10.',
+		'pattern'=>'/\A(?<full>.+)\z/D',
+		'fields'=>['full'=>['Полная версия пакета','numeric','От двух до четырёх чисел через точку.','разбор-версии']],
+	],
 	'debian'=>[
 		'label'=>'dpkg / Debian (подробный)','help'=>'guides/version-dpkg.md','section'=>'debian',
 		'example'=>'1:2.4.7-3+deb12u2+b1 → база 1:2.4.7-3, выпуск 12, обновление 2, пересборка 1.',

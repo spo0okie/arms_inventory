@@ -2,6 +2,8 @@
 
 - [SemVer (простой)](../../guides/version-semver.md) — сравнивает версию программы целиком по SemVer.
 - [dpkg (простой)](../../guides/version-dpkg.md) — сравнивает полную версию пакета Debian или Ubuntu по правилам dpkg.
+- [RPM (простой)](../../guides/version-rpm.md) — сравнивает эпоху, версию и выпуск RPM-пакета.
+- [Числовой (простой)](../../guides/version-numeric.md) — сравнивает от двух до четырёх чисел через точку по порядку System.Version.
 - [dpkg / Debian (подробный)](../../guides/version-dpkg.md#debian) — выделяет базу, выпуск Debian, обновление и пересборку.
 - [dpkg / Ubuntu (подробный)](../../guides/version-dpkg.md#ubuntu) — выделяет базу и ревизию Ubuntu.
 

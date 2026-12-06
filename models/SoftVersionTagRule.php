@@ -228,7 +228,9 @@ class SoftVersionTagRule extends ArmsModel
 		if (!array_key_exists('conditions', $overrides)) {
 			// Имена полей зависят от выбранного формата, поэтому случайная строка не подходит.
 			$field = array_key_first($formats[$this->format]['fields'] ?? []);
-			$value = ($formats[$this->format]['fields'][$field][1] ?? '') === 'semver' ? '1.0.0' : '1';
+			$value = match ($formats[$this->format]['fields'][$field][1] ?? '') {
+				'semver'=>'1.0.0', 'numeric'=>'1.0', default=>'1',
+			};
 			$this->conditions = $field === null ? '{}' : json_encode([$field=>['op'=>'=', 'value'=>$value]], JSON_THROW_ON_ERROR);
 		}
 		if (!array_key_exists('soft_ids', $overrides)) {
