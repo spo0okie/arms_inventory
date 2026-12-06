@@ -27,6 +27,9 @@ class SoftController extends Controller
 	/** @var string Для записи укажите --apply=1. */
 	public $apply = '0';
 
+	/** @var bool Показывать фрагмент отпечатка и его байты при ошибке JSON. */
+	public $debug = false;
+
 	/** Связи, которые нужно разобрать до удаления определения ПО. */
 	private const LINKS = [
 		'passports' => ['soft_in_comps', 'soft_id', 'comp_id'],
@@ -43,6 +46,7 @@ class SoftController extends Controller
 	public function options($actionID)
 	{
 		$options = parent::options($actionID);
+		if (in_array($actionID, ['export-catalog', 'move-passports', 'delete-duplicate'], true)) $options[] = 'debug';
 		if (in_array($actionID, ['move-passports', 'delete-duplicate'], true)) $options[] = 'apply';
 		return $options;
 	}
@@ -67,10 +71,19 @@ class SoftController extends Controller
 				}
 			}
 			// В статистику обнаружений входят только действующие ОС.
+			$skipped = 0;
 			foreach (Comps::find()->select(['id','raw_soft'])->where(Comps::notArchivedCondition())->asArray()->each() as $os) {
-				$list = $this->recognize($os['raw_soft'], $os['id']);
+				$list = $this->recognize($os['raw_soft'], $os['id'], null, false);
+				if ($list === null) {
+					$skipped++;
+					continue;
+				}
 				foreach (array_keys($list->items) as $id) $cards[$id]['detected_count']++;
 			}
+			// Признак полноты нужен и при разборе файла отдельно от вывода консоли.
+			foreach ($cards as &$card) $card['detected_count_complete'] = $skipped === 0;
+			unset($card);
+			if ($skipped) $this->stderr("Число обнаружений неполное. Пропущено отпечатков: $skipped.\n");
 			return array_values($cards);
 		}, Transaction::REPEATABLE_READ);
 		$json = json_encode($cards, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
@@ -111,13 +124,53 @@ class SoftController extends Controller
 	}
 
 	/** Читает фактические установки из отпечатка, при необходимости моделируя каталог без X. */
-	private function recognize(?string $raw, int $compId, ?int $excluded = null): SwList
+	private function recognize(?string $raw, int $compId, ?int $excluded = null, bool $strict = true): ?SwList
 	{
 		$list = new SwList($excluded);
 		if ($raw !== null && $raw !== '' && !$list->loadRaw($raw)) {
-			throw new Exception("Не удалось разобрать отпечаток ОС $compId.");
+			$message = "Не удалось разобрать отпечаток ОС $compId: ".json_last_error_msg()
+				.' (байт: '.strlen($raw).', SHA-256: '.hash('sha256', $raw).').';
+			if ($this->debug) $message .= "\n".$this->fingerprintDebug($raw);
+			if ($strict) throw new Exception($message);
+			$this->stderr($message."\n");
+			return null;
 		}
 		return $list;
+	}
+
+	/** Показывает контекст ошибки JSON, включая невидимые символы и исходные байты. */
+	private function fingerprintDebug(string $raw): string
+	{
+		$db = Soft::getDb();
+		$offset = null;
+		try {
+			// PHP сообщает тип ошибки. Парсер MariaDB также указывает позицию в байтах.
+			$db->createCommand('SELECT JSON_LENGTH(:json)', [':json'=>'['.$raw.']'])->queryScalar();
+			foreach ($db->createCommand('SHOW WARNINGS')->queryAll() as $warning) {
+				if (preg_match('/\b(\d+)\s*$/', $warning['Message'], $match)) {
+					// Нумерация MariaDB с единицы, перед raw_soft добавлена открывающая скобка.
+					$offset = min(strlen($raw), max(0, (int)$match[1] - 2));
+					break;
+				}
+			}
+		} catch (\yii\db\Exception $error) {
+			// Диагностика не должна прерывать выгрузку при недоступности SHOW WARNINGS.
+		}
+		if ($offset === null) {
+			return 'Позиция не определена. Начало: '.$this->debugBytes(substr($raw, 0, 40))
+				."\nКонец: ".$this->debugBytes(substr($raw, -40));
+		}
+		$start = max(0, $offset - 32);
+		$byte = $offset === strlen($raw) ? 'конец отпечатка' : strtoupper(bin2hex($raw[$offset]));
+		return "Позиция парсера в raw_soft: $offset (смещение в байтах от нуля), байт: $byte."
+			."\nФрагмент со смещения $start: ".$this->debugBytes(substr($raw, $start, $offset - $start + 33));
+	}
+
+	/** Экранирует управляющие символы при выводе фрагмента и сохраняет точные байты в HEX. */
+	private function debugBytes(string $fragment): string
+	{
+		return json_encode($fragment, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)
+			.' HEX: '.strtoupper(implode(' ', str_split(bin2hex($fragment), 2)));
 	}
 
 	/** Исключает архивные ОС из паспортов и очереди при выгрузке и проверке дублей. */
