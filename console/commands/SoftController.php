@@ -190,6 +190,8 @@ class SoftController extends Controller
 		if ($source < 1 || $target < 1 || $source === $target) throw new Exception('Укажите два разных положительных ID.');
 		if (!in_array((string)$this->apply, ['0','1'], true)) throw new Exception('Допустимые значения --apply: 0 или 1.');
 		$db = Soft::getDb();
+		// Предпросмотр читает единый снимок, пока агенты обновляют ОС. При записи защищаем и проверенные связи.
+		$isolation = $this->apply ? Transaction::SERIALIZABLE : Transaction::REPEATABLE_READ;
 		$db->transaction(function () use ($source, $target, $delete, $sourceSignature, $targetSignature) {
 			$old = Soft::findOne($source);
 			$new = Soft::findOne($target);
@@ -244,7 +246,7 @@ class SoftController extends Controller
 				}
 			}
 			$this->stdout('Затронуто ОС: '.count($ids).', с обнаружением X: '.count($found).".\n");
-		}, Transaction::SERIALIZABLE);
+		}, $isolation);
 		$this->stdout($this->apply ? "Изменения применены.\n" : "Предпросмотр. Для записи добавьте --apply=1.\n");
 		return ExitCode::OK;
 	}
