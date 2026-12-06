@@ -423,6 +423,17 @@ foreach ($modalLoaders as $modalLoaderId=>$modalLoaderSelector) {
 						$(this).find('.modal-title').first().html(title);
 						h1.slice(0).remove();
 					}
+					// AJAX не передаёт фрагмент URL: открываем раздел справки внутри загруженной модалки.
+					const hash = selector?.[0]?.hash;
+					if (hash && $(this).find('.docs-page').length) {
+						let anchor;
+						try { anchor = decodeURIComponent(hash.slice(1)); } catch (_) { return; }
+						const target = $(this).find('.docs-page [id]').toArray().find(el => el.id === anchor);
+						if (target) requestAnimationFrame(() => {
+							target.scrollIntoView({block:'center'});
+							target.classList.add('doc-anchor-highlight');
+						});
+					}
 				}
 			"),
 			ModalAjax::EVENT_MODAL_SHOW_COMPLETE => new JsExpression("

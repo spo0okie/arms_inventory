@@ -10,8 +10,6 @@
 
 namespace app\models;
 
-use Yii;
-
 /*
  * Список оборудования
  */
@@ -121,7 +119,7 @@ class SwList {
             // записей разрешаем точное основное имя, если оно однозначно в справочнике.
             if (is_string($item['version'] ?? null) && $item['version'] !== '') {
                 if (!isset($exactVendors)) {
-                    $exactVendors = self::catalogIndex()['vendors'];
+                    $exactVendors = self::catalogIndex();
                 }
                 $rule = self::exactNameRule($item['name']);
                 $vendors = $exactVendors[$rule] ?? [];
@@ -271,15 +269,9 @@ class SwList {
         $json = json_decode($this->rawData,true);
         if (!is_array($json)) return false;
         $this->data=$json;
-
-        $legacyRows = $this->normalizeLegacyDebPackages();
         $this->findDevs();
         $this->findHits();
         $this->findItems();
-        // Нераспознанные строки возвращаем в исходном виде для выгрузки остатков.
-        foreach (array_intersect_key($legacyRows, $this->data) as $index => $item) {
-            $this->data[$index] = $item;
-        }
         return true;
     }
 
@@ -295,74 +287,23 @@ class SwList {
         self::$catalogIndex = null;
     }
 
-    /** Индексирует маски и карточки по разработчику на время действия кэша Soft. */
+    /** Индексирует разработчиков по основным маскам на время действия кэша Soft. */
     private static function catalogIndex(): array
     {
         if (!Soft::$disable_cache && self::$catalogIndex !== null) return self::$catalogIndex;
 
-        $index = ['vendors'=>[], 'cards'=>[], 'by_vendor'=>[]];
+        $index = [];
         foreach (Soft::fetchAll() as $product) {
             $vendor = $product->manufacturers_id;
-            $index['by_vendor'][$vendor][] = $product;
             if (!$product->items) continue;
             foreach ($product->getItemsArray() as $mask) {
                 $mask = str_replace('\-', '-', $mask);
-                $index['vendors'][$mask][$vendor] = true;
-                $index['cards'][$mask][$product->id] = $product;
+                $index[$mask][$vendor] = true;
             }
         }
         // В режиме обновления справочника штатный кэш Soft отключён.
         if (!Soft::$disable_cache) self::$catalogIndex = $index;
         return $index;
-    }
-
-    /** Отделяет версию у подтверждённых старых записей Debian и Ubuntu. */
-    private function normalizeLegacyDebPackages(): array
-    {
-        $rules = Yii::$app->params['soft.legacy_deb_packages'] ?? [];
-        if (!$rules) return [];
-
-        $originals = [];
-        $canNormalize = [];
-        foreach ($this->data as $index => $item) {
-            $publisher = $item['publisher'] ?? '';
-            $rawName = $item['name'] ?? '';
-            if ($publisher === '' || array_key_exists('version', $item)) continue;
-
-            $rule = $rules[$publisher][$rawName] ?? null;
-            if (!is_array($rule)) continue;
-            $name = $rule[0] ?? null;
-            $version = $rule[1] ?? null;
-            if (!is_string($name) || $name === '' || !is_string($version) || $version === ''
-                || $rawName !== $name.'-'.$version) continue;
-
-            // Настройка действует, пока карточка с точной маской существует и однозначна.
-            $catalog ??= self::catalogIndex();
-            $canNormalize[$name] ??= self::hasUniqueLegacyDebMatch($name, $catalog);
-            if (!$canNormalize[$name]) continue;
-
-            $originals[$index] = $item;
-            $this->data[$index]['name'] = $name;
-            $this->data[$index]['version'] = $version;
-        }
-        return $originals;
-    }
-
-    /** Проверяет единственную точную карточку и пересечения масок у её разработчика. */
-    private static function hasUniqueLegacyDebMatch(string $name, array $catalog): bool
-    {
-        $candidates = $catalog['cards'][self::exactNameRule($name)] ?? [];
-        if (count($candidates) !== 1) return false;
-        $target = reset($candidates);
-
-        // Другой продукт того же разработчика мог бы забрать строку по более широкой маске.
-        foreach ($catalog['by_vendor'][$target->manufacturers_id] as $product) {
-            if ($product->id === $target->id) continue;
-            foreach (array_merge($product->getItemsArray(), $product->getAdditionalArray()) as $mask) {
-                if (SoftHits::compare($mask, $name)) return false;
-            }
-        }
-        return true;
     }
 
     public function loadItems($items)

@@ -300,6 +300,11 @@ li.muted-tab {
     filter: grayscale(100%);
 }
 
+/* В условиях версии оставляем место только для выбранного оператора. */
+.version-editor .form-select:is(.condition-op, .lower-op, .upper-op) {
+    --bs-form-select-bg-img: none;
+    padding-inline: .5rem;
+}
 
 /* вложенная модалка (форма из формы, layouts/main.php): поверх основной, затемнение основной вместо backdrop */
 #modal_form_loader_nested {

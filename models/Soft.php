@@ -552,19 +552,13 @@ class Soft extends ArmsModel
 		$ids = array_fill_keys((new Query())->from('soft_hits')->select('comp_id')->where(['soft_id'=>$softId])->column(), true);
 		$masks = array_filter($masks, 'strlen');
 		if ($masks) {
-			$legacy = Yii::$app->params['soft.legacy_deb_packages'] ?? [];
 			// Якоря ^ и $ относятся к имени отдельного пакета внутри отпечатка.
 			foreach ((new Query())->from('comps')->select(['id','raw_soft'])->where(['not',['raw_soft'=>null]])->each(25) as $row) {
 				if (isset($ids[$row['id']])) continue;
 				foreach (json_decode('['.$row['raw_soft'].']', true) ?? [] as $item) {
 					$name = $item['name'] ?? null;
 					if (!is_string($name)) continue;
-					$names = [$name];
-					if (!array_key_exists('version', $item)) {
-						$normalized = $legacy[$item['publisher'] ?? ''][$name][0] ?? null;
-						if (is_string($normalized)) $names[] = $normalized;
-					}
-					if (SoftHits::SearchHits($masks, $names)) {
+					if (SoftHits::SearchHits($masks, [$name])) {
 						$ids[$row['id']] = true;
 						break;
 					}

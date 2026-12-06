@@ -5,6 +5,7 @@ namespace tests\unit\helpers;
 use app\helpers\StringHelper;
 use app\helpers\SoftwareVersionFilter;
 use app\helpers\DpkgVersion;
+use app\helpers\SemVer;
 use Codeception\Test\Unit;
 
 /**
@@ -29,6 +30,43 @@ class StringHelperTest extends Unit
 		}
 		$this->assertSame(0, DpkgVersion::compare('0:1.02-0','1.2'));
 		$this->assertNull(DpkgVersion::compare('1.0-', '1.0'));
+	}
+
+	/** Проверяет порядок предварительных выпусков и строгий синтаксис SemVer. */
+	public function testSemVerOrder()
+	{
+		$sequence = ['alpha','alpha.1','alpha.beta','beta','beta.2','beta.11','rc.1'];
+		$previous = '0.999999999999999999999999.0';
+		foreach ($sequence as $suffix) {
+			$next = '1.0.0-'.$suffix;
+			$this->assertLessThan(0, SemVer::compare($previous, $next));
+			$previous = $next;
+		}
+		$this->assertLessThan(0, SemVer::compare($previous, '1.0.0'));
+		$this->assertSame(0, SemVer::compare('1.0.0+build.002', '1.0.0'));
+		foreach (['01.0.0','1.0','1.0.0-01','1.0.0-a..b','1.0.0+','v1.0.0'] as $invalid)
+			$this->assertNull(SemVer::compare($invalid, '1.0.0'));
+	}
+
+	/** Проверяет границы из бюллетеня, числовые токены и ошибочные интервалы. */
+	public function testVersionRanges()
+	{
+		$formats = require dirname(__DIR__, 3).'/config/soft-version-formats.php';
+		$range = ['op'=>'range','lowerOp'=>'>=','value'=>'19.3','upperOp'=>'<','end'=>'19.3.6'];
+		$format = $formats['semver'];
+		$this->assertNull(SoftwareVersionFilter::error($format, ['full'=>$range]));
+		foreach (['19.2.9'=>false,'19.3'=>false,'19.3.0'=>true,'19.3.6-rc.1'=>true,'19.3.6+build.2'=>false] as $version=>$matches)
+			$this->assertSame($matches, SoftwareVersionFilter::matches($version, $format, ['full'=>$range]));
+		foreach ([['end'=>'19.3.0'],['end'=>'18.0.0'],['end'=>''],['end'=>[]],['end'=>'19.x'],['lowerOp'=>'=']] as $invalid)
+			$this->assertNotNull(SoftwareVersionFilter::error($format, ['full'=>$invalid + $range]));
+		$point = ['upperOp'=>'<=','end'=>'19.3.0+build.2'] + $range;
+		$this->assertNull(SoftwareVersionFilter::error($format, ['full'=>$point]));
+		$this->assertTrue(SoftwareVersionFilter::matches('19.3.0', $format, ['full'=>$point]));
+		$updates = ['update'=>['value'=>'2','end'=>'5','lowerOp'=>'>','upperOp'=>'<='] + $range];
+		foreach (['2.0-1'=>false,'2.0-1+deb12u2'=>false,'2.0-1+deb12u5'=>true,'2.0-1+deb12u10'=>false] as $version=>$matches)
+			$this->assertSame($matches, SoftwareVersionFilter::matches($version, $formats['debian'], $updates));
+		$this->assertTrue(SoftwareVersionFilter::matches('1.0~rc1', $formats['deb-full'],
+			['full'=>['value'=>'0.9','end'=>'1.0'] + $range]));
 	}
 
 	/** Проверяет порядок числовых частей и использование этого порядка обоими форматами. */

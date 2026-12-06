@@ -105,13 +105,14 @@ class SoftVersionTagRule extends ArmsModel
 	public function attributeData()
 	{
 		return array_merge(parent::attributeData(), [
+			// TODO-REVIEW: подсказки формата и диапазона ожидают вычитки.
 			'conditions'=>[
 				'Условия',
-				'hint'=>'Задайте сравнения для полей версии. Все условия должны выполниться на версии одного пакета.',
+				'hint'=>'Все сравнения и обе границы диапазона должны выполниться на одном пакете.',
 				// В БД хранится JSON-строка; структуру проверяет валидатор правила.
 				'typeClass'=>TextType::class,
 			],
-			'format'=>['Формат версии', 'hint'=>'Выберите формат разбора версии пакета: он определяет доступные поля для сравнения.',
+			'format'=>['Формат версии', 'hint'=>'Определяет порядок сравнения полной версии либо способ выделения её частей.',
 				'typeClass'=>StringType::class],
 			'soft_ids'=>['Программные продукты', 'hint'=>'ПО, к установкам которого применяется правило.',
 				'placeholder'=>'Выберите продукты', 'typeClass'=>\app\types\LinkType::class],
@@ -227,7 +228,8 @@ class SoftVersionTagRule extends ArmsModel
 		if (!array_key_exists('conditions', $overrides)) {
 			// Имена полей зависят от выбранного формата, поэтому случайная строка не подходит.
 			$field = array_key_first($formats[$this->format]['fields'] ?? []);
-			$this->conditions = $field === null ? '{}' : json_encode([$field=>['op'=>'=', 'value'=>'1']], JSON_THROW_ON_ERROR);
+			$value = ($formats[$this->format]['fields'][$field][1] ?? '') === 'semver' ? '1.0.0' : '1';
+			$this->conditions = $field === null ? '{}' : json_encode([$field=>['op'=>'=', 'value'=>$value]], JSON_THROW_ON_ERROR);
 		}
 		if (!array_key_exists('soft_ids', $overrides)) {
 			$softId = Soft::find()->select('id')->orderBy('id')->scalar()
@@ -291,7 +293,14 @@ class SoftVersionTagRule extends ArmsModel
 		$labels = [];
 		foreach ($this->getConditionsArray() as $field=>$condition) {
 			if (trim($condition['value']) !== '') {
-				$labels[] = $fields[$field][0].' '.SoftwareVersionFilter::WORDS[$condition['op']].' '.$condition['value'];
+				[$label, $type] = $fields[$field];
+				$value = SoftwareVersionFilter::bound($type, $condition['value']);
+				if ($condition['op'] === 'range') {
+					$labels[] = $value.($condition['lowerOp'] === '>' ? ' < ' : ' ≤ ').$label
+						.' '.SoftwareVersionFilter::OPERATORS[$condition['upperOp']].' '.SoftwareVersionFilter::bound($type, $condition['end']);
+				} else {
+					$labels[] = $label.' '.SoftwareVersionFilter::WORDS[$condition['op']].' '.$value;
+				}
 			}
 		}
 		return $labels;

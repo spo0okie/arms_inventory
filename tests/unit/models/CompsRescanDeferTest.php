@@ -238,58 +238,22 @@ class CompsRescanDeferTest extends Unit
 		}
 	}
 
-	/** Старый отпечаток меняется только для подтверждённых пар с однозначной карточкой. */
-	public function testLegacyDebPackageUsesExactPairAndKeepsVersions()
+	/** Проверяет имена и необязательные версии в отпечатках Windows, DPKG и RPM. */
+	public function testCollectorPackageVersions()
 	{
-		$key = 'soft.legacy_deb_packages';
-		$saved = Yii::$app->params[$key] ?? [];
-		$package = 'rescan-test-legacy';
-		$publisher = 'Test package maintainer';
-		$versions = ['1:1.0-2+deb12u1', '2.0~rc1-3'];
-		$legacy = array_combine(
-			array_map(static fn($version) => $package.'-'.$version, $versions),
-			array_map(static fn($version) => [$package, $version], $versions),
-		);
-		Yii::$app->params[$key] = [$publisher => $legacy];
-		try {
-			$target = $this->makeSoft('^'.$package.'$');
-			[$first, $second] = array_keys($legacy);
-			$rows = [
-				['publisher'=>$publisher, 'name'=>$first],
-				['publisher'=>$publisher, 'name'=>$second],
-				['publisher'=>'Other publisher', 'name'=>$first],
-				['publisher'=>$publisher, 'name'=>$first.'.1'],
-				['publisher'=>$publisher, 'name'=>$first, 'version'=>null],
-				['publisher'=>'Other publisher', 'name'=>$package, 'version'=>'3.0-1'],
-			];
-			$fingerprint = implode(',', array_map(static fn($row) => json_encode($row, JSON_THROW_ON_ERROR), $rows));
-			$list = new SwList();
-			$this->assertTrue($list->loadRaw($fingerprint));
-			$this->assertSame([$target->id], array_keys($list->items));
-			$this->assertSame([...$versions, '3.0-1'], array_column($list->items[$target->id]['packages'], 'version'));
-			$this->assertSame(array_slice($rows, 2, 3), array_values($list->data));
-
-			// Другая карточка того же разработчика не должна перехватить старую строку.
-			$conflict = new Soft([
-				'manufacturers_id'=>$target->manufacturers_id, 'descr'=>'rescan-test-conflict',
-				'items'=>'rescan-test-legacy', 'additional'=>'',
-			]);
-			$this->assertTrue($conflict->save(false));
-			$list = new SwList();
-			$this->assertTrue($list->loadRaw(json_encode($rows[0], JSON_THROW_ON_ERROR)));
-			$this->assertSame([], $list->items);
-			$this->assertSame([$rows[0]], $list->data);
-
-			// Две точные карточки остаются неоднозначными даже у одного разработчика.
-			$conflict->items = '^'.$package.'$';
-			$this->assertTrue($conflict->save(false));
-			$list = new SwList();
-			$this->assertTrue($list->loadRaw(json_encode($rows[0], JSON_THROW_ON_ERROR)));
-			$this->assertSame([], $list->items);
-			$this->assertSame([$rows[0]], $list->data);
-		} finally {
-			Yii::$app->params[$key] = $saved;
-		}
+		$product = $this->makeSoft('^collector-test$');
+		// В Windows версия может отсутствовать, в Linux издателем может быть сопровождающий пакета.
+		$raw = '{"publisher":"", "name":"collector-test"},'
+			.'{"publisher":"", "name":"collector-test", "version":"0012"},'
+			.'{"publisher":"Debian maintainers","name":"collector-test","version":"1:2.0~rc1-3"},'
+			.'{"publisher":"RPM vendor","name":"collector-test","version":"2:3.0-1.el9"}';
+		$list = new SwList();
+		$this->assertTrue($list->loadRaw($raw));
+		$this->assertSame([], $list->data);
+		$this->assertSame([$product->id], array_keys($list->items));
+		$packages = array_values($list->items[$product->id]['packages']);
+		$this->assertSame(['0012', '1:2.0~rc1-3', '2:3.0-1.el9'], array_column($packages, 'version'));
+		$this->assertSame(['collector-test'], array_unique(array_column($packages, 'package')));
 	}
 
 	/** Поглощение меняет представление установки при наличии родителя на той же ОС. */
