@@ -2,7 +2,9 @@
 
 use app\components\DynaGridWidget;
 use app\components\TabsWidget;
+use app\models\Comps;
 use yii\data\ActiveDataProvider;
+use yii\helpers\Html;
 
 /* @var $this yii\web\View */
 /* @var $model app\models\Tags */
@@ -13,6 +15,7 @@ $this->params['tabsParams'] = ['cookieName'=>'tags-view-tab-'.$model->id];
 $ruleContext = ['tagId'=>$model->id];
 $softItemOptions = ['static_view'=>true];
 $tabs = [];
+$installations = $model->taggedInstallations();
 foreach ([
 	'services'=>[
 		'Сервисы',
@@ -28,9 +31,10 @@ foreach ([
 	],
 	'soft'=>[
 		'ПО',
-		$model->getSoft()->with('manufacturer')->orderBy(['descr'=>SORT_ASC, 'id'=>SORT_ASC]),
-		'soft',
-		['descr','comment','hitsCount','compsCount'],
+		Comps::find()->where(['comps.id'=>array_keys($installations)])
+			->with('domain', 'sandbox', 'arm.place', 'platform', 'netIps')->orderBy(['name'=>SORT_ASC, 'id'=>SORT_ASC]),
+		'comps',
+		['name','product','ip','mac','os','updated_at','arm_id','places_id','raw_version'],
 	],
 	'version-rules'=>[
 		'Правила тегирования ПО',
@@ -50,13 +54,28 @@ foreach ([
 		],
 	]);
 	$count = $dataProvider->getTotalCount();
+	$columns = require __DIR__.'/../'.$viewDir.'/columns.php';
+	if ($id === 'soft') {
+		// В одной строке ОС перечисляем все продукты, версии которых получили этот тег.
+		$columns['product'] = [
+			'label'=>'Продукт', 'format'=>'raw', 'filter'=>false,
+			'value'=>static function (Comps $comp) use ($installations) {
+				$lines = [];
+				foreach ($installations[$comp->id] as $productId=>$product) {
+					$lines[] = Html::a(Html::encode($product['name']), ['/soft/view', 'id'=>$productId])
+						.' '.Html::encode(implode(', ', $product['versions']));
+				}
+				return implode('<br>', $lines);
+			},
+		];
+	}
 	$tabs[] = [
 		'id'=>$id,
 		'label'=>$label.TabsWidget::badgeStart.$count.TabsWidget::badgeEnd,
 		'content'=>DynaGridWidget::widget([
-			'id'=>'tags-'.$id.'-list',
+			'id'=>$id === 'soft' ? 'tags-installations-list' : 'tags-'.$id.'-list',
 			'model'=>new $modelClass(),
-			'columns'=>require __DIR__.'/../'.$viewDir.'/columns.php',
+			'columns'=>$columns,
 			'defaultOrder'=>$defaultOrder,
 			'dataProvider'=>$dataProvider,
 			'gridOptions'=>['emptyText'=>'Связанных записей нет.'],

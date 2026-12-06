@@ -5,6 +5,7 @@ namespace app\models;
 use app\helpers\StringHelper;
 use app\models\base\ArmsModel;
 use Yii;
+use yii\db\Query;
 use yii\helpers\Inflector;
 
 /**
@@ -27,6 +28,41 @@ use yii\helpers\Inflector;
  */
 class Tags extends ArmsModel
 {
+	/** Собирает обнаруженные продукты и подходящие версии по ОС для вкладки «ПО». */
+	public function taggedInstallations(): array
+	{
+		if ($this->archived) return [];
+		$rulesByProduct = [];
+		$names = [];
+		foreach ($this->getVersionRules()->with('soft.manufacturer')->all() as $rule) {
+			foreach ($rule->soft as $product) {
+				$rulesByProduct[$product->id][] = $rule;
+				$names[$product->id] = $product->name;
+			}
+		}
+		$result = [];
+		$hits = (new Query())->from('soft_hits')
+			->innerJoin('comps', 'comps.id = soft_hits.comp_id')
+			->select(['comp_id', 'soft_id', 'hits', 'os'])
+			->where(['soft_id'=>array_keys($rulesByProduct)])
+			->andWhere(['not', ['hits'=>null]])->orderBy(['soft_id'=>SORT_ASC]);
+		foreach ($hits->each() as $hit) {
+			$productId = $hit['soft_id'];
+			$packages = json_decode($hit['hits'], true)['packages'] ?? [];
+			foreach (array_unique(array_column($packages, 'version')) as $version) {
+				// Несколько правил могут назначить один тег одной и той же версии продукта.
+				foreach ($rulesByProduct[$productId] as $rule) {
+					if ($rule->matches($version, $hit['os'] ?? '')) {
+						$result[$hit['comp_id']][$productId]['name'] = $names[$productId];
+						$result[$hit['comp_id']][$productId]['versions'][$version] = $version;
+						break;
+					}
+				}
+			}
+		}
+		return $result;
+	}
+
 	/** Удаляет правила версий, ссылавшиеся на удалённый тег. */
 	public function afterDelete()
 	{
