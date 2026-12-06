@@ -190,9 +190,16 @@ class SoftController extends Controller
 		if ($source < 1 || $target < 1 || $source === $target) throw new Exception('Укажите два разных положительных ID.');
 		if (!in_array((string)$this->apply, ['0','1'], true)) throw new Exception('Допустимые значения --apply: 0 или 1.');
 		$db = Soft::getDb();
-		// Предпросмотр читает единый снимок, пока агенты обновляют ОС. При записи защищаем и проверенные связи.
-		$isolation = $this->apply ? Transaction::SERIALIZABLE : Transaction::REPEATABLE_READ;
-		$db->transaction(function () use ($source, $target, $delete, $sourceSignature, $targetSignature) {
+		// Предпросмотр читает снимок. При переносе читаем актуальную ОС под блокировкой непосредственно перед записью.
+		$isolation = Transaction::REPEATABLE_READ;
+		$move = $this->apply && !$delete;
+		if ($this->apply) $isolation = $move ? Transaction::READ_COMMITTED : Transaction::SERIALIZABLE;
+		$db->transaction(function () use ($source, $target, $delete, $sourceSignature, $targetSignature, $move, $db) {
+			if ($move) {
+				// Обе карточки должны оставаться доступными до фиксации всей пары.
+				$db->createCommand('SELECT id FROM soft WHERE id IN (:x, :y) ORDER BY id LOCK IN SHARE MODE',
+					[':x'=>$source, ':y'=>$target])->queryColumn();
+			}
 			$old = Soft::findOne($source);
 			$new = Soft::findOne($target);
 			if (!$old || !$new) throw new Exception('Одна из карточек ПО отсутствует.');
@@ -212,18 +219,28 @@ class SoftController extends Controller
 			$ids = $delete ? Soft::installationCandidates($source, $old->itemsArray, true)
 				: $this->catalogLinks('passports')->select('comp_id')->distinct()->andWhere(['soft_id'=>$source])->orderBy('comp_id')->column();
 			$found = [];
+			$affected = 0;
 			foreach ($ids as $id) {
-				$comp = Comps::findOne($id);
+				$comp = $move ? Comps::findBySql('SELECT * FROM comps WHERE id = :id FOR UPDATE', [':id'=>$id])->one()
+					: Comps::findOne($id);
 				if (!$comp) throw new Exception("ОС #$id отсутствует.");
+				if ($move) {
+					if ($comp->archived) continue;
+					// Пока обрабатывались предыдущие ОС, оператор мог изменить этот паспорт.
+					$passport = $db->createCommand('SELECT soft_id FROM soft_in_comps WHERE comp_id = :id FOR UPDATE',
+						[':id'=>$id])->queryColumn();
+					if (!in_array($source, $passport)) continue;
+				}
+				$affected++;
 				if (isset($this->recognize($comp->raw_soft, $id)->items[$source])) {
 					if (!isset($this->recognize($comp->raw_soft, $id, $source)->items[$target])) {
 						throw new Exception("На ОС #$id обнаружен X, после удаления X продукт Y не распознаётся.");
 					}
 					$found[$id] = true;
 				}
-				if ($this->apply && !$delete) {
+				if ($move) {
 					// Сохраняем паспорт штатно, включая журнал и пересчёт производных связей.
-					$comp->soft_ids = array_values(array_unique(array_merge(array_diff($comp->soft_ids, [$source]), [$target])));
+					$comp->soft_ids = array_values(array_unique(array_merge(array_diff($passport, [$source]), [$target])));
 					$comp->forceRescan = true;
 					if (!$comp->save(false)) throw new Exception("Не удалось сохранить паспорт ОС #$id.");
 					$links = (new Query())->from('soft_in_comps')->where(['comp_id'=>$id]);
@@ -231,6 +248,9 @@ class SoftController extends Controller
 						throw new Exception("Не удалось подтвердить замену в паспорте ОС #$id.");
 					}
 				}
+			}
+			if ($move && $this->catalogLinks('passports')->andWhere(['soft_id'=>$source])->exists()) {
+				throw new Exception("У ПО #$source появились новые паспортные привязки. Перенос пары отменён.");
 			}
 			if ($this->apply && $delete) {
 				// После проверки блокирующих связей остались только задания архивных ОС.
@@ -245,7 +265,7 @@ class SoftController extends Controller
 					}
 				}
 			}
-			$this->stdout('Затронуто ОС: '.count($ids).', с обнаружением X: '.count($found).".\n");
+			$this->stdout("Затронуто ОС: $affected, с обнаружением X: ".count($found).".\n");
 		}, $isolation);
 		$this->stdout($this->apply ? "Изменения применены.\n" : "Предпросмотр. Для записи добавьте --apply=1.\n");
 		return ExitCode::OK;
