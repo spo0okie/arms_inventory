@@ -33,13 +33,13 @@ trait AttributeLinksModelTrait
 	 * ];
 	 */
 	public $linksSchema=[];
-	
+
 	public function getLinksSchema() {
 		return $this->linksSchema;
 	}
-	
+
 	protected static array $linkedModelsPrototypes=[];
-	
+
 	/**
 	 * Принимает на вход аттрибут в виде цепочки ссылок 'user.org.name'
 	 * Возвращает массив из двух элементов: [new Partners(),'name']
@@ -53,54 +53,54 @@ trait AttributeLinksModelTrait
 		if (!str_contains($attr, '.')) {
 			return [$this,$attr];
 		}
-		
+
 		$tokens = explode('.', $attr);		//разбиваем на токены
 		$attr = array_shift($tokens); 		//берем первый токен
 		$linkAttr=implode('.',$tokens);	//остальные токены собираем в суб-аттрибут внутри первого аттрибута-ссылки
-		
+
 		if (isset(static::$linkedModelsPrototypes[$attr])) {
 			//если у нас уже есть прототип модели, то возвращаем его
 			return static::$linkedModelsPrototypes[$attr]->getLinkedAttr($linkAttr);
 		}
-		
+
 		if (($origAttr=$this->attributeIsLoader($attr))===false) {
 			//если маршрут сделан не через загрузчик relation-атрибута, значит пройти по этой ссылке мы не сможем
 			throw new UnknownPropertyException('Getting property: ' . get_class($this) . '::' . $attr.'.'.$linkAttr.', but "'.$attr.'" is not a link loader.');
 		}
-		
+
 		//ранее мы проверили что наш атрибут это валидный загрузчик relation аттрибута, для которого описана схема ссылки
 		//загружаем класс
 		$linkClass=$this->attributeLinkClass($origAttr);
-		
+
 		/** @var ArmsModel $linkModel */
 		$model=new $linkClass();
 		if (!$model->hasMethod('getLinkedAttr')) {
 			//если в классе ссылки нет такого метода, то и ссылкой он не является
 			throw new UnknownPropertyException('Getting property: ' . get_class($this) . '::' . $attr.'.'.$linkAttr.', but '.$linkClass.' loaded via "'.$attr.'" has not "getLinkedAttr" method.');
 		}
-		
+
 		static::$linkedModelsPrototypes[$attr]=$model;
 		return $model->getLinkedAttr($linkAttr);
 	}
-	
+
 	protected function getLinksSchemaItem($attr,$default=null)
 	{
 		[$model,$attr]=$this->getLinkedAttr($attr);
-		
+
 		return $model->getLinksSchema()[$attr]??$default;
 	}
-	
+
 	/**
 	 * @var string[] Обратный индекс загрузчик => атрибут со ссылками (собирается при инициализации)
 	 */
 	protected $linksLoaders=[];
-	
+
 	/**
 	 * @var array Кэш флага атрибута "обратная ссылка"
 	 */
 	protected $reverseLinksCache=[];
-	
-	
+
+
 	/**
 	 * В списке поведений прикручиваем many-to-many контрагентов
 	 * @return array
@@ -108,7 +108,7 @@ trait AttributeLinksModelTrait
 	public function relationsBehaviour(): array
 	{
 		$relations=[];
-		
+
 		foreach ($this->getLinksSchema() as $attribute=>$data) {
 			if (!is_array($data)) $data=[$data];
 			if (StringHelper::endsWith($attribute,'_ids')) {
@@ -124,13 +124,13 @@ trait AttributeLinksModelTrait
 				}
 			}
 		}
-		
+
 		return	[
 			'class' => LinkerBehavior::class,
 			'relations' => $relations,
 		];
 	}
-	
+
 	/**
 	 * Признак того что исходя из схемы ссылок атрибут является обратной ссылкой
 	 * (множество объектов указанных в этом аттрибуте ссылаются на него)
@@ -141,13 +141,13 @@ trait AttributeLinksModelTrait
 	public function attributeIsReverseLink($attr):bool {
 		if (isset($this->reverseLinksCache[$attr]))
 			return $this->reverseLinksCache[$attr];
-		
+
 		/** @var array $data */
 		$data=$this->getAttributeData($attr);
 		if (isset($data['is_reverseLink'])) {
 			return $this->reverseLinksCache[$attr]=$data['is_reverseLink'];
 		}
-		
+
 		//если аттрибут выглядит как ссылка на несколько объектов
 		//(ссылка на один может иметь обратную ссылку, но тогда это one-2-many, и это можно удалять без последствий)
 		if (StringHelper::endsWith($attr,'_ids')) {
@@ -158,7 +158,7 @@ trait AttributeLinksModelTrait
 		}
 		return $this->reverseLinksCache[$attr]=false;
 	}
-	
+
 	/**
 	 * Возвращает ссылки на объекты ссылающиеся на этот
 	 * по схеме one-to-many и many-to-many
@@ -175,7 +175,7 @@ trait AttributeLinksModelTrait
 		}
 		return $links;
 	}
-	
+
 	/**
 	 * Возвращает атрибуты-загрузчики ссылок
 	 * @return string[]
@@ -189,7 +189,7 @@ trait AttributeLinksModelTrait
 		}
 		return $loaders;
 	}
-	
+
 	/**
 	 * Возвращает ссылки на объекты ссылающиеся на этот
 	 * по схеме one-to-many и many-to-many
@@ -210,7 +210,11 @@ trait AttributeLinksModelTrait
 
 			if (!is_null($count=$this->loaderCount($loader))) {
 				$class=$this->attributeLinkClass($attribute);
-				$title=(is_string($class) && property_exists($class,'titles'))?$class::$titles:'Прочее';
+				if (isset($this->attributeLabels()[$attribute])) {
+					$title=$this->attributeLabels()[$attribute];
+				} else {
+					$title=(is_string($class) && property_exists($class,'titles'))?$class::$titles:'Прочее';
+				}
 				$links[$title]=($links[$title]??0)+$count;
 			} else {
 				$links[]=$this->$loader;	//фолбэк: составные/нестандартные ссылки грузим как раньше
@@ -265,13 +269,13 @@ trait AttributeLinksModelTrait
 		$class=$this->attributeLinkClass($attr);
 		return $class::findOne($id);
 	}
-	
+
 	public function attributeFetchLinks($attr,$ids) {
 		/** @var \app\models\base\ArmsModel $class */
 		$class=$this->attributeLinkClass($attr);
 		return $class::findAll($ids);
 	}
-	
+
 	/**
 	 * Является ли аттрибут ссылкой
 	 * в linksClasses должно быть проставлено на какой класс ссылка
@@ -281,7 +285,7 @@ trait AttributeLinksModelTrait
 	public function attributeIsLink(string $attr){
 		return $this->getLinksSchemaItem($attr,false)!==false;
 	}
-	
+
 	/**
 	 * Присваивалось ли значение аттрибуту-ссылке в этом цикле сохранения
 	 * (LinkerBehavior хранит присвоенные значения до saveRelations)
@@ -366,7 +370,7 @@ trait AttributeLinksModelTrait
 		}
 		return [];
 	}
-	
+
 	/**
 	 * На какой класс ссылается аттрибут
 	 * @param string $attr аттрибут
@@ -375,7 +379,7 @@ trait AttributeLinksModelTrait
 	public function attributeLinkClass(string $attr) {
 		return $this->attributeLinkSchema($attr)[0]??null;	//первым элементом всегда идет класс
 	}
-	
+
 	/**
 	 * Какой атрибут объекта-ссылки ссылается обратно на нас
 	 * @param string $attr
@@ -387,7 +391,7 @@ trait AttributeLinksModelTrait
 		if (isset($schema['reverseLink'])) return $schema['reverseLink']; //либо так
 		return false;
 	}
-	
+
 	/**
 	 * Как называется getter в классе, который загружает объекты-ссылки
 	 * @param string $attr
@@ -395,15 +399,15 @@ trait AttributeLinksModelTrait
 	 */
 	public function attributeLinkLoader(string $attr,$schema=null) {
 		if (is_null($schema) && !$this->attributeIsLink($attr)) return false;
-		
+
 		if (is_null($schema)) $schema=$this->attributeLinkSchema($attr);
 		if (isset($schema['loader'])) return $schema['loader']; //если указан, то и славно
-		
+
 		if ($loader=StringHelper::linkId2Getter($attr)) return $loader;
-		
+
 		return false;
 	}
-	
+
 	/**
 	 * Перечислить имена объектов на которые ссылается аттрибут
 	 * @param string $attr что за аттрибут
@@ -418,15 +422,15 @@ trait AttributeLinksModelTrait
 		if (empty($ids)) return '';
 		//для единообразия работаем с массивом ссылок
 		if (!is_array($ids)) $ids=[$ids];
-		
+
 		$models=$this->attributeFetchLinks($attr,$ids);
 		$names=[];
 		foreach ($models as $model) $names[]=$model->$name;
 		sort($names);
 		return implode($glue,$names);
 	}
-	
-	
+
+
 	/**
 	 * Поменять в атрибуте ссылку с одного объекта на другой
 	 * @param string  $attr Поле-ссылка (user_ids,comp_id,service_id,...)
@@ -472,11 +476,11 @@ trait AttributeLinksModelTrait
 	public function extraFields()
 	{
 		$fields = $this->getLinkLoadersAttrs();
-		
+
 		$fields=array_combine($fields, $fields);
 		return array_merge(parent::extraFields(),$fields);
 	}
-	
+
 	/**
 	 * Процедура обрыва всех обратных связей (для принудительного удаления из БД)
 	 * Используется пока только в тестах. Оч деликатная процедура.
@@ -506,7 +510,7 @@ trait AttributeLinksModelTrait
 		if ($needSave) {$this->save(false);}
 		return $wipedData;
 	}
-	
+
 	/**
 	 * Прикручивает модели оторванные от одной модели в функции выше к другой
 	 * Предполагается, что перед удалением мы запоминаем оторванные модели, удаляем объект.
@@ -525,7 +529,7 @@ trait AttributeLinksModelTrait
 				$needSave=true;
 				continue;
 			}
-			
+
 			$models=$class::find()->where(['id'=>$value])->all();
 			foreach ($models as $model) {
 				$model->$reverseLink=$this->id;
@@ -534,6 +538,6 @@ trait AttributeLinksModelTrait
 		}
 		if ($needSave) {$this->save(false);}
 	}
-	
-	
+
+
 }

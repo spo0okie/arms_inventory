@@ -56,7 +56,7 @@ class Soft extends ArmsModel
 	public static $disable_rescan=false;
 	private $doNotRescan=false;
 	public $add_item='';
-	
+
 	/** @inheritdoc  */
 	protected static $syncableFields=[
 		'descr',
@@ -68,10 +68,10 @@ class Soft extends ArmsModel
 		'updated_by',
 		'links',
 	];
-	
+
 	/** @inheritdoc */
 	public static $syncableDirectLinks=['manufacturers_id'=>'Manufacturers'];
-	
+
 	/**
      * @inheritdoc
      */
@@ -79,24 +79,24 @@ class Soft extends ArmsModel
     {
         return 'soft';
     }
-	
+
 	/** Поля, которые REST API отдаёт по запросу expand. */
     public function extraFields()
 	{
 		return['name','parents_ids'];
 	}
-	
+
 	public $linksSchema=[
 		'parents_ids'=>[self::class, 'components_ids', 'loader'=>'parents', 'deletable'=>true],
 		'components_ids'=>[self::class, 'parents_ids', 'loader'=>'components', 'deletable'=>true],
 		'soft_lists_ids'=>[SoftLists::class, 'soft_ids'],
-		'comps_ids'=>[Computer::class, 'soft_ids'],
-		'hits_ids'=>[Computer::class, 'softHits_ids'],
+		'comps_ids'=>[Comps::class, 'soft_ids'],
+		'hits_ids'=>[Comps::class, 'softHits_ids'],
 		'lic_groups_ids'=>[LicGroups::class, 'soft_ids'],
 		'manufacturers_id'=>[Manufacturers::class, 'soft_ids'],
 		'scans_id'=>Scans::class,
 	];
-	
+
     /**
      * @inheritdoc
      */
@@ -160,6 +160,7 @@ class Soft extends ArmsModel
 				'type'=>'string',
 				'typeClass'=>\app\types\StringType::class,
 			],
+			'hits_ids'=>'Обнаружения установок',
 			'links' => [
 				'Ссылки',
 				//формат заполнения подскажет UrlsType (inputHint)
@@ -229,7 +230,7 @@ class Soft extends ArmsModel
 			],
         ]);
     }
-	
+
 	/**
 	 * Типы лицензий включающие данное ПО
 	 * @return ActiveQuery
@@ -254,7 +255,7 @@ class Soft extends ArmsModel
 		return $this->hasMany(self::class, ['id'=>'component_id'])
 			->viaTable('soft_components', ['parent_id'=>'id']);
 	}
-	
+
 	/**
 	 * Количество типов лицензий включающих данное ПО
 	 * @return int
@@ -262,7 +263,7 @@ class Soft extends ArmsModel
 	public function getLicGroupsCount() {
 		return $this->loaderCount('licGroups') ?? count($this->licGroups);
 	}
-	
+
 	/**
 	 * Закупки лицензий этого ПО
 	 * @return ActiveQuery
@@ -272,7 +273,7 @@ class Soft extends ArmsModel
 		return $this->hasMany(LicItems::class, ['lic_group_id' => 'id'])
 			->via('licGroups');
 	}
-	
+
 	/**
 	 * Количество лицензий данного ПО
 	 * @return integer
@@ -292,12 +293,12 @@ class Soft extends ArmsModel
     {
         return $this->hasOne(Manufacturers::class, ['id' => 'manufacturers_id']);
     }
-	
-	
+
+
 	public function getCompRescans() {
 		return $this->hasmany(CompsRescanQueue::class, ['soft_id' => 'id']);
 	}
-	
+
     /**
      * @return string
      */
@@ -315,7 +316,7 @@ class Soft extends ArmsModel
         return $this->hasMany(SoftLists::class, ['id' => 'list_id'])
             ->viaTable('{{%soft_in_lists}}', ['soft_id' => 'id']);
     }
-	
+
 	/**
 	 * Возвращает набор компов, в которых закреплено ПО
 	 */
@@ -324,7 +325,7 @@ class Soft extends ArmsModel
 		return $this->hasMany(Comps::class, ['id' => 'comp_id'])
 			->viaTable('{{%soft_in_comps}}', ['soft_id' => 'id']);
 	}
-	
+
 	public function getCompsCount() {
 		if (!is_null($count=$this->loaderCount('comps'))) return $count;
 		if (static::compsInSoftCached()) {
@@ -332,8 +333,8 @@ class Soft extends ArmsModel
 		}
 		return count($this->comps);
 	}
-	
-	
+
+
 	/**
 	 * Возвращает набор компов, в которых находится ПО
 	 */
@@ -342,20 +343,20 @@ class Soft extends ArmsModel
 		if (SoftHits::allItemsLoaded()) {
 			return ArrayHelper::getItemsByFields(SoftHits::getAllItems(),['soft_id'=>$this->id]);
 		}
-		
+
 		return $this->hasMany(Comps::class, ['id' => 'comp_id'])
 			->viaTable('{{%soft_hits}}', ['soft_id' => 'id']);
 	}
-	
+
 	public function getHitsCount() {
 		return $this->loaderCount('hits') ?? count($this->hits);
 	}
-	
+
 	public function getName()
 	{
 		return	is_object($this->manufacturer)?$this->manufacturer->name.' '.$this->descr:$this->descr;
 	}
-	
+
 	/**
 	 * Возвращает набор сканов в договоре
 	 */
@@ -367,7 +368,7 @@ class Soft extends ArmsModel
 		foreach ($scans as $scan) if($scan->id != $this->scans_id) $scans_sorted[]=$scan;
 		return $scans_sorted;
 	}
-	
+
 	/**
      * Возвращает количество совпадения с переданными массивами входных строк
      * @param array $strings входные строки среди которых искать продукт
@@ -415,7 +416,7 @@ class Soft extends ArmsModel
 		}
 		return $arrItems;
 	}
-	
+
 	/**
 	 * Возвращает набор строк-дополнительных элементов ПО
 	 * @param int $id
@@ -504,7 +505,7 @@ class Soft extends ArmsModel
 	    asort ($list);
         return $list;
     }
-	
+
 	/**
 	 * @inheritdoc
 	 */
@@ -512,7 +513,7 @@ class Soft extends ArmsModel
 	{
 		return self::listItemsWithPublisher();
 	}
-	
+
 	/**
 	 * @inheritdoc
 	 */
@@ -524,14 +525,14 @@ class Soft extends ArmsModel
 				//если есть производитель, то его название надо бы убрать из имени софта
 				$this->descr=$this->manufacturer->cropVendorName($this->descr);
 			}
-			
+
 			$this->items=implode("\n",StringHelper::explode($this->items,"\n",true,true));
 			$this->additional=implode("\n",StringHelper::explode($this->additional,"\n",true,true));
 			return true;
 		}
 		return false;
 	}
-	
+
 	/** При правке продукта пересчитывает известные установки и кандидатов по новым маскам. */
 	public function afterSave($insert, $changedAttributes)
 	{
@@ -590,18 +591,18 @@ class Soft extends ArmsModel
 		}
 		return static::$all_items;
 	}
-	
+
 	public static function fetchItem($id){
 		if (static::$disable_cache) return static::findOne($id);
 		return static::fetchAll()[$id]??null;
 	}
-	
+
 	public static function fetchItems($ids){
 		$tmp=[];
 		foreach ($ids as $id) $tmp[$id]=static::fetchItem($id);
 		return $tmp;
 	}
-	
+
 	public static function fetchBy($condition){
 		foreach ($condition as $param=>$values) if (!is_array($values)) $condition[$param]=[$values];
 		$tmp=[];
@@ -614,8 +615,8 @@ class Soft extends ArmsModel
 		}
 		return $tmp;
 	}
-	
-	
+
+
 	public static function compsInSoftCached() {
 		return !is_null(static::$comps_in_soft);
 	}
@@ -635,7 +636,7 @@ class Soft extends ArmsModel
 			->where(['LOWER(CONCAT(manufacturers.name,\' \',soft.descr))'=>mb_strtolower($name)])
 			->all();
 	}
-	
+
 	public function beforeDelete()
 	{
 		$this->comps_ids=[];
@@ -644,5 +645,5 @@ class Soft extends ArmsModel
 		$this->silentSave(false);
 		return parent::beforeDelete();
 	}
-	
+
 }

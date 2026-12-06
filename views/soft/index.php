@@ -13,8 +13,16 @@ use yii\helpers\Html;
 
 $this->title = 'Программное обеспечение';
 //крошки собираются автоматически в layout (views/layouts/main.php)
-$renderer=$this;
-$manufacturers=\app\models\Manufacturers::fetchNames();
+$columns = include 'columns.php';
+// В каталоге ссылка ведёт с названия продукта, а производитель служит подписью.
+$columns['descr']['value'] = function ($model) {
+	$vendor = $model->manufacturer->name ?? '';
+	$prefix = $vendor === '' ? '' : Html::tag('span', Html::encode($vendor).' ·', ['class'=>'text-muted']).' ';
+	return $prefix.$this->render('/soft/item', [
+		'model'=>$model,
+		'name'=>Html::tag('strong', Html::encode($model->descr)),
+	]);
+};
 ?>
 <div class="soft-index">
     <?= DynaGridWidget::widget([
@@ -31,7 +39,7 @@ $manufacturers=\app\models\Manufacturers::fetchNames();
 			]),
         'dataProvider' => $dataProvider,
         'filterModel' => $searchModel,
-        'columns' => include 'columns.php',
+        'columns' => $columns,
 		'defaultOrder' => ['descr','comment','hitsCount','compsCount'],
     ]); ?>
 </div>

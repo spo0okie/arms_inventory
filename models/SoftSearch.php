@@ -4,6 +4,7 @@ namespace app\models;
 
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
+use yii\db\Query;
 use app\helpers\StringHelper;
 
 /**
@@ -69,11 +70,28 @@ class SoftSearch extends Soft
 						'asc'=>['manufacturers.name'=>SORT_ASC],
 						'desc'=>['manufacturers.name'=>SORT_DESC],
 					],
-					'comment'
+					'comment',
 				]
 			],
 
 		]);
+
+		$sort = $dataProvider->getSort();
+		$countTables = ['hitsCount'=>'soft_hits', 'compsCount'=>'soft_in_comps'];
+		foreach (array_keys($countTables) as $attribute) {
+			$sort->attributes[$attribute] = [
+				'asc'=>[$attribute=>SORT_ASC, 'soft.id'=>SORT_ASC],
+				'desc'=>[$attribute=>SORT_DESC, 'soft.id'=>SORT_ASC],
+				'default'=>SORT_DESC,
+			];
+		}
+		// Считаем только выбранный показатель и учитываем каждую существующую ОС один раз.
+		foreach (array_intersect_key($countTables, $sort->getAttributeOrders()) as $attribute => $table) {
+			$counts = (new Query())->select(['soft_id', 'total'=>'COUNT(DISTINCT comps.id)'])
+				->from($table)->innerJoin('comps', "comps.id = $table.comp_id")->groupBy('soft_id');
+			$query->select(['soft.*', $attribute=>'COALESCE(totals.total, 0)'])
+				->leftJoin(['totals'=>$counts], 'totals.soft_id = soft.id');
+		}
 
         $this->load($params);
 
