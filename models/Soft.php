@@ -545,14 +545,20 @@ class Soft extends ArmsModel
 	}
 
 	/** Возвращает ID ОС с сохранённой привязкой или отпечатком, подходящим под основные маски. */
-	public static function installationCandidates(int $softId, array $masks): array
+	public static function installationCandidates(int $softId, array $masks, bool $skipArchived = false): array
 	{
 		// Сохранённые обнаружения нужны и при очистке масок, и после изменения правил тегирования.
-		$ids = array_fill_keys((new Query())->from('soft_hits')->select('comp_id')->where(['soft_id'=>$softId])->column(), true);
+		$hits = (new Query())->from('soft_hits')->select('comp_id')->where(['soft_id'=>$softId]);
+		$prints = (new Query())->from('comps')->select(['id','raw_soft'])->where(['not',['raw_soft'=>null]]);
+		if ($skipArchived) {
+			$hits->andWhere(['not in', 'comp_id', Comps::find()->select('id')->where(['archived'=>1])]);
+			$prints->andWhere(Comps::notArchivedCondition());
+		}
+		$ids = array_fill_keys($hits->column(), true);
 		$masks = array_filter($masks, 'strlen');
 		if ($masks) {
 			// Якоря ^ и $ относятся к имени отдельного пакета внутри отпечатка.
-			foreach ((new Query())->from('comps')->select(['id','raw_soft'])->where(['not',['raw_soft'=>null]])->each(25) as $row) {
+			foreach ($prints->each(25) as $row) {
 				if (isset($ids[$row['id']])) continue;
 				foreach (json_decode('['.$row['raw_soft'].']', true) ?? [] as $item) {
 					$name = $item['name'] ?? null;

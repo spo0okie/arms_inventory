@@ -686,7 +686,7 @@ class Comps extends ArmsModel
 	 * и молча выбросил бы неархивную запись из выборки.
 	 * @return array
 	 */
-	protected static function notArchivedCondition(): array
+	public static function notArchivedCondition(): array
 	{
 		return ['not',['IFNULL(archived,0)'=>1]];
 	}

@@ -61,13 +61,13 @@ class SoftController extends Controller
 			}
 			unset($card);
 			foreach (self::LINKS as $type => [$table, $owner, $related]) {
-				$rows = (new Query())->select([$owner, $related])->from($table)->distinct()->orderBy([$owner=>SORT_ASC, $related=>SORT_ASC]);
+				$rows = $this->catalogLinks($type)->select([$owner, $related])->distinct()->orderBy([$owner=>SORT_ASC, $related=>SORT_ASC]);
 				foreach ($rows->each() as $row) {
 					if (isset($cards[$row[$owner]])) $cards[$row[$owner]]['links_by_type'][$type][] = (int)$row[$related];
 				}
 			}
-			// В soft_hits есть паспортные строки без обнаружения. Считаем по отпечаткам.
-			foreach (Comps::find()->select(['id','raw_soft'])->asArray()->each() as $os) {
+			// В статистику обнаружений входят только действующие ОС.
+			foreach (Comps::find()->select(['id','raw_soft'])->where(Comps::notArchivedCondition())->asArray()->each() as $os) {
 				$list = $this->recognize($os['raw_soft'], $os['id']);
 				foreach (array_keys($list->items) as $id) $cards[$id]['detected_count']++;
 			}
@@ -120,6 +120,17 @@ class SoftController extends Controller
 		return $list;
 	}
 
+	/** Исключает архивные ОС из паспортов и очереди при выгрузке и проверке дублей. */
+	private function catalogLinks(string $type): Query
+	{
+		[$table, , $related] = self::LINKS[$type];
+		$query = (new Query())->from($table);
+		if (in_array($type, ['passports', 'pending_rescans'], true)) {
+			$query->andWhere(['not in', $related, Comps::find()->select('id')->where(['archived'=>1])]);
+		}
+		return $query;
+	}
+
 	/** Проверяет актуальные связи и обрабатывает одну пару целиком в транзакции. */
 	private function processDuplicate(int $source, int $target, bool $delete, ?string $sourceSignature = null, ?string $targetSignature = null): int
 	{
@@ -137,14 +148,14 @@ class SoftController extends Controller
 					throw new Exception('Определения ПО отличаются от выгрузки. Снимите новый каталог.');
 				}
 				foreach (self::LINKS as $type => [$table, $owner]) {
-					if ((new Query())->from($table)->where([$owner=>$source])->exists()) {
+					if ($this->catalogLinks($type)->andWhere([$owner=>$source])->exists()) {
 						throw new Exception("У карточки #$source остались связи $type.");
 					}
 				}
 				if ($old->scans_id) throw new Exception("У карточки #$source задан основной скан.");
 			}
-			$ids = $delete ? Soft::installationCandidates($source, $old->itemsArray)
-				: (new Query())->select('comp_id')->distinct()->from('soft_in_comps')->where(['soft_id'=>$source])->orderBy('comp_id')->column();
+			$ids = $delete ? Soft::installationCandidates($source, $old->itemsArray, true)
+				: $this->catalogLinks('passports')->select('comp_id')->distinct()->andWhere(['soft_id'=>$source])->orderBy('comp_id')->column();
 			$found = [];
 			foreach ($ids as $id) {
 				$comp = Comps::findOne($id);
@@ -167,6 +178,8 @@ class SoftController extends Controller
 				}
 			}
 			if ($this->apply && $delete) {
+				// После проверки блокирующих связей остались только задания архивных ОС.
+				Soft::getDb()->createCommand()->delete('comps_rescan_queue', ['soft_id'=>$source])->execute();
 				if ($old->delete() !== 1) throw new Exception("Не удалось удалить ПО #$source.");
 				Soft::resetRecognitionCache();
 				foreach ($ids as $id) {
