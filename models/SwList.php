@@ -17,6 +17,9 @@ class SwList {
 
     private static ?array $catalogIndex = null;
 
+    /** При проверке замены распознаём отпечаток так, как после удаления дубля. */
+    public function __construct(private ?int $excludedSoftId = null) {}
+
     public $items=[];       //элементы списка оборудования
     public $rawData=null;   //сырые текстовые данные
     public $data=null;      //расшифрованные json данные
@@ -119,7 +122,7 @@ class SwList {
             // записей разрешаем точное основное имя, если оно однозначно в справочнике.
             if (is_string($item['version'] ?? null) && $item['version'] !== '') {
                 if (!isset($exactVendors)) {
-                    $exactVendors = self::catalogIndex();
+                    $exactVendors = $this->catalogIndex();
                 }
                 $rule = self::exactNameRule($item['name']);
                 $vendors = $exactVendors[$rule] ?? [];
@@ -160,6 +163,7 @@ class SwList {
 
         //перебираем все продукты с разработчиками
         if (is_array($dev_products)) foreach ($dev_products as $item) {
+            if ((int)$item->id === $this->excludedSoftId) continue;
         	//формируем карточку "попадания"
 	        $hit=new \app\models\SoftHits([
 		        'soft_id'=>$item->id,
@@ -175,6 +179,7 @@ class SwList {
 
         // Без основных строк второго прохода ни одна карточка не даст совпадения.
         if ($this->products_by_dev['no_dev'] && is_array($all_products=Soft::fetchAll())) foreach ($all_products as $item) {
+            if ((int)$item->id === $this->excludedSoftId) continue;
 	        $hit=new \app\models\SoftHits([
 		        'soft_id'=>$item->id,
 		        'strings'=>$this->products_by_dev['no_dev'], //ищем среди всех продуктов нераспознанных разработчиков
@@ -288,12 +293,14 @@ class SwList {
     }
 
     /** Индексирует разработчиков по основным маскам на время действия кэша Soft. */
-    private static function catalogIndex(): array
+    private function catalogIndex(): array
     {
-        if (!Soft::$disable_cache && self::$catalogIndex !== null) return self::$catalogIndex;
+        $cacheable = !Soft::$disable_cache && $this->excludedSoftId === null;
+        if ($cacheable && self::$catalogIndex !== null) return self::$catalogIndex;
 
         $index = [];
         foreach (Soft::fetchAll() as $product) {
+            if ((int)$product->id === $this->excludedSoftId) continue;
             $vendor = $product->manufacturers_id;
             if (!$product->items) continue;
             foreach ($product->getItemsArray() as $mask) {
@@ -302,7 +309,7 @@ class SwList {
             }
         }
         // В режиме обновления справочника штатный кэш Soft отключён.
-        if (!Soft::$disable_cache) self::$catalogIndex = $index;
+        if ($cacheable) self::$catalogIndex = $index;
         return $index;
     }
 

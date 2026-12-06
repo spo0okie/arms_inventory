@@ -91,7 +91,7 @@ class Soft extends ArmsModel
 		'components_ids'=>[self::class, 'parents_ids', 'loader'=>'components', 'deletable'=>true],
 		'soft_lists_ids'=>[SoftLists::class, 'soft_ids'],
 		'comps_ids'=>[Comps::class, 'soft_ids'],
-		'hits_ids'=>[Comps::class, 'softHits_ids'],
+		'hits_ids'=>[Comps::class, 'softHits_ids', 'deletable'=>true],
 		'lic_groups_ids'=>[LicGroups::class, 'soft_ids'],
 		'manufacturers_id'=>[Manufacturers::class, 'soft_ids'],
 		'scans_id'=>Scans::class,
@@ -540,15 +540,13 @@ class Soft extends ArmsModel
 		if (static::$disable_rescan || $this->doNotRescan) return;
 
 		if (!$insert && !array_intersect(['items','additional','manufacturers_id'], array_keys($changedAttributes))) return;
-		static::$all_items = null;
-		SwList::resetCatalogIndex();
+		static::resetRecognitionCache();
 		static::rescanInstallations($this->id, $this->getItemsArray());
 	}
 
-	/** Пересчитывает установки продукта в режиме, заданном soft.deferred_rescan. */
-	public static function rescanInstallations(int $softId, array $masks=[]): void
+	/** Возвращает ID ОС с сохранённой привязкой или отпечатком, подходящим под основные маски. */
+	public static function installationCandidates(int $softId, array $masks): array
 	{
-		if (static::$disable_rescan) return;
 		// Сохранённые обнаружения нужны и при очистке масок, и после изменения правил тегирования.
 		$ids = array_fill_keys((new Query())->from('soft_hits')->select('comp_id')->where(['soft_id'=>$softId])->column(), true);
 		$masks = array_filter($masks, 'strlen');
@@ -566,19 +564,34 @@ class Soft extends ArmsModel
 				}
 			}
 		}
+		return array_keys($ids);
+	}
+
+	/** Пересчитывает установки продукта в режиме, заданном soft.deferred_rescan. */
+	public static function rescanInstallations(int $softId, array $masks=[]): void
+	{
+		if (static::$disable_rescan) return;
+		$ids = static::installationCandidates($softId, $masks);
 		if (!$ids) return;
 		if (Yii::$app->params['soft.deferred_rescan']) {
 			$pending = CompsRescanQueue::find()->select('comps_id')->where(['soft_id'=>$softId])->column();
-			foreach (array_diff(array_keys($ids), $pending) as $id) {
+			foreach (array_diff($ids, $pending) as $id) {
 				$job = new CompsRescanQueue(['soft_id'=>$softId,'comps_id'=>$id]);
 				if (!$job->save()) throw new \RuntimeException('Не удалось запланировать рескан ОС '.$id);
 			}
 		} else {
-			foreach (Comps::find()->where(['id'=>array_keys($ids)])->each() as $comp) {
+			foreach (Comps::find()->where(['id'=>$ids])->each() as $comp) {
 				$comp->forceRescan = true;
 				if (!$comp->silentSave()) throw new \RuntimeException('Не удалось пересканировать ОС '.$comp->id);
 			}
 		}
+	}
+
+	/** Сбрасывает карточки и индекс производителей перед распознаванием по изменённому справочнику. */
+	public static function resetRecognitionCache(): void
+	{
+		static::$all_items = null;
+		SwList::resetCatalogIndex();
 	}
 
 	public static function fetchAll(){
