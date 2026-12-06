@@ -280,11 +280,24 @@ class SwList {
         return true;
     }
 
-    /** Декодирует записи ПО, сохраняя буквальный NUL в значении строки как допустимый JSON-escape. */
+    /** Декодирует отпечаток с нулевыми байтами внутри строк и между записями старых сборщиков. */
     public static function decodeRaw(?string $data): ?array
     {
-        // Старые сборщики могли передать байт 00 внутри издателя. Экранируем его только для декодера.
-        return json_decode('['.str_replace("\0", '\u0000', $data ?? '').']', true);
+        $data ??= '';
+        if (str_contains($data, "\0")) {
+            $inString = false;
+            $escaped = false;
+            $normalized = '';
+            for ($i = 0, $length = strlen($data); $i < $length; $i++) {
+                $byte = $data[$i];
+                // В строке сохраняем значение NUL, снаружи пробел не склеит соседние токены.
+                $normalized .= $byte === "\0" ? ($inString ? '\u0000' : ' ') : $byte;
+                if ($byte === '"' && !$escaped) $inString = !$inString;
+                $escaped = $inString && !$escaped && $byte === '\\';
+            }
+            $data = $normalized;
+        }
+        return json_decode('['.$data.']', true);
     }
 
     /** Возвращает основную маску, которая соответствует полному имени. */
