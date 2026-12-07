@@ -95,7 +95,10 @@ class SoftController extends ArmsBaseController
 	public function actionView(int $id)
 	{
 		$searchModel = new CompsSearch(['scenario'=>CompsSearch::SCENARIO_INSTALLATIONS]);
-		$dataProvider = $searchModel->search(ArrayHelper::recursiveOverride(Yii::$app->request->queryParams,['CompsSearch'=>['linkedSoft_ids'=>$id]]));
+		// Переключатель «Архивные» в шапке управляет и выборкой ОС на вкладке обнаружений.
+		$dataProvider = $searchModel->search(ArrayHelper::recursiveOverride(Yii::$app->request->queryParams, [
+			'CompsSearch'=>['linkedSoft_ids'=>$id, 'archived'=>Yii::$app->request->get('showArchived', false)],
+		]));
 		
 		$licSearchModel = new LicGroupsSearch();
 		$licProvider = $licSearchModel->search(ArrayHelper::recursiveOverride(Yii::$app->request->queryParams,['LicGroupsSearch'=>['soft_ids'=>$id]]));
@@ -240,7 +243,7 @@ class SoftController extends ArmsBaseController
 	}
 	
 	/**
-	 * AJAX: генерирует описание ПО через LLM (OpenAI API).
+	 * Генерирует описание ПО через настроенный LLM-провайдер.
 	 *
 	 * Принимает POST-параметры, формирует запрос к LlmClient::generateSoftwareDescription,
 	 * постобрабатывает результат (заменяет «программное обеспечение» на «ПО», формирует comment).
@@ -283,11 +286,9 @@ class SoftController extends ArmsBaseController
 			return ['error' => 'Не удалось получить описание'];
 		}
 		
-		$result['comment']= preg_replace('/программное\s+обеспечение/ui', 'ПО',
-				preg_replace('/.$/','', $result['short']).', '
-			.$result['cost']
-			.' ('.$result['license'].')'
-		);
+		// Убираем только завершающую точку, сохраняя последнюю букву назначения.
+		$short = preg_replace('/программное\s+обеспечение/ui', 'ПО', trim($result['short']));
+		$result['comment'] = rtrim($short, '.').'. Лицензия: '.$result['license'];
 		
 		return ['success' => true, 'data' => $result];
 	}	

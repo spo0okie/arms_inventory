@@ -156,7 +156,7 @@ class Soft extends ArmsModel
             'comment' => [
 				'Краткое описание',
 				'indexLabel'=>'Пояснение',
-				'hint'=>'Краткое пояснение по этому ПО: назначение, платное/бесплатное',
+				'hint'=>'Назначение продукта и условия его лицензирования для организации.',
 				'type'=>'string',
 				'typeClass'=>\app\types\StringType::class,
 			],

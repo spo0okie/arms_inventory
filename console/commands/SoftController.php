@@ -109,9 +109,13 @@ class SoftController extends Controller
 	}
 
 	/** Проверяет удаление X с замещением обнаружений на Y. С --apply удаляет X. */
-	public function actionDeleteDuplicate(int $source, int $target, string $sourceSignature, string $targetSignature): int
+	public function actionDeleteDuplicate(int $source, int $target, string $sourceSignature, string $targetSignature, string $linkPlan = '{}'): int
 	{
-		return $this->processDuplicate($source, $target, true, $sourceSignature, $targetSignature);
+		$plan = json_decode($linkPlan, true, 16, JSON_THROW_ON_ERROR);
+		if (!is_array($plan) || array_diff(array_keys($plan), ['licenses','lists','components'])) {
+			throw new Exception('План переноса может содержать лицензии, списки ПО и существующие связи компонентов.');
+		}
+		return $this->processDuplicate($source, $target, true, $sourceSignature, $targetSignature, $plan);
 	}
 
 	/** Связывает решение об удалении с конкретными определениями из выгрузки. */
@@ -185,7 +189,7 @@ class SoftController extends Controller
 	}
 
 	/** Проверяет актуальные связи и обрабатывает одну пару целиком в транзакции. */
-	private function processDuplicate(int $source, int $target, bool $delete, ?string $sourceSignature = null, ?string $targetSignature = null): int
+	private function processDuplicate(int $source, int $target, bool $delete, ?string $sourceSignature = null, ?string $targetSignature = null, array $plan = []): int
 	{
 		if ($source < 1 || $target < 1 || $source === $target) throw new Exception('Укажите два разных положительных ID.');
 		if (!in_array((string)$this->apply, ['0','1'], true)) throw new Exception('Допустимые значения --apply: 0 или 1.');
@@ -194,7 +198,9 @@ class SoftController extends Controller
 		$isolation = Transaction::REPEATABLE_READ;
 		$move = $this->apply && !$delete;
 		if ($this->apply) $isolation = $move ? Transaction::READ_COMMITTED : Transaction::SERIALIZABLE;
-		$db->transaction(function () use ($source, $target, $delete, $sourceSignature, $targetSignature, $move, $db) {
+		$restoreLists = [];
+		$addedListRows = [];
+		$process = function () use ($source, $target, $delete, $sourceSignature, $targetSignature, $move, $db, $plan, &$restoreLists, &$addedListRows) {
 			if ($move) {
 				// Обе карточки должны оставаться доступными до фиксации всей пары.
 				$db->createCommand('SELECT id FROM soft WHERE id IN (:x, :y) ORDER BY id LOCK IN SHARE MODE',
@@ -210,6 +216,10 @@ class SoftController extends Controller
 					throw new Exception('Определения ПО отличаются от выгрузки. Снимите новый каталог.');
 				}
 				foreach (self::LINKS as $type => [$table, $owner]) {
+					if (array_key_exists($type, $plan)) {
+						$this->checkTransferLinks($type, $source, $target, $plan[$type]);
+						continue;
+					}
 					if ($this->catalogLinks($type)->andWhere([$owner=>$source])->exists()) {
 						throw new Exception("У карточки #$source остались связи $type.");
 					}
@@ -253,10 +263,43 @@ class SoftController extends Controller
 				throw new Exception("У ПО #$source появились новые паспортные привязки. Перенос пары отменён.");
 			}
 			if ($this->apply && $delete) {
+				// При объединении связанных карточек сохраняем отдельное пояснение X в записной книжке Y.
+				$comment = trim((string)$old->comment);
+				if ($plan && $comment !== '' && $comment !== trim((string)$new->comment)
+					&& !str_contains((string)$new->notepad, $comment)) {
+					$new->notepad = (string)$new->notepad === '' ? $comment : $new->notepad."\n\n".$comment;
+					if (!$new->save(false, ['notepad','updated_at','updated_by'])) {
+						throw new Exception("Не удалось сохранить пояснение ПО #$source.");
+					}
+				}
+				foreach ($plan as $type => $expected) {
+					// Проверяем повторно после распознавания, непосредственно перед переносом.
+					$this->checkTransferLinks($type, $source, $target, $expected);
+					[$table, $owner, $related] = self::LINKS[$type];
+					if ($type === 'lists') {
+						$engine = $db->createCommand("SHOW TABLE STATUS WHERE Name = 'soft_in_lists'")->queryOne();
+						if (in_array($engine['Engine'] ?? '', ['MyISAM','Aria'], true)) {
+							$restoreLists = (new Query())->from($table)->where([$owner=>$source])->all();
+						}
+					}
+					foreach (array_diff($expected['source'], $expected['target']) as $id) {
+						$db->createCommand()->insert($table, [$owner=>$target, $related=>$id])->execute();
+						if ($type === 'lists' && $restoreLists) {
+							$addedListRows[] = ['id'=>$db->getLastInsertID(), $owner=>$target, $related=>$id];
+						}
+					}
+					// До удаления X освобождаем проверенные внешние ключи; Y уже содержит каждую связь.
+					$db->createCommand()->delete($table, [$owner=>$source, $related=>$expected['source']])->execute();
+				}
 				// После проверки блокирующих связей остались только задания архивных ОС.
 				Soft::getDb()->createCommand()->delete('comps_rescan_queue', ['soft_id'=>$source])->execute();
 				if ($old->delete() !== 1) throw new Exception("Не удалось удалить ПО #$source.");
 				Soft::resetRecognitionCache();
+				foreach ($plan as $type => $expected) {
+					$this->checkTransferLinks($type, $source, $target, [
+						'source'=>[], 'target'=>array_values(array_unique(array_merge($expected['source'], $expected['target']))),
+					]);
+				}
 				foreach ($ids as $id) {
 					$comp = Comps::findOne($id);
 					$comp->forceRescan = true;
@@ -266,9 +309,38 @@ class SoftController extends Controller
 				}
 			}
 			$this->stdout("Затронуто ОС: $affected, с обнаружением X: ".count($found).".\n");
-		}, $isolation);
+		};
+		try {
+			$db->transaction($process, $isolation);
+		} catch (\Throwable $error) {
+			// Штатное удаление чистит junction. При откате возвращаем строки нетранзакционного списка.
+			if ($restoreLists && Soft::find()->where(['id'=>$source])->exists()) {
+				foreach ($restoreLists as $row) $db->createCommand()->upsert('soft_in_lists', $row, false)->execute();
+				foreach ($addedListRows as $row) $db->createCommand()->delete('soft_in_lists', $row)->execute();
+			}
+			throw $error;
+		}
 		$this->stdout($this->apply ? "Изменения применены.\n" : "Предпросмотр. Для записи добавьте --apply=1.\n");
 		return ExitCode::OK;
+	}
+
+	/** Сверяет обе стороны с выгрузкой и исключает создание новых рёбер в графе компонентов. */
+	private function checkTransferLinks(string $type, int $source, int $target, array $expected): void
+	{
+		[$table, $owner, $related] = self::LINKS[$type];
+		foreach (['source'=>$source, 'target'=>$target] as $side=>$id) {
+			$wanted = $expected[$side] ?? null;
+			if (!is_array($wanted) || !array_is_list($wanted)) throw new Exception("Нет списка $type/$side.");
+			foreach ($wanted as $value) {
+				if (!is_int($value) || $value < 1) throw new Exception("Недопустимый ID связи $type.");
+			}
+			sort($wanted, SORT_NUMERIC);
+			$actual = (new Query())->select($related)->from($table)->where([$owner=>$id])->orderBy($related)->column();
+			if (array_map('intval', $actual) !== $wanted) throw new Exception("Связи $type карточки #$id изменились.");
+		}
+		if ($type === 'components' && array_diff($expected['source'], $expected['target'])) {
+			throw new Exception('У целевой карточки отсутствуют подтверждённые связи компонентов.');
+		}
 	}
 
 	/**

@@ -39,7 +39,8 @@ $badge='<span class="badge rounded-pill p-1 m-1 bg-warning">';
 $tabs=[];
 $tabs[]=[
 	'id'=>'hits',
-	'label'=>'Обнаружения '.TabsWidget::badgeStart.$dataProvider->count.TabsWidget::badgeEnd,
+	// Учитываем все ОС по текущим фильтрам, включая следующие страницы таблицы.
+	'label'=>'Обнаружения '.TabsWidget::badgeStart.$dataProvider->totalCount.TabsWidget::badgeEnd,
 	'content'=> (
 			count($model->compRescans)?
 				(\app\components\StripedAlertWidget::widget(['title'=>'Данные устарели, ожидается фоновое сканирование '.count($model->compRescans).' компьютеров']))
@@ -77,7 +78,7 @@ $tabs[]=[
 		'filterModel' => $searchModel,
 		//'panel'=>true
 	]),
-	'headerOptions'=>['class'=>!$dataProvider->count?'muted-tab':'']
+	'headerOptions'=>['class'=>!$dataProvider->totalCount?'muted-tab':'']
 ];
 
 $tabs[]=[
