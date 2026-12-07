@@ -50,7 +50,6 @@ foreach ([
 		'pagination'=>[
 			'pageParam'=>$id.'-page',
 			'pageSizeParam'=>$id.'-per-page',
-			'params'=>array_replace(Yii::$app->request->queryParams, ['tab'=>$id]),
 		],
 	]);
 	$count = $dataProvider->getTotalCount();
@@ -78,6 +77,10 @@ foreach ([
 			'columns'=>$columns,
 			'defaultOrder'=>$defaultOrder,
 			'dataProvider'=>$dataProvider,
+			// Передаём тег карточки в форму создания правила.
+			'createButton'=>$id === 'version-rules'
+				? Html::a('Добавить правило', ['/soft-version-tag-rule/create'] + $ruleContext, ['class'=>'btn btn-success'])
+				: null,
 			'gridOptions'=>['emptyText'=>'Связанных записей нет.'],
 		]),
 		'headerOptions'=>['class'=>$count?'':'muted-tab'],

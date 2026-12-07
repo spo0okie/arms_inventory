@@ -12,7 +12,7 @@ return [
 		'enableSorting'=>false,
 		'value'=>static fn (SoftVersionTagRule $rule)=>$rule->soft
 			? implode('<br>', array_map(static fn ($soft)=>Html::a(Html::encode($soft->name),
-				['/soft/view','id'=>$soft->id,'tab'=>'version-rules']), $rule->soft))
+				['/soft/view','id'=>$soft->id]), $rule->soft))
 			: 'Нет связанных продуктов',
 	],
 	'tag_id'=>[

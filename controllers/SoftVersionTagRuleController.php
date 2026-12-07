@@ -5,6 +5,7 @@ namespace app\controllers;
 use app\components\Forms\ArmsForm;
 use app\models\Soft;
 use app\models\SoftVersionTagRule;
+use app\models\Tags;
 use Yii;
 use yii\web\NotFoundHttpException;
 use yii\data\ActiveDataProvider;
@@ -41,14 +42,17 @@ class SoftVersionTagRuleController extends ArmsBaseController
 		return $behaviors;
 	}
 
-	/** Открывает форму нового правила и подставляет продукт из карточки ПО. */
-	public function actionCreate(?int $softId=null)
+	/** Открывает форму нового правила и подставляет продукт или тег из исходной карточки. */
+	public function actionCreate(?int $softId=null, ?int $tagId=null)
 	{
 		if ($softId !== null && !Soft::find()->where(['id'=>$softId])->exists()) {
 			throw new NotFoundHttpException('ПО не найдено.');
 		}
-		$returnUrl = $this->returnRoute($softId, null);
-		$rules = [new SoftVersionTagRule(['soft_ids'=>$softId === null ? [] : [$softId]])];
+		if ($tagId !== null && !Tags::find()->where(['id'=>$tagId])->exists()) {
+			throw new NotFoundHttpException('Тег не найден.');
+		}
+		$returnUrl = $this->returnRoute($softId, $tagId);
+		$rules = [new SoftVersionTagRule(['soft_ids'=>$softId === null ? [] : [$softId], 'tag_id'=>$tagId])];
 		if (Yii::$app->request->isPost) {
 			$post = Yii::$app->request->post();
 			$rules = SoftVersionTagRule::fromCreateForm($post);
@@ -105,8 +109,8 @@ class SoftVersionTagRuleController extends ArmsBaseController
 	/** Возвращает маршрут списка, из которого открыли правило. */
 	private function returnRoute(?int $softId, ?int $tagId): array
 	{
-		if ($softId !== null) return ['/soft/view','id'=>$softId,'tab'=>'version-rules'];
-		if ($tagId !== null) return ['/tags/view','id'=>$tagId,'tab'=>'version-rules'];
+		if ($softId !== null) return ['/soft/view','id'=>$softId];
+		if ($tagId !== null) return ['/tags/view','id'=>$tagId];
 		return ['index'];
 	}
 
