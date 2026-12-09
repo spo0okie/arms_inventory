@@ -7,6 +7,7 @@
 
 namespace app\assets;
 
+use app\components\assets\MermaidAsset;
 use yii\web\AssetBundle;
 use yii\web\View;
 
@@ -44,7 +45,8 @@ class DokuWikiAsset extends AssetBundle
 		'js/doku/init.js',
     ];
 	public $cssOptions = [];
-	public $jsOptions = [View::POS_BEGIN];
+	public $jsOptions = ['position' => View::POS_HEAD];
+	public $depends = [\yii\web\JqueryAsset::class, TooltipsterAsset::class, MermaidAsset::class];
 	public $publishOptions = [
 		'forceCopy' => YII_DEBUG,
 	];

@@ -27,17 +27,11 @@ $this->title = 'Карта сети'.(is_object($site) ? ': '.$site->name : '');
 $this->params['breadcrumbs'][] = 'Карта сети';
 
 MermaidAsset::register($this);
-//mermaid в документации инициализируется в strict (клики отключены); карте
-//клики по узлам нужны - своя инициализация, текст диаграммы наш
-//(имена экранированы в NetworkMap::quote()), чужого HTML в нём нет
 $this->registerJs(<<<'JS'
 window.networkMapRender = function () {
-	if (typeof mermaid === 'undefined') return;
-	var dark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
-	mermaid.initialize({ startOnLoad: false, theme: dark ? 'dark' : 'neutral', securityLevel: 'loose',
-		flowchart: { useMaxWidth: true, htmlLabels: true } });
-	var el = document.getElementById('network-map-diagram');
-	if (el && !el.getAttribute('data-processed')) mermaid.run({ nodes: [el] });
+	// После сверки карта получает новый DOM-элемент. Обычные URL карточек работают в strict.
+	const diagram = document.getElementById('network-map-diagram');
+	if (diagram) renderMermaidWhenVisible(diagram);
 };
 networkMapRender();
 JS

@@ -42,7 +42,8 @@ class WikiTextWidget extends Widget
 		);
 		
 		//данные - либо из кэша, либо отображаем предварительно сырые
-		$data=$cache->data;
+		// Старые файлы кэша содержат адреса прокси DokuWiki в метаданных схем.
+		$data=WikiHelper::normalizeInventoryTooltips($cache->data);
 		$rawData=$this->model->{$this->field};
 		$emptyData=trim($rawData)=='';
 		if (!$data) $data=$rawData;

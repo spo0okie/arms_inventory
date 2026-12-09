@@ -134,7 +134,7 @@ Yeti нигде не применялся, тело набрано Helvetica), �
 ## 4. Mermaid и прочий JS-рендер
 
 Диаграммы mermaid в документации: тема выбирается при инициализации по
-`data-bs-theme` (`dark` / `neutral`) — `components/assets/MermaidAsset/js/mermaid-init.js`.
+`data-bs-theme` (`dark` / `neutral`) — `web/js/mermaid/mermaid-init.js`.
 При переключении темы на лету уже отрисованные диаграммы не
 перекрашиваются — перерисуются при следующей загрузке страницы. Тот же
 подход — для любого будущего JS-рендера, который красится на канве/SVG.
