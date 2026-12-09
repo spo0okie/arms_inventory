@@ -24,6 +24,7 @@ class WikiController extends Controller
 				'page',
 				'render-field',
 				'invalidate-page',
+				'tooltip-css',
 			],
 			//отчет по всей инвентаризации сразу (в обход прав на отдельные модели)
 			'admin'=>[
@@ -32,6 +33,15 @@ class WikiController extends Controller
 		];
 	}
 
+
+	/** Возвращает текущие стили карточек для внешней вики. */
+	public function actionTooltipCss()
+	{
+		$response = Yii::$app->response;
+		$response->format = \yii\web\Response::FORMAT_RAW;
+		$response->headers->set('Content-Type', 'text/css; charset=UTF-8');
+		return \app\helpers\WikiTooltipCss::render();
+	}
 
     /**
      * @inheritdoc
