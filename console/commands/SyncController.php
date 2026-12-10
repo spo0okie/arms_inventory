@@ -16,6 +16,7 @@ use yii\console\Controller;
 use app\helpers\RestHelper;
 use yii\db\Connection;
 use yii\db\Query;
+use yii\db\Transaction;
 use yii\helpers\Inflector;
 use yii\mutex\MysqlMutex;
 
@@ -532,11 +533,12 @@ class SyncController extends Controller
 	/** Выполняет замену в транзакции и при ошибке восстанавливает нетранзакционные привязки. */
 	private function replaceSoftCatalog(Connection $db, array $remoteCards): array
 	{
+		if (!$remoteCards) throw new ConsoleException('Получен пустой каталог ПО. Замена отменена.');
 		$listLinks=[];
 		try {
 			return $db->transaction(function (Connection $db) use ($remoteCards,&$listLinks): array {
 				return $this->syncSoftCatalog($db,$remoteCards,$listLinks);
-			});
+			}, Transaction::SERIALIZABLE);
 		} catch (\Throwable $error) {
 			// MyISAM не откатывает удаление из списков ПО. Восстанавливаем эти строки под той же блокировкой.
 			try {
@@ -588,6 +590,14 @@ class SyncController extends Controller
 		$keep=array_fill_keys($localIds,true);
 		if (isset($keep[0]) || count($keep)!==count($localIds)) {
 			throw new ConsoleException('Не удалось однозначно сопоставить карточки ПО. Замена отменена.');
+		}
+		// В SERIALIZABLE проверка защищает паспортные связи от новых записей до конца замены.
+		$protected=(new Query())->select('p.soft_id')->distinct()->from(['p'=>'soft_in_comps'])
+			->leftJoin(['c'=>'comps'],'c.id=p.comp_id')
+			->where(['or',['c.archived'=>null],['<>','c.archived',1]])
+			->andWhere(['not in','p.soft_id',$localIds])->orderBy('p.soft_id')->column($db);
+		if ($protected) {
+			throw new ConsoleException('Замена отменена. Сначала сохраните в источнике или перенесите паспортные привязки ПО: '.implode(', ',$protected));
 		}
 		$listTable=$db->createCommand("SHOW TABLE STATUS WHERE Name = 'soft_in_lists'")->queryOne();
 		$saveListLinks=in_array($listTable['Engine']??null,['MyISAM','Aria'],true);

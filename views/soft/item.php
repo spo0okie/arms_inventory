@@ -6,6 +6,7 @@
  * Time: 15:03
  */
 use app\components\ItemObjectWidget;
+use yii\helpers\Html;
 use yii\helpers\Url;
 
 /* @var $model \app\models\Soft */
@@ -18,7 +19,11 @@ if (!isset($noDelete)) $noDelete=false;	//noDelete=true отключает не 
 
 
 if (is_object($model)) {
-if (!isset($name)) $name=$model->descr;
+	if (!isset($name)) {
+		// Самостоятельная подпись сохраняет полное название карточки.
+		$vendor = $show_vendor ? ($model->manufacturer->name ?? '') : '';
+		$name = Html::encode($vendor === '' ? $model->descr : $vendor.' '.$model->descrWithoutVendorPrefix);
+	}
 	$ttipUrl=Url::to([
 		'/soft/ttip',
 		'id'=>$model->id,

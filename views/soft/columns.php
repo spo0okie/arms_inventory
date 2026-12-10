@@ -17,7 +17,7 @@ return [
 		'value'=>function($data) use ($renderer, $softItemOptions){
 			return $renderer->render('/soft/item',[
 				'model'=>$data,
-				'name'=>(is_object($data->manufacturer)?$data->manufacturer->name.' ':'').$data->descr
+				'show_vendor'=>true,
 			]+$softItemOptions);
 		}
 	],

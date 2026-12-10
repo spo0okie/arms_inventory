@@ -352,6 +352,17 @@ class Soft extends ArmsModel
 		return $this->loaderCount('hits') ?? count($this->hits);
 	}
 
+	/** Название продукта для вывода рядом с производителем. */
+	public function getDescrWithoutVendorPrefix(): string
+	{
+		$name = (string)$this->descr;
+		$vendor = trim($this->manufacturer->name ?? '');
+		if ($vendor === '') return $name;
+
+		// После отдельного слова-производителя должно остаться непустое название.
+		return preg_replace('/^'.preg_quote($vendor, '/').'\s+(?=\S)/iu', '', $name) ?? $name;
+	}
+
 	public function getName()
 	{
 		return	is_object($this->manufacturer)?$this->manufacturer->name.' '.$this->descr:$this->descr;
@@ -519,13 +530,7 @@ class Soft extends ArmsModel
 	 */
 	public function beforeSave($insert)
 	{
-		//error_log('saving');
 		if (parent::beforeSave($insert)) {
-			if (is_object($this->manufacturer)) {
-				//если есть производитель, то его название надо бы убрать из имени софта
-				$this->descr=$this->manufacturer->cropVendorName($this->descr);
-			}
-
 			$this->items=implode("\n",StringHelper::explode($this->items,"\n",true,true));
 			$this->additional=implode("\n",StringHelper::explode($this->additional,"\n",true,true));
 			return true;

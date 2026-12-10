@@ -20,7 +20,7 @@ $columns['descr']['value'] = function ($model) {
 	$prefix = $vendor === '' ? '' : Html::tag('span', Html::encode($vendor).' ·', ['class'=>'text-muted']).' ';
 	return $prefix.$this->render('/soft/item', [
 		'model'=>$model,
-		'name'=>Html::tag('strong', Html::encode($model->descr)),
+		'name'=>Html::tag('strong', Html::encode($model->descrWithoutVendorPrefix)),
 	]);
 };
 ?>
