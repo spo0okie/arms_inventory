@@ -780,6 +780,117 @@ class Comps extends ArmsModel
 		return $segments;
 	}
 
+	/**
+	 * Подготавливает сервисы, адреса и пробросы до вывода первой ячейки.
+	 * @param Comps[] $comps ОС текущей страницы.
+	 */
+	public static function loadSegments(array $comps): void
+	{
+		$services = self::loadRelatedModels($comps, 'services');
+		$ips = self::loadRelatedModels($comps, 'netIps');
+		$networks = self::loadRelatedModels($ips, 'network');
+		self::loadRelatedModels(self::loadRelatedModels($networks, 'segment'), 'marker');
+		$targets = [];
+		foreach ($comps as $comp) {
+			$targets['comps_id'][$comp->id][] = $comp;
+			foreach ($comp->netIps as $ip) {
+				$targets['ips_id'][$ip->id][] = $comp;
+			}
+		}
+		self::loadServiceSegments($services);
+		self::loadForwards($comps, $ips, $targets);
+	}
+
+	/** Собирает связанные модели, догружая только отсутствующие связи одним пакетом. */
+	private static function loadRelatedModels(array $models, string $relation): array
+	{
+		$missing = array_filter($models, static fn($model) => !$model->isRelationPopulated($relation));
+		if ($missing) {
+			$first = reset($missing);
+			$first::find()->findWith([$relation], $missing);
+		}
+		$related = [];
+		foreach ($models as $model) {
+			$value = $model->$relation;
+			foreach (is_array($value) ? $value : [$value] as $item) {
+				if ($item !== null) $related[spl_object_id($item)] = $item;
+			}
+		}
+		return $related;
+	}
+
+	/** Загружает родителей по уровням до ближайшего назначенного сегмента. */
+	private static function loadServiceSegments(array $services): void
+	{
+		$known = [];
+		foreach ($services as $service) $known[$service->id] = $service;
+		while ($services) {
+			self::loadRelatedModels(self::loadRelatedModels($services, 'segment'), 'marker');
+			$parentIds = [];
+			foreach ($services as $service) {
+				if (!$service->segment && $service->parent_id && !isset($known[$service->parent_id]))
+					$parentIds[$service->parent_id] = $service->parent_id;
+			}
+			$parents = $parentIds ? Services::find()->where(['id' => $parentIds])->indexBy('id')->all() : [];
+			$known += $parents;
+			foreach ($services as $service) {
+				if (!$service->segment && $service->parent_id != $service->id)
+					$service->populateRelation('parentService', $known[$service->parent_id] ?? null);
+			}
+			$services = $parents;
+		}
+	}
+
+	/** Заполняет forwardsIn для ОС и для каждого достижимого адреса, включая пустые списки. */
+	private static function loadForwards(array $comps, array $ips, array $targets): void
+	{
+		$visited = [];
+		while ($comps || $ips) {
+			$nodes = [];
+			foreach ($ips as $ip) {
+				// Один адрес может прийти разными экземплярами AR, в том числе по циклу.
+				if (isset($visited[$ip->id])) {
+					$ip->populateRelation('forwardsIn', $visited[$ip->id]);
+				} else {
+					$nodes[$ip->id][] = $ip;
+					$targets['ips_id'][$ip->id][] = $ip;
+				}
+			}
+			if (!$comps && !$nodes) break;
+
+			// Проброс на ОС или оборудование доступен с каждого его IP.
+			foreach (['comps_id' => 'ips_in_comps', 'techs_id' => 'ips_in_techs'] as $field => $table) {
+				if (!$nodes) break;
+				$links = (new Query())->select([$field, 'ips_id'])->from($table)
+					->where(['ips_id' => array_keys($nodes)])->all();
+				foreach ($links as $link) {
+					foreach ($nodes[$link['ips_id']] as $ip) $targets[$field][$link[$field]][] = $ip;
+				}
+			}
+			// Для проверки архивности нужны ресурс, расписание и все типы субъектов ACE.
+			$forwards = Aces::findForwardsTo(
+				array_keys($targets['comps_id'] ?? []), array_keys($targets['techs_id'] ?? []),
+				array_keys($targets['ips_id'] ?? []),
+				array_merge(Aces::FORWARD_STATUS_WITH, ['netIps.network.segment.marker'])
+			);
+			$incoming = $ips = [];
+			foreach ($forwards as $forward) {
+				foreach ($targets as $field => $byId) {
+					foreach ($byId[$forward->acl->$field] ?? [] as $target)
+						$incoming[spl_object_id($target)][$forward->id] = $forward;
+				}
+				foreach ($forward->netIps as $ip) $ips[] = $ip;
+			}
+			foreach ($comps as $comp)
+				$comp->populateRelation('forwardsIn', array_values($incoming[spl_object_id($comp)] ?? []));
+			foreach ($nodes as $id => $instances) {
+				$visited[$id] = array_values($incoming[spl_object_id($instances[0])] ?? []);
+				foreach ($instances as $ip) $ip->populateRelation('forwardsIn', $visited[$id]);
+			}
+			$comps = $targets = [];
+		}
+	}
+
 	/** @return Tags[] Уникальные теги сервисов ОС и непосредственных подразделений пользователей ОС и АРМ. */
 	public function getTags(): array
 	{

@@ -967,6 +967,10 @@ class Aces extends ArmsModel
 	 */
 	const FORWARDS_WITH=['acl.comp','acl.tech.state','acl.ip.network','acl.ip.comps','acl.ip.techs','netIps.network','netIps.dnsNames','accessTypes'];
 
+	/** Связи для пакетной проверки архивности пробросов при выводе и поиске сегментов. */
+	public const FORWARD_STATUS_WITH = ['acl.comp', 'acl.tech.state', 'acl.ip.network', 'acl.schedule.entries',
+		'users', 'comps', 'services', 'networks', 'segments', 'netIps.network'];
+
 	/**
 	 * Входящие пробросы: записи доступа с признаком проброса, у которых ресурс ACL — один
 	 * из переданных узлов или адресов («доступен снаружи»). Архивные (истёкшее
@@ -975,9 +979,10 @@ class Aces extends ArmsModel
 	 * @param int[] $compsIds ОС-ресурсы
 	 * @param int[] $techsIds оборудование-ресурсы
 	 * @param int[] $ipsIds адреса-ресурсы
+	 * @param string[] $with связи для проверки архивности и дальнейшего использования пробросов
 	 * @return Aces[]
 	 */
-	public static function findForwardsTo(array $compsIds=[], array $techsIds=[], array $ipsIds=[]): array
+	public static function findForwardsTo(array $compsIds=[], array $techsIds=[], array $ipsIds=[], array $with=self::FORWARDS_WITH): array
 	{
 		$resource=['or'];
 		if (count($compsIds)) $resource[]=['acls.comps_id'=>$compsIds];
@@ -990,7 +995,7 @@ class Aces extends ArmsModel
 				->innerJoin('acls','acls.id=aces.acls_id')
 				->where(['aces.is_forward'=>1])
 				->andWhere($resource)
-				->with(static::FORWARDS_WITH)
+				->with($with)
 				->distinct()
 				->all()
 		);
@@ -999,19 +1004,20 @@ class Aces extends ArmsModel
 	/**
 	 * Исходящие пробросы: записи доступа с признаком проброса, у которых субъект — один
 	 * из переданных адресов («пробрасывается на»).
-	 * @param int[] $ipsIds адреса входа
+	 * @param int[]|\yii\db\Query $ipsIds адреса входа или подзапрос их ID
+	 * @param string[] $with связи для проверки архивности и дальнейшего использования пробросов
 	 * @return Aces[]
 	 */
-	public static function findForwardsFrom(array $ipsIds): array
+	public static function findForwardsFrom(array|\yii\db\Query $ipsIds, array $with=self::FORWARDS_WITH): array
 	{
-		if (!count($ipsIds)) return [];
+		if ($ipsIds === []) return [];
 
 		return static::filterAliveForwards(
 			static::find()
 				->innerJoin('ips_in_aces forward_ips','forward_ips.aces_id=aces.id')
 				->where(['aces.is_forward'=>1])
 				->andWhere(['forward_ips.ips_id'=>$ipsIds])
-				->with(static::FORWARDS_WITH)
+				->with($with)
 				->distinct()
 				->all()
 		);

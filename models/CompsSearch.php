@@ -7,6 +7,7 @@ use yii\base\Model;
 use yii\data\ActiveDataProvider;
 use \app\helpers\QueryHelper;
 use app\helpers\SoftwareVersionFilter;
+use yii\db\ActiveQuery;
 use yii\db\Query;
 
 /**
@@ -18,6 +19,8 @@ class CompsSearch extends Comps
 	public const SCENARIO_INSTALLATIONS = 'installations';
 	public $places_id;
 	public $services_ids;
+	/** @var int|string|null Выбранный сегмент в фильтре списка ОС. */
+	public $segmentId;
 	public $responsibleName;
 	public $linkedSoft_ids;
 	public $ids;
@@ -43,7 +46,7 @@ class CompsSearch extends Comps
 	}
 
 	/** Отбирает ОС по ФИО вычисленного ответственного до подсчёта строк и пагинации. */
-	private function filterResponsible(\yii\db\ActiveQuery $query): void
+	private function filterResponsible(ActiveQuery $query): void
 	{
 		$matches = QueryHelper::stringMatcher(trim($this->responsibleName));
 		// Применяем остальные фильтры, но загружаем все сервисы каждой найденной ОС для расчёта ответственного.
@@ -56,6 +59,62 @@ class CompsSearch extends Comps
 			if ($matches($comp->responsible->Ename ?? '')) $ids[] = $comp->id;
 		}
 		$query->andWhere(['comps.id' => $ids]);
+	}
+
+	/** Ограничивает выборку ОС по сервисам, собственным адресам и действующим пробросам. */
+	private function filterBySegment(ActiveQuery $query): void
+	{
+		$segmentId = (int)$this->segmentId;
+		$segmentIps = (new Query())->select('net_ips.id')->from('net_ips')
+			->innerJoin('networks', 'networks.id = net_ips.networks_id')
+			->innerJoin('segments', 'segments.id = networks.segments_id')
+			->where(['segments.id' => $segmentId]);
+
+		// В первом запросе адреса сегмента остаются в SQL. Далее обходим только назначения пробросов.
+		$entryIps = $segmentIps;
+		$forwardIps = $forwardComps = [];
+		while ($forwards = Aces::findForwardsFrom($entryIps, Aces::FORWARD_STATUS_WITH)) {
+			$nextIps = $compIds = $techIds = [];
+			foreach ($forwards as $forward) {
+				$acl = $forward->acl;
+				if (!$acl) continue;
+				if ($acl->ip) $nextIps[$acl->ips_id] = $acl->ips_id;
+				if ($acl->comp) $compIds[$acl->comps_id] = $acl->comps_id;
+				if ($acl->tech) $techIds[$acl->techs_id] = $acl->techs_id;
+			}
+			// Проброс на узел виден у всех его адресов. ОС без IP также попадает в результат.
+			$forwardComps += $compIds;
+			foreach (['ips_in_comps' => ['comps_id', $compIds], 'ips_in_techs' => ['techs_id', $techIds]] as $table => [$field, $ids]) {
+				if (!$ids) continue;
+				$ips = (new Query())->select('net_ips.id')->from($table)
+					->innerJoin('net_ips', "net_ips.id = $table.ips_id")->where([$field => $ids])->column();
+				foreach ($ips as $id) $nextIps[$id] = $id;
+			}
+			// Общий участок цепочки и цикл продолжаем только при появлении нового адреса.
+			$entryIps = array_diff_key($nextIps, $forwardIps);
+			$forwardIps += $entryIps;
+		}
+
+		$byIp = (new Query())->select('comps_id')->from('ips_in_comps')
+			->where(['or', ['ips_id' => $segmentIps], ['ips_id' => $forwardIps]]);
+		$query->andWhere(['or', ['comps.id' => $byIp], ['comps.id' => $forwardComps],
+			['comps.id' => self::compsByServiceSegment($segmentId)]]);
+	}
+
+	/** Выбирает ОС сервисов, для которых выбранный сегмент является ближайшим по иерархии. */
+	private static function compsByServiceSegment(int $segmentId): Query
+	{
+		$assigned = (new Query())->select('services.id')->from('services')
+			->innerJoin('segments', 'segments.id = services.segment_id')->where(['segments.id' => $segmentId]);
+		$inherited = (new Query())->select('child.id')->from(['child' => 'services'])
+			->innerJoin('segment_services', 'segment_services.id = child.parent_id')
+			// Как в segmentRecursive, устаревшая ссылка на удалённый сегмент не прерывает наследование.
+			->leftJoin('segments', 'segments.id = child.segment_id')->where(['segments.id' => null]);
+
+		// Собственный сегмент прерывает наследование. UNION защищает от повторного обхода.
+		return (new Query())->select('comps_id')->from('comps_in_services')
+			->innerJoin('segment_services', 'segment_services.id = comps_in_services.services_id')
+			->withQuery($assigned->union($inherited), 'segment_services', true);
 	}
 
 	/** Сначала проверяет все условия на одной версии, затем отбирает ОС до пагинации. */
@@ -100,6 +159,7 @@ class CompsSearch extends Comps
     {
         return [
 			['responsibleName', 'string'],
+			['segmentId', 'integer', 'min' => 1],
 			['versionConditions','safe','on'=>self::SCENARIO_INSTALLATIONS],
 			[['ids','arm_state'],'each','rule'=>['integer']],
             [['id', 'domain_id','soft_ids','linkedSoft_ids','softHits_ids'], 'integer'],
@@ -213,8 +273,8 @@ class CompsSearch extends Comps
         $this->load($params);
 
         if (!$this->validate()) {
-			// Ошибочный фильтр на карточке ПО не должен раскрывать общий список ОС.
-			if ($this->linkedSoft_ids) $query->andWhere('0=1');
+			// При ошибке ввода сохраняем ограничение выборки на карточке ПО и при поиске сегмента.
+			if ($this->linkedSoft_ids || ($this->segmentId !== null && $this->segmentId !== '')) $query->andWhere('0=1');
             // uncomment the following line if you do not want to return any records when validation fails
             // $query->where('0=1');
             //var_dump($this->errors);
@@ -283,6 +343,9 @@ class CompsSearch extends Comps
 		}
 
 		if ($this->scenario === self::SCENARIO_INSTALLATIONS && $this->linkedSoft_ids) $this->filterInstallations($query);
+		if ($this->segmentId !== null && $this->segmentId !== '') {
+			$this->filterBySegment($query);
+		}
 		if (trim((string)$this->responsibleName) !== '') $this->filterResponsible($query);
 		$totalQuery=clone $query;
 

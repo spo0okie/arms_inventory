@@ -6,6 +6,7 @@ use app\models\AccessTypes;
 use app\models\Aces;
 use app\models\Acls;
 use app\models\Comps;
+use app\models\CompsSearch;
 use app\models\DnsNames;
 use app\models\NetIps;
 use Codeception\Test\Unit;
@@ -156,12 +157,89 @@ class ForwardsTest extends Unit
 		$this->assertSame([9100], $this->ids($proxyIp->forwardsIn));
 	}
 
+	/** Подготовленная страница отдаёт те же сегменты, включая циклические пробросы, без SQL из ячеек. */
+	public function testPageSegmentsMatchCardsWithoutLazyQueries()
+	{
+		// 26 → ОС 34, 24 → 26, 26 → 24. Второй вход в уже посещённый IP замыкает цикл.
+		$db = Yii::$app->db;
+		$db->createCommand()->update('acls', ['ips_id' => 24], ['id' => 9101])->execute();
+		$db->createCommand()->update('acls', ['ips_id' => 26], ['id' => 9102])->execute();
+		$query = Comps::find()->where(['id' => [16, 20, 34]])->indexBy('id');
+		$expected = [];
+		foreach ($query->all() as $comp) $expected[$comp->id] = array_keys($comp->segments);
+
+		$page = $query->all();
+		Comps::loadSegments($page);
+		$profiling = $db->enableProfiling;
+		$db->enableProfiling = true;
+		try {
+			$before = Yii::getLogger()->getDbProfiling()[0];
+			foreach ($page as $comp) {
+				$this->assertSame($expected[$comp->id], array_keys($comp->segments));
+				foreach ($comp->segments as $segment) $this->assertTrue($segment->isRelationPopulated('marker'));
+			}
+			$entry = $page[34]->forwardsIn[0]->netIps[0];
+			$this->assertSame([9102], $this->ids($entry->forwardsIn));
+			$this->assertSame([9101], $this->ids($entry->forwardsIn[0]->netIps[0]->forwardsIn));
+			$this->assertSame($before, Yii::getLogger()->getDbProfiling()[0]);
+		} finally {
+			$db->enableProfiling = $profiling;
+		}
+	}
+
 	public function testDnsNameChainGoesThroughAllItsIps()
 	{
 		//vpn.taburetka.ru указывает на оба белых адреса → три проброса
 		$this->assertSame([9100, 9101, 9102], $this->ids(DnsNames::findOne(9004)->forwardsOut));
 		//имя без адресов никуда не ведёт
 		$this->assertSame([], DnsNames::findOne(9005)->forwardsOut);
+	}
+
+	/** Проверяет отбор по цепочке пробросов на оборудование, IP и ОС без собственных адресов. */
+	public function testSegmentFilterFollowsOnlyActiveForwards()
+	{
+		$db = Yii::$app->db;
+		$db->createCommand()->insert('segments', ['name' => 'Сегмент входа'])->execute();
+		$segment = (int)$db->lastInsertID;
+		$db->createCommand()->update('networks', ['segments_id' => $segment], ['id' => 17])->execute();
+		$db->createCommand()->update('net_ips', ['networks_id' => 17], ['id' => 24])->execute();
+		$db->createCommand()->update('net_ips', ['networks_id' => 11], ['id' => 26])->execute();
+		// 24 → оборудование с IP 26 → IP 30 (ОС 20) и непосредственно ОС 34 без IP.
+		$db->createCommand()->update('techs', ['state_id' => null], ['id' => 1])->execute();
+		$db->createCommand()->insert('ips_in_techs', ['techs_id' => 1, 'ips_id' => 26])->execute();
+		$db->createCommand()->update('acls', ['techs_id' => 1, 'ips_id' => null], ['id' => 9102])->execute();
+		// Вход с адреса самого оборудования замыкает цикл на второй итерации.
+		$db->createCommand()->insert('ips_in_aces', ['aces_id' => 9102, 'ips_id' => 26])->execute();
+		$db->createCommand()->delete('ips_in_comps', ['comps_id' => 34])->execute();
+		$params = ['CompsSearch' => ['segmentId' => $segment, 'ids' => [20, 34]]];
+		$provider = (new CompsSearch())->search($params);
+		$this->assertEqualsCanonicalizing([20, 34], $provider->keys);
+		$provider->pagination->setPageSize(1);
+		$provider->pagination->setPage(1);
+		$provider->refresh();
+		$this->assertSame(2, $provider->totalCount);
+		$this->assertCount(1, $provider->models);
+
+		// Расписание без действующего периода прерывает всю цепочку.
+		$db->createCommand()->insert('schedules', ['name' => 'Нет действующих периодов'])->execute();
+		$db->createCommand()->update('acls', ['schedules_id' => $db->lastInsertID], ['id' => 9102])->execute();
+		$this->assertEquals(0, (new CompsSearch())->search($params)->totalCount);
+	}
+
+	/** Сервис наследует сегмент предка до первого собственного назначения. */
+	public function testSegmentFilterRespectsServiceOverrides()
+	{
+		$db = Yii::$app->db;
+		$db->createCommand()->insert('segments', ['name' => 'Сегмент сервиса'])->execute();
+		$segment = (int)$db->lastInsertID;
+		$db->createCommand()->insert('services', ['name' => 'Родитель', 'is_end_user' => 0, 'segment_id' => $segment])->execute();
+		$db->createCommand()->insert('services', ['name' => 'Потомок', 'is_end_user' => 0, 'parent_id' => $db->lastInsertID])->execute();
+		$child = (int)$db->lastInsertID;
+		$db->createCommand()->insert('comps_in_services', ['services_id' => $child, 'comps_id' => 16])->execute();
+		$params = ['CompsSearch' => ['segmentId' => $segment]];
+		$this->assertEquals([16], (new CompsSearch())->search($params)->keys);
+		$db->createCommand()->update('services', ['segment_id' => 1], ['id' => $child])->execute();
+		$this->assertSame([], (new CompsSearch())->search($params)->keys);
 	}
 
 	public function testArchivedForwardIsHidden()
