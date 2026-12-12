@@ -291,30 +291,50 @@ class FieldsHelper
 
 	
 	/**
-	 * Добавляет к колонкам класса (те которые для таблицы отображающей список моделей класса)
-	 * колонки класса аттрибута. Например к колонкам АРМа может добавить колонки его пользователя
-	 * тогда можно к АРМу вывести не только имя пользователя, но и отдел, табельник, подразделение
-	 * @param $columns
-	 * @param $field
-	 * @param $fieldColumns
+	 * Добавляет колонки связанного объекта к колонкам строки грида.
+	 * Обработчики ячейки получают один объект, preparePage — объекты текущей страницы.
+	 * Фильтры и действия строки задаёт принимающая таблица.
+	 * @param array $columns Колонки строки, например привязки лицензии.
+	 * @param string $field Путь к связанному объекту.
+	 * @param array $fieldColumns Колонки связанной модели.
+	 * @return array
 	 */
-	public static function addFieldColumns($columns,$field,$fieldColumns){
+	public static function addFieldColumns(array $columns, string $field, array $fieldColumns): array
+	{
 		foreach ($fieldColumns as $column=>$options) {
 			if (is_numeric($column)) {
-				$columns[]=$field.'.'.$options;
-			} else {
-				$myOptions=[];
-				foreach ($options as $param=>$value) {
-					$myOptions[$param]=is_callable($value)?
-						function($item) use ($value) {return $value($item->object);}:
-						$value;
-				}
-				//явный attribute колонки указывает на атрибут вложенного объекта,
-				//а не самой модели-ссылки - префиксуем так же, как ключ колонки
-				if (isset($myOptions['attribute']))
-					$myOptions['attribute']=$field.'.'.$myOptions['attribute'];
-				$columns[$field.'.'.$column]=$myOptions;
+				$column=$options;
+				$options=[];
 			}
+			// Явно заданная модель подписи по-прежнему видит свой локальный атрибут.
+			if (isset($options['model'])) {
+				$options['modelAttribute'] ??= $options['attribute'] ?? $column;
+			} elseif (isset($options['modelAttribute'])) {
+				$options['modelAttribute']=$field.'.'.$options['modelAttribute'];
+			}
+			if (isset($options['attribute'])) $options['attribute']=$field.'.'.$options['attribute'];
+			if (is_string($options['value'] ?? null)) $options['value']=$field.'.'.$options['value'];
+
+			// Формат, подпись и строковые пути могут совпадать с именами функций PHP.
+			foreach (['value'=>null, 'contentOptions'=>[]] as $param=>$empty) {
+				$render=$options[$param] ?? null;
+				if (is_string($render) || !is_callable($render)) continue;
+				$options[$param]=static function ($row) use ($field,$render,$empty) {
+					$object=ArrayHelper::getValue($row,$field);
+					return $object===null ? $empty : $render($object);
+				};
+			}
+			if (isset($options['preparePage'])) {
+				$prepare=$options['preparePage'];
+				$options['preparePage']=static function (array $rows) use ($field,$prepare) {
+					$objects=array_filter(ArrayHelper::getColumn($rows,$field));
+					if ($objects) $prepare(array_values($objects));
+				};
+			}
+			// Внешняя модель поиска может не поддерживать фильтр связанной модели.
+			unset($options['filterAttribute'],$options['filterType'],$options['filterWidgetOptions']);
+			$options['filter']=false;
+			$columns[$field.'.'.$column]=$options;
 		}
 		return $columns;
 	}

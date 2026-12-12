@@ -157,10 +157,19 @@ class DynaGridWidget extends DynaGrid
 	}
 	
 	
+	/** Готовит строки видимых колонок после применения раскладки, сортировки и размера страницы. */
 	protected function initWidget()
 	{
 		if (YII_ENV=='test') $this->_showAllColumns=true;
 		parent::initWidget();
+		foreach ($this->gridOptions['columns'] as $index=>$column) {
+			if (!isset($column['preparePage'])) continue;
+			// Обработчик принадлежит гриду. В конфиг самой колонки Yii он попасть не должен.
+			unset($this->gridOptions['columns'][$index]['preparePage']);
+			if ($this->_isSubmit) continue;
+			$rows ??= $this->gridOptions['dataProvider']->getModels();
+			if ($rows) $column['preparePage']($rows);
+		}
 		if (is_null($this->visibleColumns))
 			$this->visibleColumns=static::fetchVisibleColumns($this->id);
 		DynaGridWidgetAsset::register($this->view);

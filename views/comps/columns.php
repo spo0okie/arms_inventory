@@ -119,18 +119,15 @@ return [
 	'segments' => [
 		'filterAttribute' => 'segmentId',
 		'filter' => ($searchModel ?? null) instanceof CompsSearch ? Segments::fetchNames() : false,
-		// Переносим сегменты целиком, расстояние между ними задаёт контейнер.
-		'value' => static function (Comps $model, $key, $index, $column) {
-			// Скрытая колонка не вызывает загрузку, видимая готовит сразу текущую страницу.
-			static $loaded = false;
-			if (!$loaded) {
-				Comps::loadSegments($column->grid->dataProvider->getModels());
-				$loaded = true;
-			}
-			return ListObjectsWidget::inline(
-				$model->segments, [], '', '<div class="d-flex flex-wrap gap-1 text-nowrap">{items}</div>'
-			);
-		},
+		'preparePage' => [Comps::class, 'loadSegments'],
+		// Ссылки выводит штатный refMulti. Как и раньше, показываем все сегменты без обрезки по высоте.
+		'contentOptions' => [
+			'class'=>'grid-list-wrap',
+			'lineBr'=>false,
+			'glue'=>'',
+			'item_options'=>['static_view'=>false],
+			'card_options'=>['initialExpand'=>true, 'switchOnlyOnButton'=>true],
+		],
 	],
 	'raw_hw' => [
 		'value' => function ($data) use ($manufacturers) {

@@ -10,3 +10,11 @@ table.table-dynaGrid-noWrap th
     overflow: hidden;
     /*text-overflow: ellipsis;*/
 }
+
+/* Между ссылками оставляем зазор, на следующую строку переносим ссылку целиком. */
+.grid-list-wrap > .expandable-card-content {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem;
+    white-space: nowrap;
+}
