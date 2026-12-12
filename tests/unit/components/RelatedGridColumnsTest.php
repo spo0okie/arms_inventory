@@ -5,13 +5,35 @@ namespace tests\unit\components;
 use app\components\DynaGridWidget;
 use app\helpers\FieldsHelper;
 use app\models\Comps;
+use app\models\links\LicGroupsInArms;
 use app\models\links\LicGroupsInComps;
+use app\models\links\LicGroupsInUsers;
+use app\models\Techs;
+use app\models\Users;
 use Codeception\Test\Unit;
 use yii\data\ArrayDataProvider;
 
 /** Повторное использование колонок одной модели в таблице связанных записей. */
 class RelatedGridColumnsTest extends Unit
 {
+	/** На соседних вкладках одинаковый путь object ведёт к разным моделям. */
+	public function testPrototypeDependsOnRelationOwner(): void
+	{
+		$links=[
+			LicGroupsInUsers::class=>Users::class,
+			LicGroupsInComps::class=>Comps::class,
+			LicGroupsInArms::class=>Techs::class,
+		];
+		foreach ($links as $owner=>$expected) {
+			[$model]=(new $owner())->getLinkedAttr('object.id');
+			$this->assertInstanceOf($expected,$model);
+			// Следующее обращение того же владельца повторно использует его прототип.
+			$this->assertSame($model,(new $owner())->getLinkedAttr('object.name')[0]);
+		}
+		$this->assertSame((new Techs())->getAttributeIndexLabel('num'),
+			(new LicGroupsInArms())->getAttributeIndexLabel('object.num'));
+	}
+
 	/** Путь задаёт вызывающая таблица. Формат и строковые значения не становятся функциями PHP. */
 	public function testRelatedPathsAndFilters(): void
 	{

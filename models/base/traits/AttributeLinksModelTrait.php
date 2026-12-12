@@ -58,9 +58,9 @@ trait AttributeLinksModelTrait
 		$attr = array_shift($tokens); 		//берем первый токен
 		$linkAttr=implode('.',$tokens);	//остальные токены собираем в суб-аттрибут внутри первого аттрибута-ссылки
 
-		if (isset(static::$linkedModelsPrototypes[$attr])) {
-			//если у нас уже есть прототип модели, то возвращаем его
-			return static::$linkedModelsPrototypes[$attr]->getLinkedAttr($linkAttr);
+		// Кэш общий для наследников. Один загрузчик (например object) у разных владельцев ведёт к разным классам.
+		if (isset(static::$linkedModelsPrototypes[static::class][$attr])) {
+			return static::$linkedModelsPrototypes[static::class][$attr]->getLinkedAttr($linkAttr);
 		}
 
 		if (($origAttr=$this->attributeIsLoader($attr))===false) {
@@ -79,7 +79,7 @@ trait AttributeLinksModelTrait
 			throw new UnknownPropertyException('Getting property: ' . get_class($this) . '::' . $attr.'.'.$linkAttr.', but '.$linkClass.' loaded via "'.$attr.'" has not "getLinkedAttr" method.');
 		}
 
-		static::$linkedModelsPrototypes[$attr]=$model;
+		static::$linkedModelsPrototypes[static::class][$attr]=$model;
 		return $model->getLinkedAttr($linkAttr);
 	}
 
