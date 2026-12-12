@@ -5,17 +5,12 @@ use yii\helpers\Html;
 /* @var $this yii\web\View */
 /* @var $model app\models\Techs */
 
-$ttip='Серийный номер: '.($model->sn?$model->sn:' отсутствует ').
-	'<br />'.
-	'Инвентарный номер (бухг.):'.($model->inv_num?$model->inv_num:' отсутствует ');
-
-$tokens=[];
-
-if (strlen($model->sn)) $tokens[]=$model->sn;
-if (strlen($model->inv_num)) $tokens[]=$model->inv_num;
-
-if (count($tokens)) { ?>
-	<span qtip_ttip="<?= $ttip ?>">
-		<?= implode(', ',$tokens) ?>
-	</span>
-<?php } ?>
+// В ячейке показываем только заполненные номера, в подсказке поясняем оба поля.
+$sn = Html::encode($model->sn ?? '');
+$invNum = Html::encode($model->inv_num ?? '');
+$tokens = array_filter([$sn, $invNum], 'strlen');
+if ($tokens) {
+	$ttip = 'Серийный номер: '.($sn !== '' ? $sn : 'отсутствует').
+		'<br />Инвентарный номер (бухг.): '.($invNum !== '' ? $invNum : 'отсутствует');
+	echo Html::tag('span', implode(', ', $tokens), ['qtip_ttip' => $ttip]);
+}

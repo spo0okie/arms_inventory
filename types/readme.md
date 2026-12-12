@@ -177,9 +177,11 @@ API-атрибуты (read-поверхность `attributes() + extraFields()`
 - `apiSchema()` — источник истины для read+search API-схемы (строго, без fallback).
 - `generate()` — используется `generation/ModelFactory` для тестовых данных.
 - `rules()` типов — объявлены, но пока **не** подключены в `Model::rules()` (задел).
-- `renderInput()` / `renderOutput()` — объявлены, но пока **не** используются формами/гридами
-  (UI ещё на `getAttributeType()`).
-- `gridColumnClass()` — пока везде возвращает `null`.
+- `ActiveField::autoInput()` вызывает `renderInput()`, а `ModelFieldWidget`
+  использует `renderOutput()` для типизированного значения, в том числе в `DefaultColumn`.
+- `DynaGridWidget::defaultColumn()` учитывает `gridColumnClass()`. Например,
+  `BooleanType` выбирает `BooleanColumn`. Порядок выбора колонки описан в
+  [§2 карты UI](../ui-sources.md#2-список-объектов-index-dynagrid).
 - Для `JsonType`, `UrlsType`, `SerialNumberType`, `IpsType`, `IpNetType` часть поведения — через наследование.
 
 ---
@@ -195,8 +197,6 @@ API-атрибуты (read-поверхность `attributes() + extraFields()`
 
 ### Дальше
 
-1. **Рендеры:** `renderInput()` (формы, `ActiveField::autoInput`) и `renderOutput()` / грид (`DynaGridWidget`).
-2. **Правила:** подключить `rules()` типов в валидацию модели (или отказаться от метода).
-3. **`gridColumnClass()`:** наполнить и подключить в GridView.
-4. **Убрать `getAttributeType()`** после переезда UI-потребителей
+1. **Правила:** подключить `rules()` типов в валидацию модели (или отказаться от метода).
+2. **Убрать `getAttributeType()`** после переезда UI-потребителей
    (`ActiveField`, `DynaGridWidget`, `ModelFieldWidget`, `searchHint`, `ModelHelper`) на типы.

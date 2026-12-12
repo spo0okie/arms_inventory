@@ -73,12 +73,6 @@ $tabs[]=[
 	'headerOptions'=>['class'=>!$dataProvider->totalCount?'muted-tab':''],
 ];
 
-//колонки оборудования подключаем в изолированной области видимости,
-//чтобы columns.php не подхватил $searchModel (здесь это UsersSearch)
-$techsColumns=(function() {
-	return require Yii::getAlias('@app').'/views/techs/columns.php';
-})();
-
 $tabs[]=[
 	'id'=>'techs',
 	'label'=>'Оборудование'
@@ -88,7 +82,7 @@ $tabs[]=[
 	'content'=>DynaGridWidget::widget([
 		'id' => 'partners-techs-list',
 		'header' => false,
-		'columns' => $techsColumns,
+		'columns' => require __DIR__.'/../techs/columns.php',
 		'dataProvider' => new ArrayDataProvider(['allModels'=>$model->techs]),
 		'model' => new Techs()
 	]),

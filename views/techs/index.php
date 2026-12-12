@@ -11,7 +11,11 @@ use yii\helpers\Html;
 /* @var $searchModel app\models\TechsSearch */
 /* @var $dataProvider yii\data\ActiveDataProvider */
 /* @var $switchArchivedCount int|null */
-$renderer = $this;
+
+// Оба списка используют один грид. У рабочих мест есть дополнительные колонки.
+$columnsFile = Yii::$app->controller?->action?->id === 'arms'
+	? __DIR__.'/../arms/columns.php'
+	: __DIR__.'/columns.php';
 $this->title = \app\models\Techs::$title;
 //крошки собираются автоматически в layout (views/layouts/main.php)
 $this->params['layout-container'] = 'container-fluid';
@@ -30,7 +34,7 @@ if ($switchArchivedDelta > 0) $switchArchivedDelta = '+' . $switchArchivedDelta;
 	<?= DynaGridWidget::widget([
 		'id' => 'techs-index',
 		'header' => Html::encode($this->title),
-		'columns' => require 'columns.php',
+		'columns' => require $columnsFile,
 		'defaultOrder' => ['attach','num','model','sn','mac','ip','state','user','place','inv_num','comment'],
 		'createButton' => Html::a('Добавить', ['create'], ['class' => 'btn btn-success']),
 		'dataProvider' => $dataProvider,

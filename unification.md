@@ -25,20 +25,20 @@
 ## Формы и UI
 
 - **Базовая форма `ArmsForm`** — единый режим AJAX-валидации, динамические плейсхолдеры, автогенерация validationUrl. Файл: `components/Forms/ArmsForm.php`.  
-  Оценка применения: ~87% (40 из 46 файлов `*_form.php` используют `ArmsForm::begin`).  
-  Пропуски: `views/arms/_form.php`, `views/attaches/_inline_form.php`, `views/places/map/_form.php`, `views/prov-tel/_form.php`, `views/scans/_form.php`, `views/user-groups/_form.php`.  
+  В `views/` 45 из 48 файлов `*_form.php` используют `ArmsForm::begin` (около 94%).
+  Остальные формы находятся в `views/places/map/_form.php`, `views/scans/_form.php` и `views/users/_photos_form.php`.
   `ASSUMPTION`: все `*_form.php` должны использовать `ArmsForm`, кроме спец-форм/legacy.
 - **Кастомный `ActiveField`** — единые label/hint/tooltip правила и стандартные методы полей (`select2`, `textAutoresize`, `classicHint`). Файл: `components/Forms/ActiveField.php`.  
-  Оценка применения: ~87% (используется через `ArmsForm::$fieldClass` во всех формах на `ArmsForm`).  
+  Во всех формах на `ArmsForm` применяется через `ArmsForm::$fieldClass`.
   Явное использование: `views/aces/_form_layout.php`.
 - **Select2 как стандарт для ссылочных/справочных полей** — через `ActiveField::select2()`, `FieldsHelper::Select2Field()`, либо `Select2::widget()`.  
-  Оценка применения: ~52% форм (24 из 46 `*_form.php` содержат `select2`/`Select2`).  
+  В 32 из 48 файлов `*_form.php` встречается `select2` или `Select2` (около 67%).
   `ASSUMPTION`: Select2 нужен только там, где поля действительно ссылочные/списочные.
 - **Авто‑resize текстовых полей** — `ActiveField::textAutoresize()` + `TextAutoResizeWidget`. Файл: `components/formInputs/TextAutoResizeWidget.php`.  
-  Оценка применения: ~30% форм (14 из 46 `*_form.php`).  
+  В 16 из 48 файлов `*_form.php` встречается `textAutoresize` (около 33%).
   `ASSUMPTION`: применимо только к длинным/многострочным полям.
 - **Подсказки в label** — `ActiveField::classicHint()` (текст под полем) и иконка «?» c тултипом (`AttributeTooltip::icon()`, см. правило «подсказка атрибута — иконка (?)» ниже).  
-  Оценка применения: ~17% форм (8 из 46 `*_form.php` используют `classicHint`).  
+  В 8 из 48 файлов `*_form.php` встречается `classicHint` (около 17%).
   `ASSUMPTION`: остальное подтягивается из метаданных `attributeData()` и поэтому не обязательно явно в формах.
 - **Rich‑text/Wiki поля** — `DokuWikiEditor`, `MarkdownEditor`. Файлы: `components/formInputs/DokuWikiEditor.php`, зависимости Kartik Markdown.  
   Оценка применения: точечно (2–3 файла в `views/*.php`, <1% всех view-файлов).  
@@ -141,9 +141,10 @@
   (`HintIconWidget`) — у неё клик открывает документацию, pin не
   применяется; объектные тултипы (`qtip_ajxhrf`, мини-карточки) — это
   тултипы объекта, не подсказки атрибута.
-- **DynaGrid + кастомные колонки** — стандарт табличных списков. Файлы: `components/DynaGridWidget.php`, `components/gridColumns/*.php`.  
-  Оценка применения: ~64% (23 из 36 `views/**/index.php` содержат `DynaGridWidget`).  
-  `ASSUMPTION`: часть `index.php` (например `views/site/index.php` или узкоспециализированные) может быть исключением.
+- **DynaGrid и колонки моделей** — стандарт настраиваемых списков. Обычный
+  экран может получить таблицу из общего index, партиала или асинхронной
+  вкладки. [Правила формирования и предложения](ui-sources.md#2-список-объектов-index-dynagrid),
+  [реестр способов вывода и представлений](docs/dev/table-views.md).
 - **Общие view‑шаблоны и layout‑фоллбеки** — единая структура views и базовые layouts для `index/view/create/update/ttip/item`. Файлы: `views/layouts/*.php`.  
   Оценка применения: `ASSUMPTION` ≈100% для контроллеров, наследующих `ArmsBaseController`, т.к. fallback встроен в базовый рендер.
 - **View‑партиалы для компонентов** — стандартизированные шаблоны рендера UI‑компонентов. Файлы: `components/views/**`.  

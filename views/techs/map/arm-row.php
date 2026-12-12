@@ -243,7 +243,7 @@ for ($i=0; $i<count($comps); $i++) {
 
         <?php if (!$i) { ?>
             <td class="item_invnum <?= $archClass ?>" <?= $archDisplay ?><?= $rowspan ?>>
-				<?= $this->render('/arms/sn',compact('model'))?>
+				<?= $this->render('/techs/sn',compact('model'))?>
 			</td>
 	    <?php }?>
     </tr>

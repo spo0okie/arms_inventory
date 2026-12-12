@@ -65,17 +65,6 @@ if (!isset($static_view)) $static_view=false;
                 $('#contracts-edit-form').on('afterSubmit', function(){window.location.reload();});
                 $('#inet-edit-form').on('afterSubmit', function(){window.location.reload();});
                 $('#phone-edit-form').on('afterSubmit', function(){window.location.reload();});
-                $('#arms-form').on('beforeSubmit', function(){
-                    var data = $(this).serialize();
-                    $.ajax({
-                        url: armsUrlBase+'/arms/create',
-                        type: 'POST',
-                        data: data,
-                        success: function(){window.location.reload();},
-                        error: function(){alert('Error!');}
-                    });
-                    return false;
-                });
 JS;
         $this->registerJs($js);
 

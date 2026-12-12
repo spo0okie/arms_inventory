@@ -1,12 +1,13 @@
 <?php
 
 /* @var $this yii\web\View */
-/* @var $searchModel app\models\TechsSearch */
-/* @var $dataProvider yii\data\ActiveDataProvider */
+/* @var $searchModel yii\base\Model|null Поиск может относиться к другой таблице карточки. */
 
 use app\components\ExpandableCardWidget;
 use app\components\ListObjectsWidget;
 use app\components\ModelFieldWidget;
+use app\components\widgets\page\ModelWidget;
+use app\models\TechModels;
 use app\models\Techs;
 use app\models\TechsSearch;
 use app\models\TechStates;
@@ -16,20 +17,19 @@ use yii\helpers\Html;
 use yii\web\JsExpression;
 
 
-use app\components\widgets\page\ModelWidget;
-if (!isset($searchModel)) $searchModel=new TechsSearch();
 if(!isset($static_view)) $static_view=false;
 
 $renderer = $this;
 
-if (
-	!empty($searchModel->type_id)
-	&&
-	(is_object($type= TechTypes::findOne($searchModel->type_id)))
-) {
-	$comment=$type->comment_name;
-} else {
-	$comment=$searchModel->attributeLabels()['comment'];
+// При ошибке валидации TechsSearch не применяет фильтры, и тип оборудования не задан.
+$commentType = null;
+if (($searchModel ?? null) instanceof TechsSearch && !$searchModel->hasErrors()) {
+	// Прямой фильтр по типу имеет приоритет над типом выбранной модели.
+	if ($searchModel->type_id) {
+		$commentType = TechTypes::findLoaded($searchModel->type_id);
+	} elseif ($searchModel->model_id) {
+		$commentType = TechModels::findLoaded($searchModel->model_id)?->type;
+	}
 }
 
 
@@ -187,9 +187,9 @@ $columns=[
 		],
 	],
 	'comment'=> [
-		'label'=> $comment,
+		// DynaGrid выводит label как HTML. Для пустой подписи он берёт название из модели.
+		'label'=> Html::encode($commentType->comment_name ?? ''),
 		'format' => 'ntext',
-		//'value' => function ($data) use ($searchModel){return $data->comment.' '.$searchModel->model_id;}
 	],
 	//записная книжка оборудования (issue #206) — доступна как колонка и для поиска
 	'history'=> [
@@ -232,31 +232,7 @@ $columns=[
 ];
 
 if (Yii::$app->params['techs.hostname.enable']??false) {
-	$columns['hostname']=[
-		'attribute'=>'hostname'
-	];
-}
-
-//колонка "Телефон" уместна только в списке АРМ (рабочих мест) - action techs/arms;
-//для оборудования в общем смысле привязанный номер телефона выглядит странно
-if ((Yii::$app->controller?->action?->id ?? null) === 'arms') {
-	$columns['phone']=[
-		'value' => function ($data) use ($renderer) {
-			/** @var Techs $data */
-			$items=[];
-			//сам аппарат является телефоном - прямой линк
-			if ($data->isVoipPhone && strlen($data->comment??''))
-				$items[]=ModelWidget::widget(['model'=>$data,'options'=>['static_view'=>true,'name'=>$data->comment]]);
-			//телефонные аппараты входящие в состав АРМ - прямой линк
-			foreach ($data->voipPhones as $phone)
-				if (strlen($phone->comment??''))
-					$items[]=ModelWidget::widget(['model'=>$phone,'options'=>['static_view'=>true,'name'=>$phone->comment]]);
-			//если нашли прямые линки на аппараты - выводим их
-			if (count($items)) return implode(' ',$items);
-			//иначе - внутренний номер привязанного пользователя
-			return is_object($data->user)?$data->user->Phone:null;
-		}
-	];
+	$columns[] = 'hostname';
 }
 
 return $columns;
