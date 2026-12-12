@@ -7,13 +7,10 @@ use kartik\markdown\Markdown;
 
 /* @var $this yii\web\View */
 /* @var $model app\models\LicItems */
-/* @var $linksData \yii\data\ArrayDataProvider */
 
 $renderer = $this;
 
 if (!isset($static_view)) $static_view=false;
-if (!isset($keys)) $keys=null;
-if (!isset($linksData)) $linksData=null;
 ?>
 
 

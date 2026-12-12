@@ -4,15 +4,9 @@ use app\components\DynaGridWidget;
 use app\components\HistoryWidget;
 use app\components\LinkObjectWidget;
 use app\components\ModelFieldWidget;
-use app\components\TextFieldWidget;
 use app\helpers\ArrayHelper;
-use app\helpers\FieldsHelper;
 use app\models\LicGroups;
 use app\models\LicKeys;
-use app\models\links\LicItemsInArms;
-use app\models\links\LicItemsInComps;
-use app\models\links\LicItemsInUsers;
-use kartik\markdown\Markdown;
 use yii\data\ArrayDataProvider;
 use yii\helpers\Html;
 use yii\helpers\Url;
@@ -22,14 +16,6 @@ use yii\helpers\Url;
 
 Url::remember();
 $static_view=false;
-
-if (!isset($keys)) $keys=null;
-
-$contracts=$model->contracts;
-$arms=$model->arms;
-$deleteable=!count($arms)&&!count($contracts)&&!count($model->keys);
-
-if (!isset($linksData)) $linksData=null;
 
 $this->title = $model->descr;
 $this->params['breadcrumbs']=[];
@@ -83,19 +69,6 @@ $this->params['headerContent']=
 		.'</div>'
 	.'</div>'
 .'</div>';
-	
-	
-	/*
-	
-	'<div class="row">'.
-	'<div class="col-md-9" >'.
-		$this->render('hdr',compact(['model','deleteable'])).
-	'</div>'.
-	'<div class="col-md-3" >'.
-		$this->render('stat',['model'=>$model]).
-		$this->render('/attaches/model-list',compact(['model','static_view'])).
-	'</div>'.
-'</div>';*/
 
 $badge='<span class="badge rounded-pill p-1 m-1 bg-secondary opacity-25">';
 
@@ -119,58 +92,8 @@ $tabs[]=[
 	]),
 ];
 
-$tabs[]=[
-	'id'=>'users',
-	'label'=>'Привязки к пользователям '.$badge.count($model->users).'</span>',
-	'content'=>DynaGridWidget::widget([
-		'id' => 'lic-items-users',
-		'header' => 'Распределение лицензий по пользователям',
-		'columns' => FieldsHelper::addFieldColumns(
-			require Yii::getAlias('@app').'/views/lic-links/columns.php',
-			'object',
-			require Yii::getAlias('@app').'/views/users/columns.php'
-		),
-		'defaultOrder'=>['object.shortName','comment','created_at','unlink'],
-		'dataProvider' => new ArrayDataProvider(['allModels'=> LicItemsInUsers::findLinks($model->id),'key'=>'id',]),
-		'model' => new LicItemsInUsers()
-	]),
-];
-
-$tabs[]=[
-	'id'=>'computers',
-	'label'=>'Привязки к ОС / ВМ '.$badge.count($model->comps).'</span>',
-	'content'=>DynaGridWidget::widget([
-		'id' => 'lic-items-comps',
-		'header' => 'Распределение лицензий по операционным системам / виртуальным машинам',
-		'columns' => FieldsHelper::addFieldColumns(
-			require Yii::getAlias('@app').'/views/lic-links/columns.php',
-			'object',
-			require Yii::getAlias('@app').'/views/comps/columns.php'
-		),
-		'defaultOrder'=>['object.name','comment','created_at','unlink'],
-		'dataProvider' => new ArrayDataProvider(['allModels'=> LicItemsInComps::findLinks($model->id),'key'=>'id',]),
-		'model' => new LicItemsInComps()
-	]),
-];
-
-$tabs[]=[
-	'id'=>'techs',
-	'label'=>'Привязки к АРМ '.$badge.count($model->arms).'</span>',
-	'content'=>DynaGridWidget::widget([
-		'id' => 'lic-items-techs',
-		'header' => 'Распределение лицензий по рабочим местам',
-		'columns' => FieldsHelper::addFieldColumns(
-			require Yii::getAlias('@app').'/views/lic-links/columns.php',
-			'object',
-			require Yii::getAlias('@app').'/views/techs/columns.php'
-		),
-		'defaultOrder'=>['object.num','comment','created_at','unlink'],
-		'dataProvider' => new ArrayDataProvider(['allModels'=> LicItemsInArms::findLinks($model->id),'key'=>'id',]),
-		'model' => new LicItemsInArms()
-	]),
-];
-
-$this->params['navTabs']=$tabs;
+$licType='items';
+$this->params['navTabs']=array_merge($tabs, require __DIR__.'/../lic-links/tabs.php');
 $this->params['tabsParams']=[
 	'cookieName'=>'lic-items-view-tab-'.$model->id,
 ];

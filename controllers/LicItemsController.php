@@ -3,13 +3,9 @@
 namespace app\controllers;
 
 use app\models\Contracts;
-use app\models\LicKeys;
-use app\models\links\LicLinks;
 use Yii;
 use app\models\LicItems;
-use yii\data\ArrayDataProvider;
 use yii\web\NotFoundHttpException;
-use yii\data\ActiveDataProvider;
 use yii\web\Response;
 
 
@@ -119,8 +115,7 @@ class LicItemsController extends ArmsBaseController
 	/**
 	 * Страница просмотра лицензионной позиции.
 	 *
-	 * Отображает карточку LicItems, список связанных лицензионных ключей (LicKeys)
-	 * и таблицу привязанных объектов (Soft, Arms, Users, Comps) через LicLinks.
+	 * Данные для вкладок пользователей, ОС и АРМ загружает общий шаблон lic-links/tabs.
 	 *
 	 * GET-параметры:
 	 * @param int $id Идентификатор LicItems.
@@ -130,29 +125,7 @@ class LicItemsController extends ArmsBaseController
 	 */
     public function actionView(int $id)
     {
-	
-		return $this->render('view', [
-            'model' => $this->findModel($id),
-	        'keys' => new ActiveDataProvider([
-		        'query' => LicKeys::find()->where(['lic_items_id'=>$id]),
-	        ]),
-			'linksData'=>new ArrayDataProvider([
-				'allModels' => LicLinks::findForLic('items',$id),
-				'key'=>'id',
-				'sort' => [
-					'attributes'=> [
-						'objName',
-						'comment',
-						'changedAt',
-						'changedBy',
-					],
-					'defaultOrder' => [
-						'objName' => SORT_ASC
-					]
-				],
-				'pagination' => false,
-			])
-        ]);
+        return $this->render('view', ['model' => $this->findModel($id)]);
     }
 	
 	/**

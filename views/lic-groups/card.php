@@ -6,14 +6,12 @@ use app\components\TextFieldWidget;
 use app\models\LicGroupsSearch;
 use kartik\markdown\Markdown;
 use yii\data\ActiveDataProvider;
-use yii\data\ArrayDataProvider;
 
 
 /* @var $this yii\web\View */
 /* @var $model app\models\LicGroups */
 /* @var $dataProvider ActiveDataProvider */
 /* @var $searchModel LicGroupsSearch */
-/* @var $linksData ArrayDataProvider */
 
 if (!isset($static_view)) $static_view=false;
 echo

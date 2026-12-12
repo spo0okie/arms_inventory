@@ -2,11 +2,7 @@
 
 namespace app\controllers;
 
-use app\models\LicItemsSearch;
-use app\models\links\LicLinks;
-use Yii;
 use app\models\LicGroups;
-use yii\data\ArrayDataProvider;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
 
@@ -37,9 +33,7 @@ class LicGroupsController extends ArmsBaseController
     /**
      * Страница просмотра группы лицензий.
      *
-     * Отображает карточку группы, список лицензионных позиций (LicItems),
-     * входящих в группу, а также связанные объекты (Soft, Arms, Users, Comps)
-     * через LicLinks.
+     * Данные для вкладок пользователей, ОС и АРМ загружает общий шаблон lic-links/tabs.
      *
      * GET-параметры:
      * @param int $id Идентификатор LicGroups.
@@ -49,37 +43,7 @@ class LicGroupsController extends ArmsBaseController
      */
     public function actionView(int $id)
     {
-	    $searchModel = new LicItemsSearch();
-	    $query=Yii::$app->request->queryParams;
-	    if (!isset($query['LicItemsSearch'])) $query['LicItemsSearch']=[];
-	    $query['LicItemsSearch']['lic_group_id']=$id;
-	    $dataProvider = $searchModel->search($query);
-	    
-	    $linksData=new ArrayDataProvider([
-			'allModels' => LicLinks::findForLic('groups',$id),
-			'key'=>'id',
-			'sort' => [
-				'attributes'=> [
-					'objName',
-					'comment',
-					'changedAt',
-					'changedBy',
-				],
-				'defaultOrder' => [
-					'objName' => SORT_ASC
-				]
-			],
-			'pagination' => false,
-		]);
-			
-
-        return $this->render('view', [
-            'model' => $this->findModel($id),
-		    'searchModel' => $searchModel,
-		    'dataProvider' => $dataProvider,
-	        'linksData' => $linksData,
-	    ]);
-
+        return $this->render('view', ['model' => $this->findModel($id)]);
     }
 	
 	

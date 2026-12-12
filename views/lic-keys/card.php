@@ -6,7 +6,6 @@ use yii\helpers\Html;
 
 /* @var $this yii\web\View */
 /* @var $model app\models\LicKeys */
-/* @var $linksData \yii\data\ArrayDataProvider */
 
 if (!isset($static_view)) $static_view=false;
 

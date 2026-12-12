@@ -4,9 +4,7 @@ namespace app\controllers;
 
 
 use app\models\LicKeys;
-use app\models\links\LicLinks;
 use Throwable;
-use yii\data\ArrayDataProvider;
 use yii\db\StaleObjectException;
 use yii\web\NotFoundHttpException;
 
@@ -50,8 +48,7 @@ class LicKeysController extends ArmsBaseController
     /**
      * Страница просмотра лицензионного ключа.
      *
-     * Отображает карточку LicKeys и таблицу объектов, привязанных к ключу
-     * (Soft, Arms, Users, Comps) через LicLinks.
+     * Данные для вкладок пользователей, ОС и АРМ загружает общий шаблон lic-links/tabs.
      *
      * GET-параметры:
      * @param int $id Идентификатор LicKeys.
@@ -61,25 +58,7 @@ class LicKeysController extends ArmsBaseController
      */
     public function actionView(int $id)
     {
-        return $this->render('view', [
-            'model' => $this->findModel($id),
-			'linksData'=>new ArrayDataProvider([
-				'allModels' => LicLinks::findForLic('keys',$id),
-				'key'=>'id',
-				'sort' => [
-					'attributes'=> [
-						'objName',
-						'comment',
-						'changedAt',
-						'changedBy',
-					],
-					'defaultOrder' => [
-						'objName' => SORT_ASC
-					]
-				],
-				'pagination' => false,
-			]),
-		]);
+        return $this->render('view', ['model' => $this->findModel($id)]);
     }
 	
 	/**
