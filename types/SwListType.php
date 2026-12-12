@@ -9,6 +9,9 @@ use yii\web\View;
 
 class SwListType extends TextType
 {
+	/** Начальный режим табличной колонки. */
+	public const GRID_WRAP_MODE = 'list';
+
 	public static function name(): string
 	{
 		return 'soft-list';

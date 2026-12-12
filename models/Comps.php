@@ -521,6 +521,7 @@ class Comps extends ArmsModel
 			],
 			'raw_version' => [
 				'Скрипт',
+				'wrapMode'=>false,
 				'hint' => 'Версия скрипта инвентаризации, приславшего последние данные по этой ОС',
 				'indexHint' => 'Скрипт, который внес последние данные по этой ОС',
 				'typeClass'=>\app\types\StringType::class,

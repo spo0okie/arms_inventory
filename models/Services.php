@@ -117,6 +117,9 @@ use yii\db\ActiveQuery;
  */
 class Services extends ArmsModel
 {
+	/** Расположение элементов в табличных списках этой модели. */
+	public static string $listWrapMode='list';
+
 	use ServicesModelCalcFieldsTrait, AclsFieldTrait, TaggableTrait;
 
 	public $treeChildren=null;
@@ -574,6 +577,8 @@ class Services extends ArmsModel
 			],
 			'tags' => [
 				'Теги',
+				// Эффективные теги отличаются от загрузчика directTags для редактирования.
+				'ref'=>Tags::class, 'refMulti'=>true,
 				'hint' => 'Метки для удобной группировки и поиска сервисов/услуг',
 				'indexHint' => '{same}',
 				'placeholder' => 'Нет тегов',

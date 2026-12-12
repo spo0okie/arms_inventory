@@ -28,6 +28,9 @@ use yii\helpers\Inflector;
  */
 class Tags extends ArmsModel
 {
+	/** Расположение элементов в табличных списках этой модели. */
+	public static string $listWrapMode='wrap';
+
 	/** Собирает обнаруженные продукты и подходящие версии по ОС для вкладки «ПО». */
 	public function taggedInstallations(): array
 	{

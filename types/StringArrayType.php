@@ -6,6 +6,9 @@ use app\generation\context\AttributeContext;
 
 class StringArrayType extends BaseType
 {
+	/** Начальный режим табличной колонки. */
+	public const GRID_WRAP_MODE = 'list';
+
 	public static function name(): string
 	{
 		return 'string[]';

@@ -13,6 +13,9 @@ use yii\web\View;
 
 class MacsType extends TextType
 {
+	/** Начальный режим табличной колонки. */
+	public const GRID_WRAP_MODE = 'list';
+
 	public static function name(): string
 	{
 		return 'macs';
@@ -54,7 +57,8 @@ class MacsType extends TextType
 			if (count($rendered)) $items[]=implode(' - ',$rendered);
 		}
 
-		return implode('<br />',$items);
+		// В таблице разделение на строки управляется колонкой.
+		return ($options['gridItems']??false) ? $items : implode('<br />',$items);
 	}
 
 	/**

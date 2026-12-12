@@ -7,6 +7,7 @@
 
 use app\components\AttributeTooltip;
 use app\components\assets\MermaidAsset;
+use app\components\gridColumns\ColumnWrap;
 use app\helpers\DocsHelper;
 use app\helpers\StringHelper;
 use yii\helpers\Html;
@@ -48,7 +49,7 @@ if (!$html && ($description = $model::modelDescription())) { ?>
 	<thead>
 	<tr>
 		<th>Атрибут</th>
-		<th>Описание</th>
+		<?= Html::tag('th','Описание',ColumnWrap::headerOptions('docs-attributes','description',wrapMode:'wrap')) ?>
 	</tr>
 	</thead>
 	<tbody>

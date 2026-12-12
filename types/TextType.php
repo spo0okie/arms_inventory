@@ -13,6 +13,9 @@ use yii\web\View;
 
 class TextType extends BaseType
 {
+	/** Начальный режим табличной колонки. */
+	public const GRID_WRAP_MODE = 'wrap';
+
 	public static function name(): string
 	{
 		return 'text';

@@ -10,9 +10,20 @@ use yii\web\View;
 
 class IpsType extends IpType
 {
+	/** Начальный режим табличной колонки. */
+	public const GRID_WRAP_MODE = 'list';
+
 	public static function name(): string
 	{
 		return 'ips';
+	}
+
+	/** В таблице каждый адрес остаётся отдельным элементом и без специального рендера IP. */
+	public function renderOutput(View $view, ArmsModel $model, string $attribute, array $options=[]): mixed
+	{
+		if (!($options['gridItems']??false)) return parent::renderOutput($view,$model,$attribute,$options);
+		$lines=preg_split('/\R/u',(string)$model->$attribute,-1,PREG_SPLIT_NO_EMPTY);
+		return array_map([Html::class,'encode'],$lines);
 	}
 
 	public function inputHint(): ?string

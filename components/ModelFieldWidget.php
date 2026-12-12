@@ -41,6 +41,7 @@ class ModelFieldWidget extends Widget
 	public $card_options=['cardClass'=>'mb-3'];	//опции для рендера карточки
 	public $archived;			//признак того что весь список состоит из архивных элементов
 	public $lineBr=true;		//переносить строку между элементами
+	public bool $gridItems=false; // Для переключаемого списка разделители задаёт таблица.
 	public $glue=' ';			//чем разделять элементы
 	public $show_empty=false;	//отображать карточку если список пуст
 	public $message_on_empty='';//отображать сообщение вместо списка, если он пуст
@@ -128,7 +129,9 @@ class ModelFieldWidget extends Widget
 
 		//item_options доезжают до типа: рендер значения зависит от режима
 		//(static_view - печать/тултип/список: без интерактивных элементов)
-		return $type->renderOutput($this->view,$model,$this->field,(array)$this->item_options);
+		$options=(array)$this->item_options;
+		if ($this->gridItems) $options['gridItems']=true;
+		return $type->renderOutput($this->view,$model,$this->field,$options);
 	}
 
 	/**
@@ -291,6 +294,7 @@ class ModelFieldWidget extends Widget
 			'archived'=>$this->archived,
 			'show_archived'=>$this->show_archived, // Передаём явный режим всему списку.
 			'lineBr'=>$this->lineBr,
+			'gridItems'=>$this->gridItems,
 			'glue'=>$this->glue,
 			'show_empty'=>$this->show_empty,
 			'message_on_empty'=>$this->message_on_empty,

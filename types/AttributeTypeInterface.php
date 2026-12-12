@@ -17,6 +17,9 @@ use yii\web\View;
  */
 interface AttributeTypeInterface extends GeneratorInterface
 {
+	/** Начальный режим табличной колонки, false отключает переключатели. */
+	public const GRID_WRAP_MODE = false;
+
 	/**
 	 * Уникальное имя типа (для логов/отладки/реестра).
 	 */

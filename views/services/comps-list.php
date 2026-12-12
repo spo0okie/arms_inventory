@@ -89,26 +89,16 @@ $vmRes=[
 		}
 	],
 	'ip'=>[
+		'wrapMode'=>null,
 		'value' => function ($data) use ($compColumns,$techsColumns) {
 			if (get_class($data)== Comps::class) return $compColumns['ip']['value']($data);
 			if (get_class($data)== Techs::class) return $techsColumns['ip']['value']($data);
 			return 'Class error: '.get_class($data);
 		}
 	],
-	'mac'=>[
-		'value' => function ($data) use ($compColumns,$techsColumns) {
-			if (get_class($data)== Comps::class) return $compColumns['mac']['value']($data);
-			if (get_class($data)== Techs::class) return $techsColumns['mac']['value']($data);
-			return 'Class error: '.get_class($data);
-		}
-	],
-	'services_ids'=>[
-		'value' => function ($data) use ($compColumns,$techsColumns) {
-			if (get_class($data)== Comps::class) return $compColumns['services_ids']['value']($data);
-			if (get_class($data)== Techs::class) return $techsColumns['services_ids']['value']($data);
-			return 'Class error: '.get_class($data);
-		}
-	],
+	// У ОС и оборудования теперь одинаковые правила вывода MAC и сервисов.
+	'mac',
+	'services_ids',
 	'comment'=>[
 		'class'=>'kartik\grid\EditableColumn',
 		'editableOptions'=> function ($model) {

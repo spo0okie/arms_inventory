@@ -1,12 +1,14 @@
 <?php
 
+use app\components\gridColumns\ColumnWrap;
+use app\models\NetDomains;
 use yii\helpers\Html;
 use kartik\grid\GridView;
 
 /* @var $this yii\web\View */
 /* @var $dataProvider yii\data\ActiveDataProvider */
 
-$this->title = \app\models\NetDomains::$titles;
+$this->title = NetDomains::$titles;
 //крошки собираются автоматически в layout (views/layouts/main.php)
 $renderer=$this;
 ?>
@@ -31,7 +33,12 @@ $renderer=$this;
                     return $renderer->render('item',['model'=>$data]);
                 }
             ],
-            'comment:ntext',
+            [
+                'attribute'=>'comment',
+                'format'=>'ntext',
+                // В обычном GridView режим наследуем из метаданных домена.
+                'headerOptions'=>ColumnWrap::headerOptions('net-domains-index','comment',new NetDomains()),
+            ],
 
             //['class' => 'yii\grid\ActionColumn'],
         ],

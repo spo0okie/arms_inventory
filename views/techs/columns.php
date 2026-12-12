@@ -123,7 +123,8 @@ $columns=[
 	],
 
 	'ip' => [
-		'value' => function ($data) use ($renderer) {
+		'wrapMode'=>null,
+		'value' => static function ($data) {
 			if (is_object($data)) {
 				$output=[];
 
@@ -135,16 +136,12 @@ $columns=[
 				foreach ($data->netIps as $ip)
 					$output[$ip->addr]=$ip;
 
-				return ExpandableCardWidget::widget(['content'=>ListObjectsWidget::inline($output,['static_view'=>true],'<br />')]);
+				return ListObjectsWidget::grid($output,['static_view'=>true]);
 			}
 			return null;
 		},
 	],
-	'mac' => [
-		'value'=>function ($data) {return Html::tag('span', Techs::formatMacs($data->mac,'<br />'),[
-			'class'=>'mac_address'
-		]);},
-	],
+	'mac',
 
 	'model' => [
 		'value' => function ($data) use ($renderer) {
@@ -156,16 +153,7 @@ $columns=[
 			return ModelWidget::widget(['model'=>$data->place,'options'=>['full' => true]]);
 		}
 	],
-	'services_ids' => [
-		'value' => function ($data) use ($renderer) {
-			return ListObjectsWidget::widget([
-				'models'=>$data->services,
-				'title'=>false,
-				'item_options'=>['static_view'=>true],
-				'card_options'=>['cardClass'=>'mb-0']
-			]);
-		},
-	],
+	'services_ids',
 
 	'state_id' => [
 		'value' => function ($data) use ($renderer) {

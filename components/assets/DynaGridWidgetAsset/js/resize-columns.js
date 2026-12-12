@@ -1,35 +1,23 @@
-function persistResizeColumn(key,val) {
-    let debug=false;
-    let tokens=key.split('-');
-    if (!tokens.length) {
-        if (debug) console.log("persistResizeColumn: incorrect tokens length: "+key);
-        return;
-    } //???must be like kv-2364-arms-index-place
+/** Записи одной колонки выполняем по очереди, чтобы быстрые клики не затёрли ширину или режим. */
+function saveGridColumn(table, column, data) {
+    const key = JSON.stringify([table, column]);
+    const queue = saveGridColumn.queue ??= new Map();
+    const send = () => jQuery.ajax({
+        type: 'POST',
+        url: armsUrlBase + '/ui-tables-cols/set?' + jQuery.param({table, column}),
+        data
+    });
+    const request = (queue.get(key) || jQuery.when()).then(send, send);
+    queue.set(key, request);
+    request.always(() => {
+        if (queue.get(key) === request) queue.delete(key);
+    });
+    return request;
+}
 
-    if (tokens[0]!=='kv') {
-        if (debug) console.log("persistResizeColumn: incorrect tokens prefix");
-        return;
-    } //
-    tokens.splice(0,1); //remove 'kv'
-
-    let userId=tokens[0];
-    if (userId=='guest') {
-        if (debug) console.log("persistResizeColumn: guest user ignored: "+userId);
-        return;
-    } //not saving for guests
-    tokens.splice(0,1); //remove 'userId'
-
-    let column=tokens[tokens.length-1];
-    tokens.splice(tokens.length-1,1); //remove 'column'
-
-    let table=tokens.join('-');
-    if (debug) console.log('SET',table,column,userId,val);
-
-    $.ajax({
-        url: armsUrlBase+"/ui-tables-cols/set"+
-            "?table="+table+
-            "&column="+column+
-            "&user="+userId+
-            "&value="+val
-    })
+/** Плагин передаёт ключ вида kv-2364-arms-index-place. Пользователя определяет сервер. */
+function persistResizeColumn(key, value) {
+    const parts = /^kv-([^-]+)-(.+)-([^-]+)$/.exec(key);
+    if (!parts || parts[1] === 'guest' || !Number.isFinite(value)) return;
+    saveGridColumn(parts[2], parts[3], {value});
 }

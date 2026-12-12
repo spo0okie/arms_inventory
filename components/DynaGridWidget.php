@@ -2,6 +2,7 @@
 namespace app\components;
 
 use app\components\assets\DynaGridWidgetAsset;
+use app\components\gridColumns\ColumnWrap;
 use app\components\gridColumns\DefaultColumn;
 use app\components\gridColumns\ItemColumn;
 use app\components\integrations\IntegrationsRegistry;
@@ -401,6 +402,14 @@ JS;
 			$data['class']=$attr==='name'?ItemColumn::class:DefaultColumn::class;
 		}
 
+		// Собственный HTML и редакторы подключаются явно. null запрашивает наследование режима.
+		$custom=isset($data['value']) || ($data['class']??null)!==DefaultColumn::class;
+		if (array_key_exists('wrapMode',$data) || (!$custom && $model instanceof ArmsModel)) {
+			$data['headerOptions']+=ColumnWrap::headerOptions(
+				$this->id,$colId,$model instanceof ArmsModel ? $model : null,$attribute,$data['wrapMode']??null
+			);
+		}
+		unset($data['wrapMode']);
 		return $data;
 	}
 	

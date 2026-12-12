@@ -2,16 +2,15 @@
 
 namespace app\components\gridColumns;
 
-use app\components\ExpandableCardWidget;
 use app\components\ModelFieldWidget;
 use app\helpers\ArrayHelper;
-use app\models\base\ArmsModel;
-use Closure;
 use kartik\grid\DataColumn;
+use yii\helpers\Html;
 
+/** Вывод атрибута в таблице с сохранением разметки ModelFieldWidget. */
 class DefaultColumn extends DataColumn
 {
-	
+	/** В управляемой колонке высотой ячейки распоряжается таблица. */
 	public function renderDataCell($model, $key, $index)
 	{
 		$cellOptions = $this->fetchContentOptions($model, $key, $index);
@@ -48,7 +47,17 @@ class DefaultColumn extends DataColumn
 		if (!preg_match('/(^|\s)'.preg_quote($columnClass,'/').'(\s|$)/',$cardClass))
 			$options['card_options']['cardClass']=trim($cardClass.' '.$columnClass);
 
-		/** @var \app\models\base\ArmsModel $model */
+		if (isset($this->headerOptions['data-wrap-mode'])) {
+			$options['card']=false;
+			$options['gridItems']=!empty($this->headerOptions['data-wrap-list']);
+			// Вложенное поле выводится на своей модели, в том числе через её загрузчик *_ids.
+			if (($pos=strrpos($this->attribute,'.'))!==false) {
+				$options['model']=ArrayHelper::getValue($model,substr($this->attribute,0,$pos));
+				$options['field']=substr($this->attribute,$pos+1);
+			}
+			$content=$options['model'] ? ModelFieldWidget::widget($options) : '';
+			return Html::tag('td',$content,['class'=>$options['card_options']['cardClass']]);
+		}
 		return ModelFieldWidget::widget($options);
 
 	}

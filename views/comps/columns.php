@@ -13,8 +13,6 @@
 use app\components\ExpandableCardWidget;
 use app\components\ListObjectsWidget;
 use app\components\ModelFieldWidget;
-use app\components\TagsWidget;
-use app\helpers\ArrayHelper;
 use app\helpers\QueryHelper;
 use app\models\Comps;
 use app\models\CompsSearch;
@@ -62,17 +60,14 @@ return [
 		},
 	]),
 	'ip' => [
-		'value' => function ($data) use ($renderer) {
-			if (is_object($data)) {
-				// Имя ОС уже видно в строке, поэтому исключаем его из подписи IP.
-				$content=ListObjectsWidget::inline($data->netIps,static function($ip) use ($data) {
-					$name=strtolower($ip->name??'');
-					$sname=$ip->text_addr.(trim($name) && $name!=strtolower($data->name) && $name!=strtolower($data->fqdn)?' ('.$ip->name.')':'');
-					return ['static_view'=>true,'name'=>$sname];
-				},'<br />');
-				return ExpandableCardWidget::widget(['content'=>$content]);
-			}
-			return null;
+		'wrapMode'=>null,
+		'value'=>static function (Comps $data) {
+			// Имя ОС уже видно в строке, поэтому исключаем его из подписи IP.
+			return ListObjectsWidget::grid($data->netIps,static function($ip) use ($data) {
+				$name=strtolower($ip->name??'');
+				$sname=$ip->text_addr.(trim($name) && $name!=strtolower($data->name) && $name!=strtolower($data->fqdn)?' ('.$ip->name.')':'');
+				return ['static_view'=>true,'name'=>$sname];
+			});
 		},
 	],
 	'user_id' => [
@@ -102,32 +97,13 @@ return [
 				: null;
 		},
 	],
-	'services_ids' => [
-		'value' => function ($data) use ($renderer) {
-			return ListObjectsWidget::widget([
-				'models'=>$data->services,
-				'title'=>false,
-				'item_options'=>['static_view'=>true],
-				'card_options'=>['cardClass'=>'mb-0']
-			]);
-		},
-	],
-	'tags' => [
-		'filter' => false,
-		'value' => static fn(Comps $model) => TagsWidget::widget(['model' => $model]),
-	],
+	'services_ids',
+	'tags' => ['filter'=>false],
 	'segments' => [
 		'filterAttribute' => 'segmentId',
 		'filter' => ($searchModel ?? null) instanceof CompsSearch ? Segments::fetchNames() : false,
 		'preparePage' => [Comps::class, 'loadSegments'],
-		// Ссылки выводит штатный refMulti. Как и раньше, показываем все сегменты без обрезки по высоте.
-		'contentOptions' => [
-			'class'=>'grid-list-wrap',
-			'lineBr'=>false,
-			'glue'=>'',
-			'item_options'=>['static_view'=>false],
-			'card_options'=>['initialExpand'=>true, 'switchOnlyOnButton'=>true],
-		],
+		'contentOptions'=>['item_options'=>['static_view'=>false]],
 	],
 	'raw_hw' => [
 		'value' => function ($data) use ($manufacturers) {
@@ -139,35 +115,21 @@ return [
 		},
 	],
 	'raw_soft' => [
-		'value'=>static function (Comps $comp) {
-			return ExpandableCardWidget::widget([
-				'content'=>implode('<br />', array_map([Html::class,'encode'], $comp->rawSoftLines)),
-			]);
-		},
+		'wrapMode'=>null,
+		'value'=>static fn(Comps $comp) => ListObjectsWidget::grid($comp->rawSoftLines),
 	],
 	'os' => [
 		'label' => 'ОС / софт',
-		'value' => function ($data) use ($osMatcher) {
-			$os=$data->os;
-			//при заполненном фильтре показываем строки отпечатков, в которые он попал;
-			//если попаданий нет (совпадение было в самом os или поперек JSON-синтаксиса) - классика
-			if (!is_null($osMatcher) && count($found=array_unique(array_filter($data->rawSearchLines,$osMatcher)))) {
-				return ExpandableCardWidget::widget([
-					'content'=>implode('<br />',array_map([Html::class,'encode'],$found))
-				]);
+		// Только при поиске колонка может содержать несколько найденных строк.
+		'wrapMode'=>$osMatcher ? 'list' : null,
+		'value' => static function (Comps $data) use ($osMatcher) {
+			if ($osMatcher && ($found=array_unique(array_filter($data->rawSearchLines,$osMatcher)))) {
+				return ListObjectsWidget::grid($found);
 			}
-			return $os;
+			return Html::encode($data->os);
 		},
 	],
-	'mac' => [
-		'value'=>function ($data) {return ExpandableCardWidget::widget([
-			'content'=> Html::tag(
-				'span',
-				Techs::formatMacs($data->mac,'<br />'),
-				['class'=>'mac_address']
-			)
-		]);},
-	],
+	'mac',
 	'raw_version',
 	'updated_at',
 	'comment',

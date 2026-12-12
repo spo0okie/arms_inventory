@@ -4,8 +4,7 @@ namespace app\controllers;
 
 use app\models\ui\UiTablesCols;
 use Yii;
-use yii\web\NotFoundHttpException;
-use yii\helpers\Url;
+use yii\web\BadRequestHttpException;
 
 
 /**
@@ -33,39 +32,19 @@ class UiTablesColsController extends ArmsBaseController
 	
 	
 	/**
-	 * Сохраняет пользовательскую настройку видимости/ширины колонки таблицы.
-	 * Ищет существующую запись по комбинации table+column+user_id; если не находит —
-	 * создаёт новую. Устанавливает поле `value` и сохраняет запись.
-	 *
-	 * GET-параметры:
-	 * @param string $table   Идентификатор таблицы (например, 'comps-index')
-	 * @param string $column  Имя атрибута/колонки модели
-	 * @param int    $user    ID пользователя (Users)
-	 * @param string $value   Сохраняемое значение настройки (ширина, видимость и т.п.)
-	 *
-	 * @return mixed
+	 * Сохраняет настройку текущего пользователя. Старый клиент передаёт ширину через GET.
+	 * Идентификатор пользователя из запроса не используется.
 	 */
-    public function actionSet(string $table, string $column, int $user, string $value)
-    {
-        $model = UiTablesCols::find()->where([
-			'table'=>$table,
-			'column'=>$column,
-			'user_id'=>$user,
-		])->one();
-        
-        if (!is_object($model)) {
-        	$model=new UiTablesCols([
-				'table'=>$table,
-				'column'=>$column,
-				'user_id'=>$user,
-			]);
+	public function actionSet(string $table, string $column, ?string $value=null): void
+	{
+		$request=Yii::$app->request;
+		$mode=$request->post('wrapMode');
+		$field=$mode===null ? 'width' : 'wrapMode';
+		$setting=$mode ?? $request->post('value',$value);
+		if (!is_string($setting) || !UiTablesCols::saveSetting($table,$column,(int)Yii::$app->user->id,$field,$setting)) {
+			throw new BadRequestHttpException('Не удалось сохранить настройку колонки.');
 		}
-        
-        $model->value = $value;
-		
-        $model->save();
-			
-    }
+	}
 
 	/**
 	 * Acceptance test data for Set.

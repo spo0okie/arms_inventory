@@ -23,6 +23,7 @@
 - `public function renderOutput(View $view, ArmsModel $model, string $attribute, array $options = []): mixed`
 - `public function apiSchema(): array`
 - `public function gridColumnClass(): ?string`
+- `public const GRID_WRAP_MODE` — начальный режим в таблице, унаследованное `false` отключает управление.
 - `public function samples(): array`
 - `public function generate(AttributeContext $context): mixed`
 - `public function rules(AttributeRuleContext $context): array`
@@ -182,6 +183,10 @@ API-атрибуты (read-поверхность `attributes() + extraFields()`
 - `DynaGridWidget::defaultColumn()` учитывает `gridColumnClass()`. Например,
   `BooleanType` выбирает `BooleanColumn`. Порядок выбора колонки описан в
   [§2 карты UI](../ui-sources.md#2-список-объектов-index-dynagrid).
+- Для строк тип задаёт `GRID_WRAP_MODE = 'inline'`, для длинного текста — `'wrap'`,
+  для набора значений — `'list'`. В режиме `$options['gridItems']` сохранять
+  границы элементов в массиве готовых HTML-строк. Разделители выбирает таблица.
+  [Порядок переопределений](../docs/dev/table-views.md#как-проверить-режимы-ячеек).
 - Для `JsonType`, `UrlsType`, `SerialNumberType`, `IpsType`, `IpNetType` часть поведения — через наследование.
 
 ---

@@ -42,6 +42,16 @@ class ListObjectsWidget extends Widget
 	public $itemRenderer;
 	public $raw_items=false;	//не конвертировать текстовые итемы в HTML (уже сконверчены)
 	public $unique=true;		//показывать только уникальные модели (пропускать повторяющиеся)
+	public bool $gridItems=false; // Границы элементов нужны таблице при переключении режима без перезагрузки.
+
+	/** Список в ячейке. Строки экранируются, модели сохраняют свои ссылки и маркеры. */
+	public static function grid(array $models, array|callable $options=[]): string
+	{
+		return static::widget([
+			'models'=>$models, 'item_options'=>$options, 'gridItems'=>true,
+			'card'=>false, 'title'=>false, 'unique'=>false,
+		]);
+	}
 	
 	/** HTML вокруг непустого списка, например скобки рядом с IP. */
 	public string $template='{items}';
@@ -146,21 +156,29 @@ class ListObjectsWidget extends Widget
 
 			// Разделитель виден без архива, если текущий и хотя бы один предыдущий элемент активны.
 			$archived=$this->isArchived($model);
-			if ($listItems) $listItems[]=$this->glueItem($archived || !$hasActive);
+			if ($listItems) $listItems[]=$this->gridItems ? ' ' : $this->glueItem($archived || !$hasActive);
 			if (!$archived) $hasActive=true;
 
 			if ($this->itemRenderer!==null) {
 				$item=($this->itemRenderer)($model,$index);
-				$listItems[]=$archived?$this->archivedSpan($item):$item;
+				if ($archived && !$this->gridItems) $item=$this->archivedSpan($item);
 			} elseif (is_object($model)) {
 				$options=is_callable($this->item_options)?($this->item_options)($model,$index):$this->item_options;
 				$options=ArrayHelper::recursiveOverride(['show_archived'=>$this->show_archived],$options);
-				$listItems[]=isset($this->itemViewPath)
+				$item=isset($this->itemViewPath)
 					?$this->render($this->itemViewPath,ArrayHelper::recursiveOverride(['model'=>$model],$options))
 					:$model->renderItem($this->view,$options);
 			} else {
-				$listItems[]=$this->raw_items?$model:Yii::$app->formatter->asText($model);
+				$item=$this->raw_items?$model:Yii::$app->formatter->asText($model);
 			}
+			if ($this->gridItems) {
+				// Скрываем и контейнер, иначе на месте архивного объекта останется пустой промежуток.
+				$item=Html::tag('span',$item,[
+					'class'=>'grid-list-item'.($archived?' '.ShowArchivedWidget::$itemClass:''),
+					'style'=>$archived ? HtmlHelper::ArchivedDisplay(true,$this->show_archived) : null,
+				]);
+			}
+			$listItems[]=$item;
 		}
 
 		$content=implode('',$listItems);

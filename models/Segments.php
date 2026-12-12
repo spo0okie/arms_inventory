@@ -22,6 +22,9 @@ use yii\db\ActiveQuery;
  */
 class Segments extends ArmsModel
 {
+	/** Расположение элементов в табличных списках этой модели. */
+	public static string $listWrapMode='wrap';
+
 	use \app\models\traits\MarkerOwnerTrait;
 
 

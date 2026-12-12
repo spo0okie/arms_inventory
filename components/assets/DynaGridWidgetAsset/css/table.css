@@ -11,10 +11,96 @@ table.table-dynaGrid-noWrap th
     /*text-overflow: ellipsis;*/
 }
 
-/* Между ссылками оставляем зазор, на следующую строку переносим ссылку целиком. */
-.grid-list-wrap > .expandable-card-content {
+/* Край заголовка остаётся свободен для ручки изменения ширины. */
+.grid-wrap-head, .grid-wrap-box {
     display: flex;
-    flex-wrap: wrap;
-    gap: .25rem;
+    align-items: flex-start;
+    min-width: 0;
+}
+.grid-wrap-head {
+    align-items: center;
+    padding-inline-end: 3px;
+}
+.grid-wrap-label, .grid-wrap-clip {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+}
+.grid-wrap-label {
     white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.grid-wrap-button {
+    flex: none;
+    padding: 0;
+    border: 0;
+    border-radius: .2rem;
+    background: transparent;
+    width: 1.4rem;
+    height: 1.4rem;
+    color: var(--bs-secondary-color);
+    font-size: .85em;
+    line-height: 1;
+}
+.grid-wrap-button:not(:disabled):hover,
+.grid-wrap-button:focus-visible,
+.grid-wrap-button[aria-expanded=true],
+.grid-wrap-button.grid-wrap-custom {
+    color: var(--bs-link-color);
+    background: var(--bs-secondary-bg);
+}
+.grid-wrap-button:disabled { opacity: .4; }
+/* Место под галочку оставляем у всех вариантов, чтобы подписи начинались на одной линии. */
+.grid-wrap-modes {
+    margin: 0;
+    padding: .3rem .55rem;
+    padding-inline-start: 1.6rem;
+    list-style: none outside;
+    line-height: 1.5;
+    text-align: start;
+}
+.grid-wrap-modes > li[aria-current="true"]::marker { content: "✓\2002"; }
+.grid-wrap-one { font-size: .7em; }
+.grid-wrap-content {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.grid-wrap-content[data-mode=inline] {
+    /* В таблице с автошириной длинная строка не должна раздвигать колонку. */
+    contain: inline-size;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+/* Перевод строки в тексте восстанавливается после переключения или раскрытия. */
+.grid-wrap-content[data-mode=inline] br { display: none; }
+.grid-wrap-content[data-mode=inline] :is(p, div) { display: inline; }
+.grid-wrap-content[data-mode=wrap] > .grid-list-item {
+    display: inline-block;
+    max-width: 100%;
+    vertical-align: top;
+}
+.grid-wrap-content[data-mode=list] > .grid-list-item { display: block; }
+.grid-wrap-content:not([data-mode=inline]) > .grid-list-item :is(.object-item, .badge, a) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+}
+/* В узком столбце оставляем заголовок читаемым до наведения или фокуса. */
+@media (hover: hover) {
+    th[data-wrap-default] { container-type: inline-size; }
+    @container (max-width: 5rem) {
+        .grid-wrap-head:not(:hover):not(:focus-within) .grid-wrap-button {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+    }
+}
+@media print {
+    .grid-wrap-button { display: none; }
+    .grid-wrap-clip { max-height: none !important; }
+    .grid-wrap-content[data-mode=inline] { contain: none; white-space: normal; }
+    .grid-wrap-content[data-mode=inline] br { display: revert; }
+    .grid-wrap-content[data-mode=inline] :is(p, div) { display: revert; }
 }

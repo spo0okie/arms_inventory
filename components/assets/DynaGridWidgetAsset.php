@@ -3,7 +3,6 @@ namespace app\components\assets;
 
 use yii\helpers\Url;
 use yii\web\AssetBundle;
-use yii\web\View;
 
 /**
 * DynaGridWidget asset bundle.
@@ -13,8 +12,9 @@ class DynaGridWidgetAsset extends AssetBundle
 {
 	public $sourcePath = __DIR__ . '/DynaGridWidgetAsset';
 	public $css=['css/table.css'];
-	public $js=['js/resize-columns.js'];
-	public $jsOptions=['position'=>View::POS_END];
+	public $js=['js/resize-columns.js','js/column-wrap.js'];
+	// Yii добавляет CSRF к POST. Оставляем позицию по умолчанию, чтобы jQuery мог загрузиться в head.
+	public $depends=[\yii\web\YiiAsset::class];
 	public $publishOptions = [
 		'forceCopy' => YII_DEBUG,
 	];
