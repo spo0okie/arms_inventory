@@ -1,53 +1,28 @@
 <?php
-/**
- * This is the template for generating a CRUD controller class file.
- */
 
-use yii\db\ActiveRecordInterface;
+use app\controllers\ArmsBaseController;
 use yii\helpers\StringHelper;
 
+/** @var yii\gii\generators\crud\Generator $generator */
 
-/* @var $this yii\web\View */
-/* @var $generator yii\gii\generators\crud\Generator */
-
-$controllerClass = StringHelper::basename($generator->controllerClass);
-$modelClass = StringHelper::basename($generator->modelClass);
-$searchModelClass = StringHelper::basename($generator->searchModelClass);
-if ($modelClass === $searchModelClass) {
-    $searchModelAlias = $searchModelClass . 'Search';
-}
-
-/* @var $class ActiveRecordInterface */
-$class = $generator->modelClass;
-$pks = $class::primaryKey();
-$urlParams = $generator->generateUrlParams();
-$actionParams = $generator->generateActionParams();
-$actionParamComments = $generator->generateActionParamComments();
+$controllerClass=StringHelper::basename($generator->controllerClass);
+$modelClass=StringHelper::basename($generator->modelClass);
+// Общий actionIndex есть у контроллеров ARMS. Учитываем и выбранного в Gii наследника.
+$baseClass=is_a($generator->baseControllerClass,ArmsBaseController::class,true)
+	? ltrim($generator->baseControllerClass,'\\')
+	: ArmsBaseController::class;
 
 echo "<?php\n";
 ?>
 
-namespace <?= StringHelper::dirname(ltrim($generator->controllerClass, '\\')) ?>;
+namespace <?= StringHelper::dirname(ltrim($generator->controllerClass,'\\')) ?>;
 
-use Yii;
-use <?= ltrim($generator->modelClass, '\\') ?>;
-<?php if (!empty($generator->searchModelClass)): ?>
-use <?= ltrim($generator->searchModelClass, '\\') . (isset($searchModelAlias) ? " as $searchModelAlias" : "") ?>;
-<?php else: ?>
-use yii\data\ActiveDataProvider;
-<?php endif; ?>
-use <?= ltrim($generator->baseControllerClass, '\\') ?>;
-use yii\web\NotFoundHttpException;
-use yii\filters\VerbFilter;
-use yii\helpers\Url;
-use yii\bootstrap5\ActiveForm;
+use <?= $baseClass ?>;
+use <?= ltrim($generator->modelClass,'\\') ?>;
 
-
-/**
- * <?= $controllerClass ?> implements the CRUD actions for <?= $modelClass ?> model.
- */
-class <?= $controllerClass ?> extends <?= StringHelper::basename($generator->baseControllerClass) . "\n" ?>
+/** Стандартные операции с моделью <?= $modelClass ?>. */
+class <?= $controllerClass ?> extends <?= StringHelper::basename($baseClass) . "\n" ?>
 {
+	/** @var string Модель для общих действий контроллера. */
 	public $modelClass=<?= $modelClass ?>::class;
-	
 }

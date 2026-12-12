@@ -1,38 +1,28 @@
 <?php
 
-use yii\helpers\Inflector;
-use yii\helpers\StringHelper;
-
-/* @var $this yii\web\View */
-/* @var $generator yii\gii\generators\crud\Generator */
-
-$urlParams = $generator->generateUrlParams();
+/** @var yii\gii\generators\crud\Generator $generator */
 
 echo "<?php\n";
 ?>
 
 use app\components\ItemObjectWidget;
-use app\components\LinkObjectWidget;
+use yii\helpers\Html;
 
-/* @var $this yii\web\View */
-/* @var $model <?= ltrim($generator->modelClass, '\\') ?> */
+/** @var <?= ltrim($generator->modelClass,'\\') ?> $model */
 
-if (!isset($static_view)) $static_view=false;
+if (empty($model)) {
+	echo 'Отсутствует';
+	return;
+}
 
-
-if (!empty($model)) {
-	if (!isset($name)) $name=$model-><?= $generator->getNameAttribute() ?>;
-	echo ItemObjectWidget::widget([
-		'model'=>$model,
-		'archived_class'=>'text-decoration-line-through',
-		'link'=> LinkObjectWidget::widget([
-		'model'=>$model,
-		'modal'=>true,
-		'noDelete'=>true,
-		'static'=>$static_view,
-		'name'=>$name,
-		//'nameSuffix'=>'',
-		'noSpaces'=>true
-	]),
+// Подпись из модели — обычный текст, вызывающий вид может передать готовую разметку.
+echo ItemObjectWidget::widget([
+	'model'=>$model,
+	'name'=>$name??Html::encode($model-><?= $generator->getNameAttribute() ?>),
+	'static'=>$static_view??false,
+	'show_archived'=>$show_archived??null,
+	'archived_class'=>'text-decoration-line-through',
+	'modal'=>true,
+	'noDelete'=>true,
+	'noSpaces'=>true,
 ]);
-} else echo "Отсутствует";

@@ -1,86 +1,72 @@
 <?php
-/**
- * This is the template for generating CRUD search class of the specified model.
- */
 
+use yii\gii\generators\crud\Generator;
 use yii\helpers\StringHelper;
 
+/** @var Generator $generator */
 
-/* @var $this yii\web\View */
-/* @var $generator yii\gii\generators\crud\Generator */
+$modelClass=StringHelper::basename($generator->modelClass);
+$searchClass=StringHelper::basename($generator->searchModelClass);
+$baseClass=$searchClass===$modelClass ? $modelClass.'Model' : $modelClass;
+$hasArchive=in_array('archived',$generator->getColumnNames(),true);
 
-$modelClass = StringHelper::basename($generator->modelClass);
-$searchModelClass = StringHelper::basename($generator->searchModelClass);
-if ($modelClass === $searchModelClass) {
-    $modelAlias = $modelClass . 'Model';
-}
-$rules = $generator->generateSearchRules();
-$labels = $generator->generateSearchLabels();
-$searchAttributes = $generator->getSearchAttributes();
-$searchConditions = $generator->generateSearchConditions();
-
+// Gii сам выбирает правила и условия для типов БД. Архивом управляет переключатель общего списка.
+$filters=new class(['modelClass'=>$generator->modelClass]) extends Generator {
+	/** Убираем archived только из фильтров, не меняя общую схему модели и набор колонок. */
+	public function getTableSchema()
+	{
+		$schema=clone parent::getTableSchema();
+		unset($schema->columns['archived']);
+		return $schema;
+	}
+};
 echo "<?php\n";
 ?>
 
-namespace <?= StringHelper::dirname(ltrim($generator->searchModelClass, '\\')) ?>;
+namespace <?= StringHelper::dirname(ltrim($generator->searchModelClass,'\\')) ?>;
 
+use <?= ltrim($generator->modelClass,'\\') . ($baseClass===$modelClass ? '' : ' as '.$baseClass) ?>;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
-use <?= ltrim($generator->modelClass, '\\') . (isset($modelAlias) ? " as $modelAlias" : "") ?>;
 
-/**
- * <?= $searchModelClass ?> represents the model behind the search form of `<?= $generator->modelClass ?>`.
- */
-class <?= $searchModelClass ?> extends <?= isset($modelAlias) ? $modelAlias : $modelClass ?>
-
+/** Фильтры общего списка модели <?= $modelClass ?>. */
+class <?= $searchClass ?> extends <?= $baseClass . "\n" ?>
 {
-    /**
-     * {@inheritdoc}
-     */
-    public function rules()
-    {
-        return [
-            <?= implode(",\n            ", $rules) ?>,
-        ];
-    }
+	/** {@inheritdoc} */
+	public function rules()
+	{
+		return [
+			<?= implode(",\n\t\t\t",$filters->generateSearchRules()) ?>,
+		];
+	}
 
-    /**
-     * {@inheritdoc}
-     */
-    public function scenarios()
-    {
-        // bypass scenarios() implementation in the parent class
-        return Model::scenarios();
-    }
+	/** {@inheritdoc} */
+	public function scenarios()
+	{
+		// В поиске доступны только собственные поля фильтра.
+		return Model::scenarios();
+	}
 
-    /**
-     * Creates data provider instance with search query applied
-     *
-     * @param array $params
-     *
-     * @return ActiveDataProvider
-     */
-    public function search($params)
-    {
-        $query = <?= isset($modelAlias) ? $modelAlias : $modelClass ?>::find();
+	/**
+	 * @param array $params Параметры запроса.
+	 * @param string[]|null $columns Видимые атрибуты для загрузки связей.
+	 * @return ActiveDataProvider
+	 */
+	public function search($params,$columns=null)
+	{
+		$query=<?= $baseClass ?>::find();
+		// Подгружаем связи из метаданных без размножения строк при пагинации.
+		if ($joins=$this->attributesJoins($columns)) $query->with($joins);
+<?php if ($hasArchive): ?>
+		// При включённом архиве показываем все записи, включая действующие.
+		if (!$this->archived) $query->andWhere(['or',['archived'=>0],['archived'=>null]]);
+<?php endif; ?>
 
-        // add conditions that should always apply here
+		$dataProvider=new ActiveDataProvider(['query'=>$query]);
+		$this->load($params);
+		if (!$this->validate()) return $dataProvider;
 
-        $dataProvider = new ActiveDataProvider([
-            'query' => $query,
-        ]);
-
-        $this->load($params);
-
-        if (!$this->validate()) {
-            // uncomment the following line if you do not want to return any records when validation fails
-            // $query->where('0=1');
-            return $dataProvider;
-        }
-
-        // grid filtering conditions
-        <?= implode("\n        ", $searchConditions) ?>
-
-        return $dataProvider;
-    }
+		<?= implode("\n\t\t",$filters->generateSearchConditions()) ?>
+		return $dataProvider;
+	}
 }

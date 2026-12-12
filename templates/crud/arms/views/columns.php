@@ -1,64 +1,31 @@
 <?php
 
-use yii\helpers\Inflector;
-use yii\helpers\StringHelper;
+/** @var yii\gii\generators\crud\Generator $generator */
 
-/* @var $this yii\web\View */
-/* @var $generator yii\gii\generators\crud\Generator */
-
-$urlParams = $generator->generateUrlParams();
-$nameAttribute = $generator->getNameAttribute();
-
-$tableSchema = $generator->getTableSchema();
-
+/** @var app\models\base\ArmsModel $model */
+$model=new $generator->modelClass();
+$nameAttribute=$generator->getNameAttribute();
 echo "<?php\n";
 ?>
 
-/* @var $this yii\web\View */
-/* @var $dataProvider yii\data\ActiveDataProvider */
-
-
-use yii\helpers\Html;
-
-
-if(!isset($static_view))$static_view=false;
-$renderer = $this;
-
+/** Колонки общего списка модели <?= $generator->modelClass ?>. */
 return [
 <?php
-
-	foreach ($tableSchema->columns as $column) {
-		$format = $generator->generateColumnFormat($column);
-		echo "\t'{$column->name}'";
-		if (substr($column->name,strlen($column->name)-4)=='_id') {
-			$relation=substr($column->name,0,strlen($column->name)-4);
-			$relationView=Inflector::camel2id($relation);
-			echo "=>[\n";
-			echo "		'value'=>function(\$data) use (\$renderer){\n";
-			echo "			return \$renderer->render('$relationView/item',['model'=>\$data->$relation]);\n";
-			echo "		},\n";
-			echo "	]";
-		} else {
-			switch ($column->name) {
-				case $nameAttribute:
-					echo "=>[\n";
-					echo "		'value'=>function(\$data) use (\$renderer){\n";
-					echo "			return \$renderer->render('item',['model'=>\$data]);\n";
-					echo "		},\n";
-					echo "	]";
-					break;
-				case 'comment';
-				case 'description';
-				case 'notepad';
-				case 'history';
-					echo "=>['format' =>'text']";
-					break;
-				default:
-					echo " /* ??? */";
-			}
-			echo ",\n";
+foreach ($generator->getColumnNames() as $attribute) {
+	$field=var_export($attribute,true);
+	echo "\t".$field;
+	// Для name DynaGrid сам выбирает ItemColumn. Сохраняем ссылку и для title или первичного ключа.
+	if ($attribute===$nameAttribute && $attribute!=='name') {
+		echo " => ['class'=>\\app\\components\\gridColumns\\ItemColumn::class]";
+	} elseif (!isset($model->getAttributeData($attribute)['ref'])) {
+		try {
+			$model->getAttributeTypeClass($attribute);
+		} catch (Exception $e) {
+			// У поля без типа нет рендера ModelFieldWidget. Выводим экранированный текст без догадок о связи.
+			echo " => ['value'=>$field, 'format'=>'text', 'wrapMode'=>'inline']";
 		}
 	}
+	echo ",\n";
+}
 ?>
-		
 ];
