@@ -111,11 +111,8 @@ class TechsSearch extends Techs
 				'partner',
 				'department',
 				'contracts',
-				'licItems',
-				'licGroups',
-				'licKeys',
-				'services.maintenanceReqs',
-				'maintenanceReqs'
+				// Лицензии и обслуживание подготавливают общие колонки ОС и оборудования.
+				'services',
 			]);
 
         $this->load($params);

@@ -432,7 +432,7 @@ class Comps extends ArmsModel
 				'hint' => 'Все привязанные лицензии:<br>Типы лицензий, закупки, ключи',
 				'indexHint' => '{same}',
 				'typeClass'=>\app\types\LinkType::class,
-				'join'=>['licItems','licGroups','licKeys'],
+				'join'=>['licItems.licGroup','licGroups','licKeys'],
 			],
 			'mac' => [
 				'MAC Адрес(а)',

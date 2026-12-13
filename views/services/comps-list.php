@@ -5,7 +5,6 @@
 /* @var $model Services */
 
 use app\components\DynaGridWidget;
-use app\components\ModelFieldWidget;
 use app\components\ShowArchivedWidget;
 use app\models\Comps;
 use app\models\Services;
@@ -129,23 +128,10 @@ $vmRes=[
 			return 'Class error: '.get_class($data);
 		}
 	],
-	'maintenanceJobs' => [
-		'value' => function ($data) {return ModelFieldWidget::widget(['model'=>$data,'field'=>'maintenanceJobs','title'=>false,'item_options'=>['static_view'=>true]]);},
-	],
-	'effectiveMaintenanceReqs'=>[
-		'value' => function ($data) use ($compColumns,$techsColumns) {
-			if (get_class($data)== Comps::class) return $compColumns['effectiveMaintenanceReqs']['value']($data);
-			if (get_class($data)== Techs::class) return $techsColumns['effectiveMaintenanceReqs']['value']($data);
-			return 'Class error: '.get_class($data);
-		}
-	],
-	'lics'=>[
-		'value' => function ($data) use ($compColumns,$techsColumns) {
-			if (get_class($data)== Comps::class) return $compColumns['lics']['value']($data);
-			if (get_class($data)== Techs::class) return $techsColumns['lics']['value']($data);
-			return 'Class error: '.get_class($data);
-		}
-	],
+	// Сохраняем и вывод, и пакетную подготовку общих колонок для обоих классов строк.
+	'maintenanceJobs'=>$compColumns['maintenanceJobs'],
+	'effectiveMaintenanceReqs'=>$compColumns['effectiveMaintenanceReqs'],
+	'lics'=>$compColumns['lics'],
 
 ];
 
@@ -156,10 +142,7 @@ $vmRes=[
 		'pageUrl'=>['/services/view','id'=>$model->id],
 		'model' => new Comps(),
 		'panel' => false,
-		'columns' => array_merge(
-			//include Yii::getAlias('@app').'/views/comps/columns.php',
-			$vmRes
-		),
+		'columns' => $vmRes,
 		'defaultOrder' => ['name','ip','mac','services_ids','comment','os','vCpuCores','vRamGb','vHddGb','arm_id','places_id','raw_version'],
 		'dataProvider' => $dataProvider,
 		'toggleButtonGrid'=>[

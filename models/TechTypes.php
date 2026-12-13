@@ -192,14 +192,18 @@ class TechTypes extends ArmsModel
 	}
 
 
-	/**
-	 * @return int
-	 */
-	public function getUsages()
+	/** Количество единиц оборудования всех моделей типа, включая списанное оборудование. */
+	public function getUsages(): int
 	{
-		$sum=0;
-		foreach ($this->techModels as $model) $sum+=$model->usages;
-		return $sum;
+		if ($this->isNewRecord) return 0;
+		if (!static::countsCached('usages')) {
+			// Общий кэш счётчиков сбрасывается при сохранении и удалении оборудования или модели.
+			$counts=TechModels::find()->innerJoinWith('techs',false)
+				->select(['COUNT(*)','tech_models.type_id'])
+				->groupBy('tech_models.type_id')->indexBy('type_id')->column();
+			static::storeCounts('usages',$counts);
+		}
+		return (int)static::cachedCount('usages',$this->id);
 	}
 	
 	public static function fetchNames()

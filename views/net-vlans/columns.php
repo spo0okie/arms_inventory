@@ -3,7 +3,8 @@
 use app\components\widgets\page\ModelWidget;
 use app\models\NetVlans;
 
-return [
+// Резерв по номеру и домен уже подготовлены поиском, сети нужны только видимой колонке.
+return NetVlans::withGridRelations([
 	'networks_ids'=>[
 		// В списке VLAN ссылки на сети сохраняют действия из карточки.
 		'contentOptions'=>['class'=>'text-right','item_options'=>['static_view'=>false]],
@@ -22,4 +23,4 @@ return [
 		// Сохраняем штатный рендер текста и фильтр по исходному атрибуту.
 		'contentOptions'=>['field'=>'commentRecursive'],
 	],
-];
+],['networks_ids']);

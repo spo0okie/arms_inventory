@@ -1,32 +1,20 @@
 <?php
 
-/**
- * Это рендер списка АРМов, вынесен отдельным файлом, т.к. нужен много где:
- * в списке АРМов
- *
- */
-
-
+/** Колонки ОС для основного списка и вложенных таблиц. */
 /* @var $this yii\web\View */
 /* @var $dataProvider yii\data\ActiveDataProvider */
 
-use app\components\ExpandableCardWidget;
 use app\components\ListObjectsWidget;
-use app\components\ModelFieldWidget;
+use app\components\widgets\page\ModelWidget;
 use app\helpers\QueryHelper;
 use app\models\Comps;
 use app\models\CompsSearch;
-use app\models\Manufacturers;
 use app\models\Segments;
 use app\models\Techs;
 use yii\helpers\Html;
 
-
-
-use app\components\widgets\page\ModelWidget;
 if(!isset($static_view))$static_view=false;
 $renderer = $this;
-$manufacturers= Manufacturers::fetchNames();
 
 //фильтр "ОС / софт" ищет по os|raw_soft|raw_hw (CompsSearch); если он заполнен,
 //готовим PHP-зеркало этого поиска, чтобы показать в ячейке именно найденные строки отпечатков.
@@ -35,8 +23,8 @@ $osFilter=($searchModel??null) instanceof CompsSearch ? trim((string)($searchMod
 $osMatcher=strlen($osFilter) && QueryHelper::hasPositiveTokens($osFilter)
 	? QueryHelper::stringMatcher($osFilter)
 	: null;
-$armsColumns=include __DIR__.'/../techs/columns.php';
-$armStatus=$armsColumns['state_id'];
+// Состояние АРМ, обслуживание и лицензии используют определения оборудования.
+$techColumns=include __DIR__.'/../techs/columns.php';
 return [
 	'name' => [
 		'value' => function ($data) use ($renderer,$static_view) {
@@ -54,7 +42,7 @@ return [
 			return '';
 		},
 	],
-	'arm_state' => array_merge($armsColumns['state_id'],[
+	'arm_state' => array_merge($techColumns['state_id'],[
 		'value' => function ($data) use ($renderer) {
 			return $data?->arm?->state?->renderItem($renderer);
 		},
@@ -106,7 +94,7 @@ return [
 		'contentOptions'=>['item_options'=>['static_view'=>false]],
 	],
 	'raw_hw' => [
-		'value' => function ($data) use ($manufacturers) {
+		'value' => function ($data) {
 			if (is_object($data)) {
 				/** @var Comps $data */
 				return $this->render('/hwlist/shortlist',['model'=>$data->hwList,'comp_id'=>$data->id,'vm'=>$data->ignore_hw]);
@@ -133,33 +121,9 @@ return [
 	'raw_version',
 	'updated_at',
 	'comment',
-	'effectiveMaintenanceReqs' => [
-		'value' => function ($data) {
-			/** @var $data Comps */
-			return ModelFieldWidget::widget([
-				'model'=>$data,
-				'field'=>'effectiveMaintenanceReqs',
-				'title'=>false,
-				'item_options'=>[
-					'static_view'=>true,
-					'jobs'=>$data->maintenanceJobs
-				],
-			]);
-		},
-	],
-	'maintenanceJobs' => [
-		'value' => function ($data) {return ModelFieldWidget::widget(['model'=>$data,'field'=>'maintenanceJobs','title'=>false,'item_options'=>['static_view'=>true]]);},
-	],
-	'lics' => [
-		'value'=>function ($data) use ($renderer) {
-			/** @var Techs $data */
-			$items=[];
-			foreach ($data->licItems as $item) $items[]=$item->renderItem($renderer);
-			foreach ($data->licGroups as $item) $items[]=$item->renderItem($renderer);
-			foreach ($data->licKeys as $item) $items[]=$item->renderItem($renderer);
-			return count($items)?ExpandableCardWidget::widget(['content'=>implode('<br>',$items),'cardClass'=>'line-br']):'';
-		},
-	],
+	'effectiveMaintenanceReqs'=>$techColumns['effectiveMaintenanceReqs'],
+	'maintenanceJobs'=>$techColumns['maintenanceJobs'],
+	'lics'=>$techColumns['lics'],
 	'ignore_hw'=>[
 		'class' => '\kartik\grid\BooleanColumn',
 		'trueLabel' => 'Y',

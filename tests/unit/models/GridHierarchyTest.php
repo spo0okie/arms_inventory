@@ -15,6 +15,7 @@ use app\models\Services;
 use app\models\Techs;
 use app\models\Users;
 use app\modules\schedules\models\Schedules;
+use app\tests\_support\GridQueryCountTrait;
 use Codeception\Test\Unit;
 use Yii;
 use yii\base\Event;
@@ -23,6 +24,8 @@ use yii\db\Transaction;
 /** Проверяет общую подготовку иерархий и связей видимых колонок на сервисах, заданиях и ОС. */
 class GridHierarchyTest extends Unit
 {
+	use GridQueryCountTrait;
+
 	private Transaction $transaction;
 	private ServicesController $controller;
 	private MaintenanceJobsController $jobs;
@@ -246,8 +249,12 @@ class GridHierarchyTest extends Unit
 	{
 		$columns=['name','schedule','objects'=>['attribute'=>'objects'],'descriptionRecursive','updated_at'];
 		$grid=new DynaGridWidget();
-		$this->assertSame(array_keys($grid->setColumnKeys($columns)),
-			array_keys($grid->setColumnKeys(MaintenanceJobs::withGridRelations($columns))));
+		$keys=array_keys($grid->setColumnKeys($columns));
+		$this->assertSame($keys,array_keys($grid->setColumnKeys(MaintenanceJobs::withGridRelations($columns))));
+		$partial=MaintenanceJobs::withGridRelations($columns,['schedule']);
+		$this->assertSame($keys,array_keys($grid->setColumnKeys($partial)));
+		$this->assertArrayHasKey('preparePage',$partial['schedule']);
+		$this->assertArrayNotHasKey('preparePage',$partial['descriptionRecursive']);
 	}
 
 	/** У корневого сервиса getParentService возвращает null. Передавать его в findWith нельзя. */
@@ -443,23 +450,6 @@ class GridHierarchyTest extends Unit
 		}
 	}
 
-	/** Измеряет только переданный участок, исключая сброс журнала в середине проверки. */
-	private function queryCount(callable $read): int
-	{
-		$logger=Yii::getLogger();
-		$interval=$logger->flushInterval;
-		$profiling=Yii::$app->db->enableProfiling;
-		try {
-			$logger->flushInterval=0;
-			Yii::$app->db->enableProfiling=true;
-			$before=$logger->getDbProfiling()[0];
-			$read();
-			return $logger->getDbProfiling()[0]-$before;
-		} finally {
-			$logger->flushInterval=$interval;
-			Yii::$app->db->enableProfiling=$profiling;
-		}
-	}
 
 	/** При выводе значка работ сведения о телефонии и интернете уже подготовлены для площадок. */
 	public function testIconUsesLoadedRelations(): void

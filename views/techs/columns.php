@@ -7,6 +7,7 @@ use app\components\ExpandableCardWidget;
 use app\components\ListObjectsWidget;
 use app\components\ModelFieldWidget;
 use app\components\widgets\page\ModelWidget;
+use app\models\MaintenanceReqs;
 use app\models\TechModels;
 use app\models\Techs;
 use app\models\TechsSearch;
@@ -186,31 +187,28 @@ $columns=[
 			return \yii\helpers\StringHelper::truncate((string)$data->history, 200);
 		},
 	],
+	// Эти три колонки также используются в таблицах ОС и в смешанной вкладке сервиса.
 	'effectiveMaintenanceReqs' => [
-		'value' => function ($data) {
-			/** @var $data Techs */
-			return ModelFieldWidget::widget([
-				'model'=>$data,
-				'field'=>'effectiveMaintenanceReqs',
-				'title'=>false,
-				'item_options'=>[
-					'static_view'=>true,
-					'jobs'=>$data->maintenanceJobs
-				],
-			]);
-		},
+		'preparePage'=>[MaintenanceReqs::class,'loadEffectiveForGrid'],
+		'value'=>static fn($data)=>ModelFieldWidget::widget([
+			'model'=>$data,
+			'field'=>'effectiveMaintenanceReqs',
+			'title'=>false,
+			'item_options'=>['static_view'=>true,'jobs'=>$data->maintenanceJobs],
+		]),
 	],
 	'maintenanceJobs' => [
-		'value' => function ($data) {return ModelFieldWidget::widget(['model'=>$data,'field'=>'maintenanceJobs','title'=>false,'item_options'=>['static_view'=>true]]);},
+		'value'=>static fn($data)=>ModelFieldWidget::widget([
+			'model'=>$data,'field'=>'maintenanceJobs','title'=>false,'item_options'=>['static_view'=>true],
+		]),
 	],
 	'lics' => [
-		'value'=>function ($data) use ($renderer) {
-			/** @var Techs $data */
+		'value'=>static function ($data) {
 			$items=[];
-			foreach ($data->licItems as $item) $items[]=ModelWidget::widget(['model'=>$item]);
-			foreach ($data->licGroups as $item) $items[]=ModelWidget::widget(['model'=>$item]);
-			foreach ($data->licKeys as $item) $items[]=ModelWidget::widget(['model'=>$item]);
-			return count($items)?ExpandableCardWidget::widget(['content'=>implode('<br>',$items),'cardClass'=>'line-br']):'';
+			foreach ([$data->licItems,$data->licGroups,$data->licKeys] as $licenses) {
+				foreach ($licenses as $item) $items[]=ModelWidget::widget(['model'=>$item]);
+			}
+			return $items ? ExpandableCardWidget::widget(['content'=>implode('<br>',$items),'cardClass'=>'line-br']) : '';
 		},
 	],
 	'itStaff' =>[
@@ -223,4 +221,4 @@ if (Yii::$app->params['techs.hostname.enable']??false) {
 	$columns[] = 'hostname';
 }
 
-return $columns;
+return Techs::withGridRelations($columns,['maintenanceJobs','lics']);

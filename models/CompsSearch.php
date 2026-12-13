@@ -218,8 +218,8 @@ class CompsSearch extends Comps
 				'soft',
 				'softHits',
 				'netIps.network.segment.marker',
-				'services.maintenanceReqs',
-				'maintenanceReqs',
+				// Сервис участвует в фильтре и сортировке. Требования подготовит видимая колонка.
+				'services',
 				'sandbox'
 			]);
 

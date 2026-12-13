@@ -72,7 +72,7 @@ class NetVlansSearch extends NetVlans
     {
         $query = NetVlans::find()
 		//.marker — жадная загрузка цветового маркера домена (issue #141)
-		->joinWith(['netDomain.marker','networks', 'globalVlan']);
+		->joinWith(['netDomain.marker','globalVlan']);
 
         $vlanName = "CONCAT(".static::inheritedSql('name').", ' (', net_vlans.vlan, ')')";
 		$vlanComment = static::inheritedSql('comment');
@@ -114,8 +114,15 @@ class NetVlansSearch extends NetVlans
         $query
 			->andFilterWhere(['or like', $vlanName, \app\helpers\StringHelper::explode($this->name,'|',true,true)])
 			->andFilterWhere(['or like', 'net_domains.name', \app\helpers\StringHelper::explode($this->domain_id,'|',true,true)])
-			->andFilterWhere(['or like', 'concat(networks.text_addr,"/",networks.mask,"(",IFNULL(networks.name,""))', \app\helpers\StringHelper::explode($this->networks_ids,'|',true,true)])
             ->andFilterWhere(['or like', $vlanComment, \app\helpers\StringHelper::explode($this->comment,'|',true,true)]);
+
+		// В основной выборке один VLAN занимает одно место, сколько бы сетей ни совпало.
+		$networks=\app\helpers\StringHelper::explode($this->networks_ids,'|',true,true);
+		if ($networks) {
+			$matching=Networks::find()->select('networks.vlan_id')
+				->where(['or like','concat(networks.text_addr,"/",networks.mask,"(",IFNULL(networks.name,""))',$networks]);
+			$query->andWhere(['in','net_vlans.id',$matching]);
+		}
 
         return $dataProvider;
     }
@@ -148,7 +155,7 @@ class NetVlansSearch extends NetVlans
 		if (!$this->validate()) return $provider;
 		$bounds = $this->vlan !== null && $this->vlan !== '' ? VlanType::bounds($this->vlan) : null;
 		$local = NetVlans::find()->where(['domain_id' => $domainId])
-			->with(['globalVlan', 'netDomain.marker', 'networks'])->indexBy('vlan')->all();
+			->with(['globalVlan', 'netDomain.marker'])->indexBy('vlan')->all();
 		$reserved = NetVlans::find()->where(['domain_id' => null])->indexBy('vlan')->all();
 		// SQL общего поиска определяет совпадения, а полный $local — занятость номера.
 		// Иначе отфильтрованный локальный VLAN мог бы ошибочно стать свободным резервом.

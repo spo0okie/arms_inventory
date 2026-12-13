@@ -188,6 +188,33 @@ class MaintenanceReqs extends ArmsModel
     }
 
 	/**
+	 * Готовит требования и задания для проверки выполнения в таблицах ОС и оборудования.
+	 * @param (Comps|Techs)[] $rows Строки текущей страницы, в том числе смешанной вкладки сервиса.
+	 */
+	public static function loadEffectiveForGrid(array $rows): void
+	{
+		$jobs=static::loadRelatedModels($rows,'maintenanceJobs');
+		$services=Services::loadGridParents(static::loadRelatedModels($rows,'services'),'maintenanceReqs');
+		$reqs=static::loadRelatedModels($rows,'maintenanceReqs')
+			+static::loadRelatedModels($services,'maintenanceReqs');
+		if (!$reqs) return;
+		MaintenanceJobs::loadGridParents($jobs,'reqs');
+
+		// filterEffective и satisfiesReq проходят вверх по включениям. Один узел может
+		// встретиться на разных уровнях, в этом случае переиспользуем уже загруженную связь.
+		$known=[];
+		while ($reqs) {
+			foreach ($reqs as $key=>$req) {
+				if (!isset($known[$req->id])) continue;
+				$req->populateRelation('includedBy',$known[$req->id]->includedBy);
+				unset($reqs[$key]);
+			}
+			$known+=array_column($reqs,null,'id');
+			$reqs=static::loadRelatedModels($reqs,'includedBy');
+		}
+	}
+
+	/**
 	 * @return ActiveQuery
 	 * @throws InvalidConfigException
 	 */

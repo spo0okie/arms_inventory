@@ -117,6 +117,8 @@ class NetVlans extends ArmsModel
 			],
 			'networks_ids' => [
 				'Сети',
+				// Ссылка на сеть выводит также цветовой маркер её сегмента.
+				'join'=>'networks.segment.marker',
 			],
             'vlan' => [
             	'Vlan ID',

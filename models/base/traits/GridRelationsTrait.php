@@ -17,12 +17,15 @@ trait GridRelationsTrait
 	{
 		foreach (explode('.',$path) as $relation) {
 			// findWith('a.b') заново загружает a, даже если на странице отсутствует только b.
-			$missing=array_filter($rows,static fn($row)=>!$row->isRelationPopulated($relation));
-			if ($missing) {
-				$first=reset($missing);
-				// Родитель может быть обычным объектом или null. Переиспользуем всю страницу.
-				if ($relation===($first->parentAttr??null)) $first::loadGridParents($rows);
-				else $first::find()->findWith([$relation],$missing);
+			// В одной вкладке у ОС и оборудования имена связей совпадают, а таблицы связей разные.
+			$groups=[];
+			foreach ($rows as $row) $groups[get_class($row)][]=$row;
+			foreach ($groups as $class=>$group) {
+				$missing=array_filter($group,static fn($row)=>!$row->isRelationPopulated($relation));
+				if (!$missing) continue;
+				// Родитель может быть обычным объектом или null. Используем и уже подготовленные строки.
+				if ($relation===($group[0]->parentAttr??null)) $class::loadGridParents($group);
+				else $class::find()->findWith([$relation],$missing);
 			}
 			$related=[];
 			foreach ($rows as $row) {
@@ -56,8 +59,12 @@ trait GridRelationsTrait
 		$first=reset($rows);
 		$parent=$first->parentAttr;
 		$key=$first->hierarchyParentKey();
+		// Для поиска родителя достаточно одного объекта на ID. Для последующей подготовки
+		// других связей нужны все экземпляры из разных выборок, как и в loadRelatedModels().
 		$known=array_column($rows,null,'id');
+		$instances=[];
 		while ($rows) {
+			foreach ($rows as $row) $instances[spl_object_id($row)]=$row;
 			if ($until!==null) static::loadRelatedModels($rows,$until);
 			$next=$ids=$link=[];
 			foreach ($rows as $row) {
@@ -78,14 +85,15 @@ trait GridRelationsTrait
 			}
 			$rows=$next;
 		}
-		return $known;
+		return $instances;
 	}
 
 	/**
 	 * Добавляет preparePage по метаданным каталога. Раскладка определяет, какие обработчики
 	 * запустятся. Собственная подготовка вычисляемой колонки имеет приоритет.
+	 * @param string[]|null $only Ключи колонок, если остальные связи готовит сама выборка.
 	 */
-	public static function withGridRelations(array $columns): array
+	public static function withGridRelations(array $columns,?array $only=null): array
 	{
 		$model=static::instance();
 		foreach ($columns as $key=>$column) {
@@ -95,7 +103,7 @@ trait GridRelationsTrait
 				$key=$column;
 				$columns[$key]=$column=['attribute'=>$key];
 			}
-			if (isset($column['preparePage'])) continue;
+			if (isset($column['preparePage']) || ($only!==null && !in_array($key,$only,true))) continue;
 			$field=$column['attribute']??$key;
 			// Направление обхода собирательного поля задаёт сама модель.
 			if ($model->attributeIsCollectable($field)) continue;
