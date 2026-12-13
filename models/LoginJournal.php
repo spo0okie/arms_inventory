@@ -45,6 +45,10 @@ class LoginJournal extends ArmsModel
 
 	public static $title='Входы в ПК';
 	public static $titles='Журнал входов в ПК';
+	public static $indexTitle='Входы в ПК';
+	// Под прежним автоматическим ID Yii уже сохранены пользовательские раскладки журнала.
+	public static $indexGridId='w0';
+	public static $defaultColumns=['comps_id','comp_name','calc_time','end_time','end_type','user_login','users_id'];
 
 	public static function modelDescription(): string
 	{

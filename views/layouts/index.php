@@ -26,6 +26,10 @@ $this->title = $modelClass::$indexTitle??$modelClass::$titles??$modelClass::$tit
 //крошки собираются автоматически в layout (см. views/layouts/main.php)
 $gridId=DynaGridWidget::resolveGridId($modelClass);
 $pjax=$modelClass::$indexPjax??false;
+$controller=Yii::$app->controller;
+// Без Search базовый контроллер фильтрует только физическое поле, с Search — и вычисляемую архивность.
+$gridModel=$searchModel??$model;
+$hasArchive=$gridModel->hasAttribute('archived') || (isset($searchModel) && $searchModel->canSetProperty('archived'));
 
 // Если для создания нужна родительская запись, ведём к её выбору.
 if (isset($modelClass::$indexCreateFrom)) {
@@ -37,6 +41,9 @@ if (isset($modelClass::$indexCreateFrom)) {
 		.Html::a(Html::encode($parentClass::$titles),['/'.StringHelper::class2Id($parentClass).'/index'],['class'=>'alert-link']),
 		['class'=>'alert alert-info py-1 px-2 mb-0 d-inline-block']
 	);
+} elseif (in_array('create',$controller->disabledActions(),true)) {
+	// Журналы наполняются автоматически, формы создания записи у них нет.
+	$createButton='';
 } else {
 	$createButton=Html::a($modelClass::$addButtonText??'Добавить',['create'],[
 		'class'=>'btn btn-success',
@@ -74,20 +81,14 @@ if (isset(Yii::$app->request->get()[$searchClass])) {
 		'createButton' => $createButton.$additionalCreateButton,
 		'dataProvider' => $dataProvider,
 		// Без Search метаданные нужны и на пустой странице, до загрузки первой строки.
-		'model' => $searchModel??$model,
+		'model' => $gridModel,
 		'filterModel' => $searchModel??null,
-		//тумблер архивных показываем ровно там, где контроллер их реально фильтрует
-		//(ArmsBaseController::archivedSearchInit) - в том числе когда колонки archived
-		//у модели нет, а архивность вычисляется (доступы: архивный ресурс/субъекты,
-		//истекшее расписание). Иначе фильтр работает скрытно и записи молча пропадают
-		'toolButton'=> $additionalToolButton
-			.((is_object($searchModel??null)
-				&& ($searchModel->hasAttribute('archived') || $searchModel->canSetProperty('archived')))?
-			'<span class="p-2">'. ShowArchivedWidget::widget([			//то отображаем виджет
-				'labelBadgeBg'=>$filtered?'bg-danger':'bg-secondary',
-				'labelBadge'=>$switchArchivedDelta,
-				'state'=>$searchModel->archived
-			]).'<span>':''),
+		'toolButton'=> $additionalToolButton.($hasArchive ? Html::tag('div',ShowArchivedWidget::widget([
+			'labelBadgeBg'=>$filtered?'bg-danger':'bg-secondary',
+			'labelBadge'=>$switchArchivedDelta,
+			// Search может сам включить архив, если среди текущих записей ничего не найдено.
+			'state'=>$searchModel->archived??Yii::$app->request->get('showArchived',$controller->defaultShowArchived),
+		]),['class'=>'p-2']):''),
 	]) ?>
 	<?php if ($pjax) Pjax::end(); ?>
 </div>

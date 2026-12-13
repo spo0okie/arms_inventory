@@ -3,6 +3,7 @@
 namespace tests\unit\components;
 
 use app\components\DynaGridWidget;
+use app\components\ShowArchivedWidget;
 use app\helpers\ModelHelper;
 use app\helpers\StringHelper;
 use app\models\Currency;
@@ -75,6 +76,48 @@ class IndexGridTest extends Unit
 		} finally {
 			Yii::$app->controller=$controller;
 			Url::remember($previous);
+		}
+	}
+
+	/** Доступность создания и архива на пустой странице определяется контроллером и моделью. */
+	public function testIndexToolbar(): void
+	{
+		$request=Yii::$app->request;
+		$params=$request->queryParams;
+		$controller=Yii::$app->controller;
+		$previous=Url::previous();
+		$archive=ShowArchivedWidget::$defaultValue;
+		try {
+			foreach (ModelHelper::getModelClasses() as $class) {
+				$id=StringHelper::class2Id($class);
+				$path=Yii::getAlias('@app/views/'.$id);
+				if (!is_file($path.'/columns.php') || is_file($path.'/index.php')) continue;
+				[$page]=Yii::$app->createController($id.'/index');
+				$search=$class.'Search';
+				$model=new $class();
+				$disabled=in_array('create',$page->disabledActions(),true);
+				$archiveOnly=!class_exists($search) && $model->hasAttribute('archived');
+				if (!$disabled && !$archiveOnly) continue;
+
+				Yii::$app->controller=$page;
+				$page->action=$page->createAction('index');
+				$data=['model'=>$model,'dataProvider'=>new ArrayDataProvider(['allModels'=>[]])];
+				if (class_exists($search)) $data['searchModel']=new $search();
+				// Без Search контроллер фильтрует архив непосредственно по showArchived.
+				foreach ($archiveOnly ? [0,1] : [0] as $show) {
+					$request->setQueryParams(['showArchived'=>$show]);
+					$html=$page->renderPartial('/layouts/index',$data);
+					if ($disabled) $this->assertStringNotContainsString('href="'.Url::to(["/$id/create"]).'"',$html,$class);
+					if (!$archiveOnly) continue;
+					$this->assertSame(1,preg_match('~<input\b[^>]*id="showArchivedSwitchWidget"[^>]*>~',$html,$match),$class);
+					$this->assertSame((bool)$show,str_contains($match[0],' checked'),$class);
+				}
+			}
+		} finally {
+			Yii::$app->controller=$controller;
+			$request->setQueryParams($params);
+			Url::remember($previous);
+			ShowArchivedWidget::$defaultValue=$archive;
 		}
 	}
 

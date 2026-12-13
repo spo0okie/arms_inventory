@@ -181,6 +181,13 @@ qtip-атрибуты: `qtip_ttip` (контент), `qtip_side`, `qtip_theme`;
 контроллер создаёт `ActiveDataProvider` сам. Отсутствие локального `index.php`
 поэтому вполне совместимо с полноценным списком.
 
+Для модели с полем `archived` базовый контроллер и общий шаблон поддерживают
+переключатель «Архивные» даже без Search. Так работают [телефонные номера](views/org-phones/columns.php).
+Состояние берётся из `showArchived` или `$defaultShowArchived` контроллера.
+С Search также поддерживается вычисляемая архивность с доступным для записи
+свойством `archived`. Переключатель отражает итог поиска, включая автоматическое
+включение архива и изменение числа найденных строк.
+
 Если отличаются только входные фильтры, подготовьте параметры в контроллере
 и вызовите `parent::actionIndex()`, как у [сотрудников](controllers/UsersController.php).
 Если нужен собственный запрос без Search, передайте `model` и `dataProvider`
@@ -213,6 +220,10 @@ ID основного грида по умолчанию — `{model-id}-index`.
 настройки, используйте одно и то же свойство, как в [списке материалов](models/Materials.php)
 и [карточке категории](views/materials-types/view.php).
 
+Если исходная страница не задаёт ID явно, проверьте его в HTML и в сохранённых
+раскладках. У [журнала входов](models/LoginJournal.php) сохранён исторический
+ключ `w0`. Для новых списков используйте устойчивый ID по имени модели.
+
 Для ссылки рядом с кнопкой добавления заполните `$this->additionalCreateButton`
 в контроллере и вызовите `parent::actionIndex()`. [Пример группировки](controllers/MaterialsController.php)
 передаёт в ссылки текущие фильтры.
@@ -234,8 +245,8 @@ ID основного грида по умолчанию — `{model-id}-index`.
 
 | Элемент | Источник | Код |
 |---|---|---|
-| Заголовок страницы | `$titles` | layouts/index |
-| Кнопка добавления | `$addButtonText`, `$addButtonHint` | layouts/index |
+| Заголовок страницы | `$indexTitle`, далее `$titles`, затем `$title` | layouts/index |
+| Кнопка добавления | Если контроллер отключил `create` в `disabledActions()`, прямой кнопки нет. Иначе подпись и подсказку задают `$addButtonText` и `$addButtonHint`. Для создания из родительской карточки действует `$indexCreateFrom`. | [Общий шаблон](views/layouts/index.php), [журнал входов](controllers/LoginJournalController.php) |
 | Крошки + иконка «?» справки | обвязка layout — см. §8 (крошки авто-выводятся, «?» в их правом крае — тогглер режима справки) | `views/layouts/main.php` |
 | Заголовок колонки | Явный `label` колонки, если он заполнен. Иначе подпись из `attributeData` по цепочке `indexLabel → viewLabel → label`. | `AttributeHintWidget` в `DynaGridWidget::defaultColumn()`, [пример с названием комментария](views/techs/columns.php) |
 | Тултип колонки (без фильтра) | сборка по §0.1, режим `grid` (смысл + переходы) | `AttributeHintWidget` mode=grid |
@@ -425,7 +436,7 @@ ID основного грида по умолчанию — `{model-id}-index`.
    `loaderCount()`, где он поддерживается, с учётом `null` (§2.1). Пример
    кандидата — `count($data->services)` в [списке сегментов](views/segments/columns.php).
 4. **Генератор CRUD.** Для наследника `ArmsModel` выбрать шаблон `arms` в Gii.
-   Указать `{Модель}Controller` и для фильтров и переключателя архива — `{Модель}Search`
+   Указать `{Модель}Controller`. Для фильтров по колонкам добавить `{Модель}Search`
    в пространстве имён модели. [Контроллер](templates/crud/arms/controller.php)
    наследует `ArmsBaseController` или выбранный в Gii дочерний класс.
    [Общий index](views/layouts/index.php) подключает [короткий каталог колонок](templates/crud/arms/views/columns.php).
