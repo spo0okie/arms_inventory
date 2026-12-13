@@ -44,6 +44,8 @@ class LicGroups extends ArmsModel
 	use traits\LicGroupsModelCalcFieldsTrait;
 	
 	public static $titles='Типы лицензий';
+	/** Под этим ID сохранены персональные настройки списка типов лицензий. */
+	public static $indexGridId='lic-groups';
 
 	public static function modelDescription(): string
 	{

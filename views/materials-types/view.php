@@ -33,7 +33,7 @@ if ($groupBy=='name') {
 	]);
 } else {
 	echo DynaGridWidget::widget([
-		'id' => 'materials-types-groups',
+		'id' => Materials::$indexGridId,
 		'header' => Html::encode(Materials::$titles),
 		'columns' => require Yii::getAlias('@app').'/views/materials/columns.php',
 		'defaultOrder' => ['place', 'model', 'comment', 'rest'],

@@ -24,6 +24,8 @@ class LicTypes extends ArmsModel
 
 	public static $title='Схема лицензирования';
 	public static $titles='Схемы лицензирования';
+	/** Под этим ID сохранены персональные настройки списка схем лицензирования. */
+	public static $indexGridId='lic-types';
 
 	public static function modelDescription(): string
 	{

@@ -43,7 +43,7 @@ if (isset(Yii::$app->request->get()[$searchClass])) {
 ?>
 <div class="<?= $classId ?>-index">
 	<?= DynaGridWidget::widget([
-		'id' => $classId.'-index',
+		'id' => DynaGridWidget::resolveGridId($modelClass),
 		'header' => Html::encode($this->title),
 		'columns' => require Yii::getAlias('@app').'/views/'.$classId.'/columns.php',
 		'defaultOrder' => $modelClass::$defaultColumns??[],

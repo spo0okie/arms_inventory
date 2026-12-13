@@ -8,7 +8,6 @@ use app\components\DynaGridWidget;
 use app\components\HistoryWidget;
 use app\components\LinkObjectWidget;
 use app\components\ModelFieldWidget;
-use app\helpers\ArrayHelper;
 use app\models\LicItems;
 use yii\data\ArrayDataProvider;
 use yii\helpers\Html;
@@ -63,13 +62,16 @@ $badge='<span class="badge rounded-pill p-1 m-1 bg-secondary opacity-25">';
 
 $tabs=[];
 
+// В карточке уже известен тип лицензии. Порядок колонок закупок задаёт их каталог.
+$itemColumns=require Yii::getAlias('@app').'/views/lic-items/columns.php';
+unset($itemColumns['lic_group_id']);
 $tabs[]=[
 	'id'=>'lic-items',
 	'label'=>'Закупки '.$badge.count($model->licItems).'</span>',
 	'content'=>DynaGridWidget::widget([
 		'id' => 'lic-groups-items',
 		//'header' => false,
-		'columns' => ArrayHelper::filter(require Yii::getAlias('@app').'/views/lic-items/columns.php',[1,2,3]),
+		'columns' => $itemColumns,
 		'dataProvider' => new ArrayDataProvider(['allModels'=>$model->licItems]),
 		'model' => new LicItems(),
 		'createButton' => Html::a('Добавить закупку',['/lic-items/create','LicItems'=>['lic_group_id'=>$model->id]],['class' => 'btn btn-success']),

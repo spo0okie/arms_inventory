@@ -42,6 +42,10 @@ class Materials extends ArmsModel
 	
 	public static $title="ЗиП и Материалы";
 	public static $titles="ЗиП и Материалы";
+	/** Список и подробная таблица категории используют одну сохранённую раскладку. */
+	public static $indexGridId='materials-types-groups';
+	/** В общем списке дополнительно видны дата и количество поступившего материала. */
+	public static $defaultColumns=['place','model','comment','date','rest','count'];
 
 	public static function modelDescription(): string
 	{

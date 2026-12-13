@@ -5,6 +5,7 @@ namespace app\controllers;
 use Yii;
 use app\models\Materials;
 use app\models\MaterialsSearch;
+use yii\helpers\Html;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
 
@@ -25,6 +26,15 @@ class MaterialsController extends ArmsBaseController
 		return array_merge_recursive(parent::accessMap(),[
 			'view'=>['name-groups','type-groups','ttips','search-list'],
 		]);
+	}
+
+	/** Оставляет в общем списке ссылки на обе группировки с текущими фильтрами. */
+	public function actionIndex()
+	{
+		$params=Yii::$app->request->queryParams;
+		$this->additionalCreateButton=' // '.Html::a('Группировать по наименованию',['name-groups']+$params)
+			.' // '.Html::a('Группировать по типу',['type-groups']+$params);
+		return parent::actionIndex();
 	}
 	
 	/**

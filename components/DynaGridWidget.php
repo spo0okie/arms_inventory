@@ -7,6 +7,7 @@ use app\components\gridColumns\DefaultColumn;
 use app\components\gridColumns\ItemColumn;
 use app\components\integrations\IntegrationsRegistry;
 use app\helpers\ArrayHelper;
+use app\helpers\StringHelper;
 use app\models\base\ArmsModel;
 use app\models\ui\UiTablesCols;
 use kartik\base\Lib;
@@ -133,6 +134,15 @@ class DynaGridWidget extends DynaGrid
 		return static::$visibleColumnsCache[$id]=isset($data['keys'])?$data['keys']:null;
 	}
 	
+	/** Единый ID для чтения раскладки перед поиском и для вывода списка. */
+	public static function resolveGridId(string $modelClass, ?string $id=null): string
+	{
+		$indexId=StringHelper::class2Id($modelClass).'-index';
+		// Вкладки и другие самостоятельные таблицы той же модели сохраняют свои ключи.
+		if ($id!==null && $id!==$indexId) return $id;
+		return $modelClass::$indexGridId??$indexId;
+	}
+
 	/**
 	 * Конвертирует видимые колонки в видимые атрибуты (нужно для контроллеров, для формирования поиска и Join)
 	 * (т.к. в бд хранятся хэши от колонок, а не сами колонки)
@@ -142,6 +152,7 @@ class DynaGridWidget extends DynaGrid
 	 * @throws InvalidConfigException
 	 */
 	public static function fetchVisibleAttributes($model,$id,$default=null) {
+		$id=static::resolveGridId($model::class,$id);
 		$visible=[];
 		foreach (array_keys($model->attributeData()) as $attr) {
 			if (static::tableColumnIsVisible($id,$attr,$default)) {

@@ -52,6 +52,8 @@ class LicItems extends ArmsModel
 	use LicItemsModelCalcFieldsTrait;
 	
 	public static $titles='Закупки лицензий';
+	/** Под этим ID сохранены персональные настройки списка закупок. */
+	public static $indexGridId='lic-items';
 
 	public static function modelDescription(): string
 	{
