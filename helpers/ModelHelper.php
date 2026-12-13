@@ -8,10 +8,18 @@ use yii\helpers\FileHelper;
 /**
  * Вспомогательный класс для работы с моделями ARMS
  * 
- * Предоставляет методы для получения списков моделей из директорий models и modules
+ * Поиск моделей проекта, работа с атрибутами и связями.
  */
 class ModelHelper
 {
+    /** Число записей полной связи hasMany, которую не нужно загружать ради счётчика. */
+    public static function relationCount(ArmsModel $model, string $relation): int
+    {
+        if ($model->isRelationPopulated($relation)) return count($model->$relation);
+        // Только null означает, что загрузчик не смог сгруппировать связь. Ноль уже готов к выводу.
+        return $model->loaderCount($relation) ?? count($model->$relation);
+    }
+
     /**
      * Исключаемые директории при поиске моделей
      */

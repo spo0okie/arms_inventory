@@ -13,6 +13,7 @@ use Codeception\Test\Unit;
 use Yii;
 use yii\base\Event;
 use yii\data\ActiveDataProvider;
+use yii\data\ArrayDataProvider;
 use yii\db\Expression;
 
 /** Проверяет независимые таблицы карточки без записей в рабочие таблицы. */
@@ -104,5 +105,14 @@ class GridTabsTest extends Unit
 		$this->assertSame('На страницеWORKSTATION, DEVICE',strip_tags($objects([$row,$row])));
 		$row->supportRecursive=$users;
 		$this->assertStringContainsString('<summary>Показать 11 человек</summary>',$support([$row]));
+
+		// В карточке сегмента обычный GridView должен получить те же готовые итоги.
+		$html=Yii::$app->view->renderFile(Yii::getAlias('@app/views/services/table.php'),[
+			'columns'=>['responsible','compsAndTechs'],'searchModel'=>null,
+			'dataProvider'=>new ArrayDataProvider(['allModels'=>[$row,$row],'pagination'=>false,'sort'=>false]),
+		]);
+		$this->assertSame(1,preg_match('~<tfoot\b[^>]*>(.*?)</tfoot>~s',$html,$matches));
+		$this->assertStringContainsString('<summary>Показать 11 человек</summary>',$matches[1]);
+		$this->assertStringContainsString('На страницеWORKSTATION, DEVICE',strip_tags($matches[1]));
 	}
 }

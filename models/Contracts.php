@@ -2,6 +2,7 @@
 
 namespace app\models;
 
+use app\helpers\ModelHelper;
 use app\helpers\QueryHelper;
 use app\models\base\ArmsModel;
 use voskobovich\linker\LinkerBehavior;
@@ -238,7 +239,6 @@ class Contracts extends ArmsModel implements NotifyRecipientsInterface
 			'attach' => [
 				'Связи',
 				'indexHint' => 'Привязанные к документу объекты',
-				'join'=>['children','techs','materials','licItems','services'],
 				'typeClass' => \app\types\TextType::class,
 			],
 			'charge' => [
@@ -248,6 +248,7 @@ class Contracts extends ArmsModel implements NotifyRecipientsInterface
 					.'<li>Можно использовать кнопки расчета от суммы документа снизу</li>'
 					.'</ul>',
 				'indexHint' => 'Для счетов: величина НДС, входящая в сумму',
+				'join'=>['currency'],
 				'typeClass'=>\app\types\MoneyType::class, 'decimals'=>2,
 			],
 			'comment' => [
@@ -263,6 +264,7 @@ class Contracts extends ArmsModel implements NotifyRecipientsInterface
 			'currency_id' => [
 				'Валюта',
 				'hint' => 'В какой валюте обозначены сумма и НДС в документе',
+				'join'=>['currency'],
 				'typeClass'=>\app\types\LinkType::class,
 			],
 			'date' => [
@@ -278,7 +280,8 @@ class Contracts extends ArmsModel implements NotifyRecipientsInterface
 					.'<br>лицензии, оборудования по этому документу поступили'
 					.'<br>(привязаны к документу)',
 				'searchHint'=>'Фильтром можно выбрать только документы с поставками или только без них',
-				'join'=>['techs','materials','licItems'],
+				// Оплату определяет статус. Для материалов и лицензий суммируем количество в партиях.
+				'join'=>['state','materials','licItems'],
 				'typeClass' => \app\types\StringType::class,
 			],
 			'end_date' => [
@@ -355,7 +358,7 @@ class Contracts extends ArmsModel implements NotifyRecipientsInterface
 					.'<li>Контрагента</li>'
 					.'</ul>они указывается в отдельных полях',
 				'indexHint' => 'Поиск по названию, комментарию и реквизитам, показанным в названии. Для реквизита в отдельной колонке используйте её фильтр.',
-				'join'=>['children','techs','materials','licItems','services','partners','users','successor',],
+				'join'=>['partners','users','successor'],
 				'typeClass'=>\app\types\StringType::class,
 			],
 			'partners' => ['alias' => 'partners_ids'],
@@ -402,6 +405,8 @@ class Contracts extends ArmsModel implements NotifyRecipientsInterface
 					.'В списке статусов можно создать дополнительные',
 				'searchHint'=>'Для фильтрации выберите интересующий статус',
 				'placeholder' => 'Выберите статус документа',
+				// item-state выводит и цветовой маркер, и состояние поставки.
+				'join'=>['state.marker','materials','licItems'],
 				'typeClass'=>\app\types\LinkType::class,
 			],
 			'techsCount' => [
@@ -409,7 +414,6 @@ class Contracts extends ArmsModel implements NotifyRecipientsInterface
 				'indexLabel' => '<i class="fas fa-print"></i>',
 				'indexHint' => 'Сколько оборудования поступило по этому документу'
 					.'<br>(привязано к документу)',
-				'join'=>['techs'],
 				'typeClass'=>\app\types\IntegerType::class,
 			],
 			'techs_delivery' => [
@@ -435,6 +439,7 @@ class Contracts extends ArmsModel implements NotifyRecipientsInterface
 					.'(договоры, закрывающие), сумму не вписываем — вместо этого к ним привязываем счета',
 				//searchHint типа сборщик тултипа добавит сам — руками не дописывать
 				'indexHint' => 'Сумма документа',
+				'join'=>['currency'],
 				'typeClass'=>\app\types\MoneyType::class, 'decimals'=>2,
 			],
 			'users' => ['alias' => 'users_ids'],
@@ -768,13 +773,15 @@ class Contracts extends ArmsModel implements NotifyRecipientsInterface
 		return implode('-',$tokens);
 	}
 
+	/** Значки привязок показывают число записей, включая партии с несколькими единицами. */
 	public function getSAttach()
 	{
 		$attaches='';
-		//количества привязок через кэш количеств (иначе на каждую строку грида грузятся 5 связей)
+		// Партии могут уже быть загружены для статуса поставки. Остальные связи считаем группировкой.
 		$counts=[];
-		foreach (['children','techs','materials','licItems','services'] as $loader)
-			$counts[$loader]=$this->loaderCount($loader) ?? count($this->$loader);
+		foreach (['children','techs','materials','licItems','services'] as $loader) {
+			$counts[$loader]=ModelHelper::relationCount($this,$loader);
+		}
 		if ($counts['children']) $attaches.='<span class="fas fa-paperclip" title="Привязаны документы: '.$counts['children'].'шт"></span>';
 		if ($counts['techs']) $attaches.='<span class="fas fa-print" title="Привязана техника: '.$counts['techs'].'шт"></span>';
 		if ($counts['materials']) $attaches.='<span class="fas fa-box-open" title="Привязаны материалы: '.$counts['materials'].'ед"></span>';
@@ -798,9 +805,10 @@ class Contracts extends ArmsModel implements NotifyRecipientsInterface
 		return $this->attrsCache['materialsCount'];
 	}
 
+	/** Количество единиц техники совпадает с числом привязанных записей. */
 	public function getTechsCount()
 	{
-		return $this->loaderCount('techs') ?? count($this->techs);
+		return ModelHelper::relationCount($this,'techs');
 	}
 
 	/**

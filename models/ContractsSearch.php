@@ -56,21 +56,11 @@ class ContractsSearch extends Contracts
 	 */
     public function search($params,$columns=null)
     {
-        $query = Contracts::find()->with([
-			'currency',
-			'partners',
-	        'techs',
-	        'licItems',
-	        'services',
-			'successor',
-			'children',
-			'users',
-			//.marker — жадная загрузка цветового маркера состояния (issue #141)
-	        'state.marker',
-        ]);
-	
+		$columns??=Contracts::$defaultColumns;
+		$query=Contracts::find()->with($this->attributesJoins($columns));
+
 		// В составное имя входят реквизиты, для которых нет отдельной видимой колонки.
-		$visible=array_flip($columns??Contracts::$defaultColumns);
+		$visible=array_flip($columns);
 		$this->nameOptions=[
 			'date'=>!isset($visible['date']),
 			'payId'=>!isset($visible['pay_id']),

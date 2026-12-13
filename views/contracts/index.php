@@ -12,7 +12,6 @@ $this->title = Contracts::$title;
 $this->params['layout-container'] = 'container-fluid';
 
 //крошки собираются автоматически в layout (views/layouts/main.php)
-$renderer=$this;
 $filter= Html::tag('span','Отфильтровать:',['class'=>'btn']).
 	Html::a('счета',['index','ContractsSearch[name]'=>'счет'],['class'=>'btn btn-default']).' // '.
 	Html::a('ТТН',['index','ContractsSearch[name]'=>'ттн'],['class'=>'btn btn-default']).' // '.
@@ -29,8 +28,7 @@ $filter= Html::tag('span','Отфильтровать:',['class'=>'btn']).
 	    'columns' => require 'columns.php',
 		'defaultOrder' => Contracts::$defaultColumns,
 		'gridOptions'=> [
-			'showPageSummary' => true,
-			'pageSummaryRowOptions'=>['class'=>'contracts-total-summary default']
+			'footerRowOptions'=>['class'=>'contracts-total-summary default'],
 		],
 		'createButton'=>Html::a('Добавить', ['create'], ['class' => 'btn btn-success']).$filter,
 		'header' => $this->title,

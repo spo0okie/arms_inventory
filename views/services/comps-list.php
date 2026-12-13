@@ -1,8 +1,7 @@
 <?php
 
 /* @var $this yii\web\View */
-/* @var $searchModel app\models\ServicesSearch */
-/* @var $dataProvider yii\data\ActiveDataProvider */
+/* @var $dataProvider yii\data\ArrayDataProvider */
 /* @var $model Services */
 
 use app\components\DynaGridWidget;
@@ -20,63 +19,39 @@ $static_view=false;
 $compColumns=include Yii::getAlias('@app').'/views/comps/columns.php';
 $techsColumns=include Yii::getAlias('@app').'/views/techs/columns.php';
 
-$vmCpus=0;
-$vmRam=0;
-$vmHdd=0;
-foreach ($dataProvider->getModels() as $data) if (isset($data->ignore_hw) && $data->ignore_hw==1 && !$data->archived) {
-	$vmCpus+=$data->recursiveServicePartialWeight($model->id)*$data->getCpuCoresCount();
-	$vmRam+=$data->recursiveServicePartialWeight($model->id)*$data->getRamGb();
-	$vmHdd+=$data->recursiveServicePartialWeight($model->id)*$data->getHddGb();
-}
+/** Для малых долей показываем десятые, начиная с десяти — целые единицы. */
+$format=static fn($amount)=>Yii::$app->formatter->asDecimal(
+	$amount,null,[NumberFormatter::MAX_FRACTION_DIGITS=>$amount<10?1:0]
+);
 
-$vCpuTotal=Yii::$app->formatter->asDecimal($vmCpus,null,[NumberFormatter::MAX_FRACTION_DIGITS=>$vmCpus<10?1:0]);
-$vRamTotal=Yii::$app->formatter->asDecimal($vmRam,null,[NumberFormatter::MAX_FRACTION_DIGITS=>$vmRam<10?1:0]);
-$vHddTotal=Yii::$app->formatter->asDecimal($vmHdd,null,[NumberFormatter::MAX_FRACTION_DIGITS=>$vmHdd<10?1:0]);
-
-if ($model->vm_cores) $vCpuTotal=$vCpuTotal." / ".$model->vm_cores;
-if ($model->vm_ram) $vRamTotal=$vRamTotal." / ".$model->vm_ram;
-if ($model->vm_hdd) $vHddTotal=$vHddTotal." / ".$model->vm_hdd;
+/** В строке сравниваем долю сервиса с ресурсами ВМ, в итоге — с резервом сервиса. */
+$resourceColumn=static function(callable $resource,$reserved) use ($model,$dataProvider,$format): array {
+	$footer=static function(array $rows) use ($model,$resource,$reserved,$format): string {
+		$used=0;
+		foreach ($rows as $vm) {
+			// В общей таблице также есть оборудование, физические и архивные ОС.
+			if (!$vm instanceof Comps || $vm->ignore_hw!=1 || $vm->archived) continue;
+			$used+=$vm->recursiveServicePartialWeight($model->id)*$resource($vm);
+		}
+		return $format($used).($reserved ? ' / '.$reserved : '');
+	};
+	return [
+		'value'=>static function($vm) use ($model,$resource,$format): string {
+			if (!$vm instanceof Comps || !$vm->ignore_hw) return '';
+			$amount=$resource($vm);
+			$partial=$format($vm->recursiveServicePartialWeight($model->id)*$amount);
+			$total=$format($amount);
+			return $total==$partial ? $total : "$partial / $total";
+		},
+		// DynaGrid пропускает обработчики пустой страницы. Резерв нужен и при отсутствии ВМ.
+		'footer'=>$dataProvider->allModels ? $footer : $footer([]),
+	];
+};
 
 $vmRes=[
-	'vCpuCores'=>[
-		'value' => function ($data) use ($model){
-			/* @var $data Comps */
-			if (get_class($data)!= Comps::class) return '';
-			if (!$data->ignore_hw) return '';
-			$partial=$data->recursiveServicePartialWeight($model->id)*$data->getCpuCoresCount();
-			$total=$data->getCpuCoresCount();
-			$partial=Yii::$app->formatter->asDecimal($partial,null,[NumberFormatter::MAX_FRACTION_DIGITS=>$partial<10?1:0]);
-			$total=Yii::$app->formatter->asDecimal($total,null,[NumberFormatter::MAX_FRACTION_DIGITS=>$total<10?1:0]);
-			return ($total==$partial)?$total:"$partial / $total";
-		},
-		'footer'=>$vCpuTotal,
-	],
-	'vRamGb'=>[
-		'value' => function ($data) use ($model){
-			/* @var $data Comps */
-			if (get_class($data)!= Comps::class) return '';
-			if (!$data->ignore_hw) return '';
-			$partial=$data->recursiveServicePartialWeight($model->id)*$data->getRamGb();
-			$total=$data->getRamGb();
-			$partial=Yii::$app->formatter->asDecimal($partial,null,[NumberFormatter::MAX_FRACTION_DIGITS=>$partial<10?1:0]);
-			$total=Yii::$app->formatter->asDecimal($total,null,[NumberFormatter::MAX_FRACTION_DIGITS=>$total<10?1:0]);
-			return ($total==$partial)?$total:"$partial / $total";
-		},
-		'footer'=>$vRamTotal,
-	],
-	'vHddGb'=>[
-		'value' => function ($data) use ($model){
-			/* @var $data Comps */
-			if (get_class($data)!= Comps::class) return '';
-			if (!$data->ignore_hw) return '';
-			$partial=$data->recursiveServicePartialWeight($model->id)*$data->getHddGb();
-			$total=$data->getHddGb();
-			$partial=Yii::$app->formatter->asDecimal($partial,null,[NumberFormatter::MAX_FRACTION_DIGITS=>$partial<10?1:0]);
-			$total=Yii::$app->formatter->asDecimal($total,null,[NumberFormatter::MAX_FRACTION_DIGITS=>$total<10?1:0]);
-			return ($total==$partial)?$total:"$partial / $total";
-		},
-		'footer'=>$vHddTotal,
-	],
+	'vCpuCores'=>$resourceColumn(static fn(Comps $vm)=>$vm->getCpuCoresCount(),$model->vm_cores),
+	'vRamGb'=>$resourceColumn(static fn(Comps $vm)=>$vm->getRamGb(),$model->vm_ram),
+	'vHddGb'=>$resourceColumn(static fn(Comps $vm)=>$vm->getHddGb(),$model->vm_hdd),
 	'name'=>[
 		'value' => function ($data) use ($compColumns,$techsColumns) {
 			if (get_class($data)== Comps::class) return $compColumns['name']['value']($data);

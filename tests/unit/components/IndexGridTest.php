@@ -8,10 +8,13 @@ use app\helpers\ModelHelper;
 use app\helpers\QueryHelper;
 use app\helpers\StringHelper;
 use app\models\CompsSearch;
+use app\models\Contracts;
 use app\models\Currency;
 use app\models\Materials;
 use app\models\MaterialsUsages;
 use app\models\NetIps;
+use app\models\Segments;
+use app\models\Services;
 use app\models\SoftVersionTagRule;
 use Codeception\Test\Unit;
 use Yii;
@@ -237,6 +240,58 @@ class IndexGridTest extends Unit
 		} finally {
 			Yii::$app->controller=$original;
 		}
+	}
+
+	/** Счётчики ведут на свои вкладки и не загружают коллекции даже при нулевом результате. */
+	public function testSegmentCountLinks(): void
+	{
+		$columns=require Yii::getAlias('@app/views/segments/columns.php');
+		// Две строки для проверки кэша есть даже при пустом справочнике.
+		[$segment,$next]=Segments::find()->withQuery('SELECT -1 AS id UNION ALL SELECT -2','segments')->all();
+		$segment=Segments::find()->one()??$segment;
+		foreach (['services','networks'] as $tab) {
+			$value=$columns[$tab.'_count']['value'];
+			$url=['/segments/view','id'=>$segment->id,'tab'=>$tab];
+			$this->assertSame(Html::a($segment->getRelation($tab)->count(),$url),$value($segment));
+			$this->assertFalse($segment->isRelationPopulated($tab));
+			// Если коллекцию уже подготовили для отображения, используем именно её.
+			$segment->populateRelation($tab,[]);
+			$this->assertSame(Html::a(0,$url),$value($segment));
+		}
+		$segment->populateRelation('services',[new Services(),new Services()]);
+		$this->assertSame('2',strip_tags($columns['services_count']['value']($segment)));
+
+		// Подсчёт для первой строки уже охватывает все сегменты.
+		$db=Yii::$app->db;
+		$profiling=$db->enableProfiling;
+		$db->enableProfiling=true;
+		try {
+			$before=Yii::getLogger()->getDbProfiling()[0];
+			foreach (['services_count','networks_count'] as $name) {
+				$this->assertSame('0',strip_tags($columns[$name]['value']($next)));
+			}
+			$this->assertSame($before,Yii::getLogger()->getDbProfiling()[0]);
+		} finally {
+			$db->enableProfiling=$profiling;
+		}
+	}
+
+	/** Итоги документа используют валюты его строк. Суммы в разных валютах не взаимозачитываются. */
+	public function testContractPageTotals(): void
+	{
+		$columns=require Yii::getAlias('@app/views/contracts/columns.php');
+		$rows=[];
+		// Одинаковые символы не означают, что это одна валюта.
+		foreach ([[2,50,5],[1,1000,100],[2,-50,0],[1,30,3]] as [$id,$amount,$tax]) {
+			$row=new Contracts(['currency_id'=>$id,'total'=>$amount,'charge'=>$tax]);
+			$row->populateRelation('currency',new Currency(['id'=>$id,'symbol'=>'<C>']));
+			$rows[]=$row;
+		}
+		$total=$columns['total']['footer'];
+		$this->assertSame('',$total([]));
+		$this->assertSame('',$total([$rows[0],$rows[2]]));
+		$this->assertSame('На странице<br>1&nbsp;030.00&lt;C&gt;',$total($rows));
+		$this->assertSame('На странице<br>103.00&lt;C&gt;<br>5.00&lt;C&gt;',$columns['charge']['footer']($rows));
 	}
 
 	/** Стоимость и НДС считаются по строкам выбранной страницы отдельно для каждой валюты. */

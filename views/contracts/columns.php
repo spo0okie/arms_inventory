@@ -1,13 +1,33 @@
 <?php
 
-use app\components\ModelFieldWidget;
+use app\helpers\FieldsHelper;
 use app\models\Contracts;
 use app\models\ContractsStates;
-use app\models\Currency;
+use yii\helpers\Html;
 
 /* @var $this yii\web\View */
 /* @var $searchModel app\models\ContractsSearch */
-/* @var $dataProvider yii\data\ActiveDataProvider */
+
+/** Числовые колонки для копирования сохраняют десятичную запятую и не имеют итога. */
+$numberColumn=static fn(string $field): array=>[
+	'contentOptions'=>['class'=>'contracts-total-column'],
+	'footerOptions'=>['class'=>'contracts-total-column'],
+	'value'=>static fn(Contracts $row)=>$row->$field ? number_format($row->$field,2,',','') : null,
+];
+
+/** Сумму и НДС показываем с валютой документа, взаимно погасившиеся суммы в итоге пропускаем. */
+$moneyColumn=static fn(string $field): array=>[
+	'contentOptions'=>['class'=>'contracts-total-column'],
+	'value'=>static fn(Contracts $row)=>$row->$field
+		? number_format($row->$field,2,'.',' ').Html::encode($row->currency->symbol??'') : null,
+	'footer'=>FieldsHelper::moneyFooter($field,hideZero:true),
+];
+
+/** Способ подсчёта определяет геттер документа, у колонок общее оформление. */
+$countColumn=static fn(string $field): array=>[
+	'contentOptions'=>['class'=>'contracts-1attach-column'],
+	'value'=>$field,
+];
 
 $renderer=$this;
 // Состав подписи и фильтра определён один раз при поиске документов.
@@ -34,108 +54,20 @@ return [
 			return $renderer->render('/contracts/item-state',['model'=>$data]);
 		}
 	],
-	'float_total'=>[
-		'contentOptions' => ['class' => 'contracts-total-column'],
-		'footerOptions' => ['class' => 'contracts-total-column'],
-		'value'=>function($data) use ($renderer) {
-			if ($data->total) {
-				return number_format($data->total,2,',','');
-			} return null;
-		},
-	],
-	'float_charge'=>[
-		'contentOptions' => ['class' => 'contracts-total-column'],
-		'footerOptions' => ['class' => 'contracts-total-column'],
-		'value'=>function($data) use ($renderer) {
-			if ($data->charge) {
-				//return $data->charge;
-				return number_format($data->charge,2,',','');
-			} return null;
-		},
-	],
-	'total'=>[
-		'class' => '\kartik\grid\DataColumn',
-		'contentOptions' => ['class' => 'contracts-total-column'],
-		'value'=>function($data) use ($renderer) {
-			if ($data->total) {
-				//return $data->total;
-				return number_format($data->total,2,'.',' ' ).$data->currency->symbol;
-			} return null;
-		},
-		'pageSummary'=>function() use ($dataProvider) {
-			$totals=[];
-			foreach ($dataProvider->models as $model) {
-				if ($model->total) {
-					if (!isset($totals[$model->currency_id])) $totals[$model->currency_id]=0;
-					$totals[$model->currency_id]+=$model->total;
-				}
-			}
-			
-			$arrFooter=[];
-			foreach (Currency::find()->all() as $currency) {
-				/** @var Currency $currency */
-				if (isset($totals[$currency->id]) && $totals[$currency->id]) {
-					$arrFooter[]=number_format($totals[$currency->id],2,'.','&nbsp;').$currency->symbol;
-				}
-			}
-			return implode('<br />',$arrFooter);
-		}
-	],
-	'charge'=>[
-		'contentOptions' => ['class' => 'contracts-total-column'],
-		'value'=>function($data) use ($renderer) {
-			if ($data->charge) {
-				return number_format($data->charge,2,'.',' ').$data->currency->symbol;
-			} return null;
-		},
-		'pageSummary'=>function() use ($dataProvider) {
-			$totals=[];
-			foreach ($dataProvider->models as $model) {
-				if ($model->charge) {
-					if (!isset($totals[$model->currency_id])) $totals[$model->currency_id]=0;
-					$totals[$model->currency_id]+=$model->charge;
-				}
-			}
-			
-			$arrFooter=[];
-			foreach (Currency::find()->all() as $currency) {
-				/** @var Currency $currency */
-				if (isset($totals[$currency->id]) && $totals[$currency->id]) {
-					$arrFooter[]=number_format($totals[$currency->id],2,'.','&nbsp;').$currency->symbol;
-				}
-			}
-			return implode('<br />',$arrFooter);
-		},
-	],
+	'float_total'=>$numberColumn('total'),
+	'float_charge'=>$numberColumn('charge'),
+	'total'=>$moneyColumn('total'),
+	'charge'=>$moneyColumn('charge'),
 	'currency'=>[
-		'value'=>function($data) {
-			return ($data->total)?$data->currency->symbol:null;
-		},
+		'value'=>static fn(Contracts $row)=>$row->total ? Html::encode($row->currency->symbol??'') : null,
 	],
 	'attach'=>[
-		'contentOptions' => ['class' => 'contracts-attach-column'],
-		'value'=>function($data){
-			return $data->sAttach;
-		},
+		'contentOptions'=>['class'=>'contracts-attach-column'],
+		'value'=>'sAttach',
 	],
-	'techsCount'=>[
-		'contentOptions' => ['class' => 'contracts-1attach-column'],
-		'value'=>function($data){
-			return $data->techsCount??'';
-		},
-	],
-	'materialsCount'=>[
-		'contentOptions' => ['class' => 'contracts-1attach-column'],
-		'value'=>function($data){
-			return $data->materialsCount??'';
-		},
-	],
-	'licsCount'=>[
-		'contentOptions' => ['class' => 'contracts-1attach-column'],
-		'value'=>function($data){
-			return $data->licsCount??'';
-		},
-	],
+	'techsCount'=>$countColumn('techsCount'),
+	'materialsCount'=>$countColumn('materialsCount'),
+	'licsCount'=>$countColumn('licsCount'),
 	'deliveryStatus'=>[
 		'contentOptions' => function($data) {
 			switch ($data->deliveryState) {

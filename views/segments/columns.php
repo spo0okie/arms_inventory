@@ -1,22 +1,23 @@
 <?php
 
 use app\components\gridColumns\ItemColumn;
+use app\helpers\ModelHelper;
+use app\models\Segments;
 use yii\helpers\Html;
+
+/** Имя связи совпадает с ID вкладки в карточке сегмента. */
+$countColumn=static fn(string $relation,string $label): array=>[
+	'label'=>$label,
+	'value'=>static fn(Segments $segment)=>Html::a(
+		ModelHelper::relationCount($segment,$relation),
+		['/segments/view','id'=>$segment->id,'tab'=>$relation]
+	),
+];
 
 return [
 	// ItemColumn находит item.php сегмента по модели даже из общего index.
 	'name'=>['class'=>ItemColumn::class],
 	'description'=>['format' =>'text'],
-	'services_count'=>[
-		'label'=>'Сервисы',
-		'value'=>function($data) {
-			return Html::a(count($data->services),['segments/view','id'=>$data->id,'tab'=>'services']);
-		}
-	],
-	'networks_count'=>[
-		'label'=>'Сети',
-		'value'=>function($data) {
-			return Html::a(count($data->networks),['segments/view','id'=>$data->id,'tab'=>'networks']);
-		}
-	],
+	'services_count'=>$countColumn('services','Сервисы'),
+	'networks_count'=>$countColumn('networks','Сети'),
 ];

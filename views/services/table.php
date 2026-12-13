@@ -2,61 +2,17 @@
 
 use app\components\ListObjectsWidget;
 use app\components\UrlListWidget;
-use app\models\Services;
+use app\components\widgets\page\ModelWidget;
 use kartik\grid\GridView;
 
-
-use app\components\widgets\page\ModelWidget;
 /* @var $this yii\web\View */
 /* @var $searchModel app\models\ServicesSearch */
 /* @var $dataProvider yii\data\ActiveDataProvider */
-/* @var $models Services[] */
 
-if (!isset($columns)) $columns=['name','sites','segment','providingSchedule','supportSchedule','responsible','compsAndTechs'];
+$columns??=['name','sites','segment','providingSchedule','supportSchedule','responsible','compsAndTechs'];
 
-$renderer=$this;
-
-//Суммы
-$totalSites=[];
-$totalSegments=[];
-$totalSupport=[];
-$totalComps=[];
-$totalTechs=[];
-
-foreach ($dataProvider->models as $model) {
-	/* @var $model Services */
-	
-	if (is_object($model->segmentRecursive)) {
-		$totalSegments[$model->segmentRecursive->id]=$model->segmentRecursive;
-	}
-	
-	if (is_object($model->responsibleRecursive)) if (!isset($totalSupport[$model->responsibleRecursive->id]))
-		$totalSupport[$model->responsibleRecursive->id]=$model->responsibleRecursive;
-
-	if (is_array($model->supportRecursive))
-		foreach ($model->supportRecursive as $user) if (!isset($totalSupport[$user->id]))
-			$totalSupport[$user->id]=$user;
-	
-	if (is_array($model->comps))
-		foreach ($model->comps as $comp) if (!isset($totalComps[$comp->id]))
-			$totalComps[$comp->id]=$comp;
-
-	if (is_array($model->techs))
-		foreach ($model->techs as $tech) if (!isset($totalTechs[$tech->id]))
-		$totalTechs[$tech->id]=$tech;
-}
-
-$totalSupportRendered=ListObjectsWidget::inline($totalSupport,['short'=>true]);
-if (count($totalSupport)>10)
-	$totalSupportRendered='<span onclick="{$(this).hide();$(\'#segmentsSupportTotal\').show()}">Показать '.count($totalSupport).' человек</span>'.
-		'<span id="segmentsSupportTotal" style="display: none">'.$totalSupportRendered.'</span>';
-
-$totalCompsAndTechsRendered=ListObjectsWidget::inline(array_merge($totalComps,$totalTechs),['short'=>true]);
-if ((count($totalComps)+count($totalTechs))>10)
-	$totalCompsAndTechsRendered='<span onclick="$(this).hide();$(\'#segmentsCompsAndTechsTotal\').show()">Показать '.(count($totalComps)+count($totalTechs)).' элементов</span>'.
-		'<span id="segmentsCompsAndTechsTotal" style="display: none">'.$totalCompsAndTechsRendered.'</span>';
-
-
+// У GridView фиксированные колонки. Берём расчёты из общего списка только для выбранных итогов.
+$serviceColumns=require __DIR__.'/columns.php';
 
 //формируем список столбцов для рендера
 $render_columns=[];
@@ -68,7 +24,7 @@ foreach ($columns as $column) {
 				'attribute' => 'name',
 				//'header' => 'Инв. номер',
 				'format' => 'raw',
-				'value' => function ($data) use ($renderer) {
+				'value' => static function ($data) {
 					return ModelWidget::widget(['model'=>$data,'options'=>['crop_site'=>true]]);
 				},
 				'contentOptions' => ['class' => $column . '_col']
@@ -80,7 +36,7 @@ foreach ($columns as $column) {
 				'attribute' => 'segment',
 				//'header' => 'Инв. номер',
 				'format' => 'raw',
-				'value' => function ($data) use ($renderer) {
+				'value' => static function ($data) {
 					return ModelWidget::widget(['model'=>$data->segmentRecursive,'options'=>['crop_site'=>true]]);
 					
 					/*return is_null($data->segment)?
@@ -96,7 +52,7 @@ foreach ($columns as $column) {
 				'attribute' => $column,
 				//'header' => 'Инв. номер',
 				'format' => 'raw',
-				'value' => function ($data) use ($renderer) {
+				'value' => static function ($data) {
 					return UrlListWidget::Widget(['list'=>$data->links]).' '.$data->description;
 				},
 				'contentOptions' => ['class' => $column . '_col']
@@ -116,7 +72,7 @@ foreach ($columns as $column) {
 					) : null;
 				},
 				'contentOptions' => ['class' => $column . '_col'],
-				'footer'=>$totalSupportRendered,
+				'footer'=>$serviceColumns[$column]['footer']($dataProvider->getModels()),
 			];
 			break;
 		
@@ -137,7 +93,7 @@ foreach ($columns as $column) {
 			];
 			if ($column==='compsAndTechs') {
 				$config['header']='Оборуд./ПК';
-				$config['footer']=$totalCompsAndTechsRendered;
+				$config['footer']=$serviceColumns[$column]['footer']($dataProvider->getModels());
 			}
 			$render_columns[]=$config;
 			break;
@@ -147,7 +103,7 @@ foreach ($columns as $column) {
 				'attribute' => $column,
 				//'header' => 'Инв. номер',
 				'format' => 'raw',
-				'value' => function ($data) use ($renderer) {
+				'value' => static function ($data) {
 					$output = [];
 					if (is_array($data->sitesRecursive)) foreach ($data->sitesRecursive as $site)
 						$output[] = ModelWidget::widget(['model'=>$site,'options'=>['short'=>true]]);
@@ -164,7 +120,7 @@ foreach ($columns as $column) {
 				'attribute' => $column,
 				//'header' => 'Инв. номер',
 				'format' => 'raw',
-				'value' => function ($data) use ($column,$renderer) {
+				'value' => static function ($data) use ($column) {
 					$columnRecursive="{$column}Recursive";
 					return is_object($data->$columnRecursive)?
 						ModelWidget::widget(['view'=>'item','model'=>$data->$columnRecursive,'static_view'=>true])
@@ -184,7 +140,7 @@ echo GridView::widget([
 	'dataProvider' => $dataProvider,
 	'filterModel' => $searchModel,
 	'columns' => $render_columns,
-	'showFooter' => true,
+	'showFooter' => (bool)array_filter(array_column($render_columns,'footer')),
 ]);
 
 

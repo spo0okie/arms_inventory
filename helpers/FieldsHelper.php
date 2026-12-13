@@ -13,6 +13,7 @@ use kartik\markdown\MarkdownEditor;
 use yii\base\Model;
 use yii\bootstrap5\ActiveForm;
 use kartik\select2\Select2;
+use yii\helpers\Html;
 use yii\helpers\Inflector;
 use yii\helpers\Url;
 use yii\web\JsExpression;
@@ -290,6 +291,35 @@ class FieldsHelper
 	
 
 	
+	/**
+	 * Готовит для DynaGrid итог денежной колонки по строкам текущей страницы.
+	 * @param string $field Поле суммы в строке.
+	 * @param string $currencyId Путь к ключу валюты, в том числе через связанный объект.
+	 * @param bool $hideZero Скрыть взаимно погасившиеся суммы в документах.
+	 */
+	public static function moneyFooter(string $field,string $currencyId='currency_id',bool $hideZero=false): \Closure
+	{
+		return static function(array $rows) use ($field,$currencyId,$hideZero): string {
+			$totals=$symbols=[];
+			foreach ($rows as $row) {
+				$amount=$row->$field;
+				if (!$amount) continue;
+				// Символы могут совпадать у разных валют. Справочник уже загружен вместе со строками.
+				$id=ArrayHelper::getValue($row,$currencyId);
+				$totals[$id]=($totals[$id]??0)+$amount;
+				$symbols[$id]??=Html::encode($row->currency->symbol??'');
+			}
+			// Одинаковый порядок валют для стоимости и НДС независимо от сортировки строк.
+			ksort($totals);
+			$lines=[];
+			foreach ($totals as $id=>$total) {
+				if ($hideZero && !$total) continue;
+				$lines[]=number_format($total,2,'.','&nbsp;').$symbols[$id];
+			}
+			return $lines ? 'На странице<br>'.implode('<br>',$lines) : '';
+		};
+	}
+
 	/**
 	 * Добавляет колонки связанного объекта к колонкам строки грида.
 	 * Обработчики ячейки получают один объект, preparePage — объекты текущей страницы.

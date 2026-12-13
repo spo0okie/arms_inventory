@@ -82,6 +82,29 @@ class GridSearchTest extends Unit
 		}
 	}
 
+	/** Счётчики связей обходятся без коллекций, для количества единиц в партиях нужны сами партии. */
+	public function testDocumentColumnRelations(): void
+	{
+		// Виртуальная строка позволяет проверить фактическую загрузку Yii даже в пустой тестовой БД.
+		$document=static fn(array $columns)=>(new ContractsSearch())->search([],$columns)->query
+			->withQuery('SELECT -1 AS id, NULL AS state_id, NULL AS currency_id','contracts')->one();
+		$counts=$document(['attach','techsCount']);
+		$this->assertSame('',$counts->sAttach);
+		$this->assertEquals(0,$counts->techsCount);
+		foreach (['children','techs','services','materials','licItems','currency'] as $name) {
+			$this->assertFalse($counts->isRelationPopulated($name),$name);
+		}
+		foreach (['state_id','deliveryStatus'] as $column) {
+			$row=$document([$column]);
+			foreach (['state','materials','licItems'] as $name) {
+				$this->assertTrue($row->isRelationPopulated($name),$column.'.'.$name);
+			}
+		}
+		foreach (['total','charge','currency'] as $column) {
+			$this->assertTrue($document([$column])->isRelationPopulated('currency'),$column);
+		}
+	}
+
 	/** В отдельной колонке дата больше не входит в составное название документа. */
 	public function testDocumentNameLayout(): void
 	{
