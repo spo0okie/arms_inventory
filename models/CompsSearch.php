@@ -19,7 +19,9 @@ class CompsSearch extends Comps
 	public const SCENARIO_INSTALLATIONS = 'installations';
 	public $places_id;
 	public $services_ids;
-	/** @var int|string|null Выбранный сегмент в фильтре списка ОС. */
+	/** @var string Поиск по названию сегмента, включая названия из цифр. */
+	public $segmentName = '';
+	/** @var int|string|null Точный отбор по ID для старых ссылок. */
 	public $segmentId;
 	public $responsibleName;
 	// Это скалярные фильтры. Одноимённые связи Comps обращаются к БД даже для пустой формы.
@@ -67,13 +69,19 @@ class CompsSearch extends Comps
 	/** Ограничивает выборку ОС по сервисам, собственным адресам и действующим пробросам. */
 	private function filterBySegment(ActiveQuery $query): void
 	{
-		$segmentId = (int)$this->segmentId;
+		// В старой ссылке ID и введённое название должны относиться к одному сегменту.
+		$name = trim($this->segmentName);
+		$condition = $this->segmentId ? ['segments.id' => $this->segmentId] : [];
+		if ($name !== '') $condition = ['and', $condition, QueryHelper::querySearchString('segments.name', $name)];
+		if (!$condition) return;
+
+		// Одно условие для сегментов сетей, входящих пробросов и сервисов.
 		$segmentIps = (new Query())->select('net_ips.id')->from('net_ips')
 			->innerJoin('networks', 'networks.id = net_ips.networks_id')
 			->innerJoin('segments', 'segments.id = networks.segments_id')
-			->where(['segments.id' => $segmentId]);
+			->where($condition);
 
-		// В первом запросе адреса сегмента остаются в SQL. Далее обходим только назначения пробросов.
+		// В первом запросе адреса подходящих сегментов остаются в SQL. Далее обходим только назначения пробросов.
 		$entryIps = $segmentIps;
 		$forwardIps = $forwardComps = [];
 		while ($forwards = Aces::findForwardsFrom($entryIps, Aces::FORWARD_STATUS_WITH)) {
@@ -101,14 +109,14 @@ class CompsSearch extends Comps
 		$byIp = (new Query())->select('comps_id')->from('ips_in_comps')
 			->where(['or', ['ips_id' => $segmentIps], ['ips_id' => $forwardIps]]);
 		$query->andWhere(['or', ['comps.id' => $byIp], ['comps.id' => $forwardComps],
-			['comps.id' => self::compsByServiceSegment($segmentId)]]);
+			['comps.id' => self::compsByServiceSegment($condition)]]);
 	}
 
-	/** Выбирает ОС сервисов, для которых выбранный сегмент является ближайшим по иерархии. */
-	private static function compsByServiceSegment(int $segmentId): Query
+	/** Выбирает ОС сервисов, у которых ближайший по иерархии сегмент подходит под фильтр. */
+	private static function compsByServiceSegment(array $condition): Query
 	{
 		// Граница наследования совпадает с подготовкой сегментов в Comps::loadSegments().
-		$services=Services::inheritedLinkIds('segment',['segments.id'=>$segmentId]);
+		$services=Services::inheritedLinkIds('segment',$condition);
 		return (new Query())->select('comps_in_services.comps_id')->from('comps_in_services')
 			->where(['in','comps_in_services.services_id',$services]);
 	}
@@ -156,6 +164,7 @@ class CompsSearch extends Comps
     {
         return [
 			['responsibleName', 'string'],
+			['segmentName', 'string', 'skipOnEmpty' => false],
 			['segmentId', 'integer', 'min' => 1],
 			['versionConditions','safe','on'=>self::SCENARIO_INSTALLATIONS],
 			[['ids','arm_state'],'each','rule'=>['integer']],
@@ -237,7 +246,7 @@ class CompsSearch extends Comps
 		$this->load($params);
 		if ($this->validate()) {
 			$this->applyFilters($query);
-		} elseif ($this->linkedSoft_ids || ($this->segmentId !== null && $this->segmentId !== '')) {
+		} elseif ($this->linkedSoft_ids || $this->segmentName !== '' || ($this->segmentId !== null && $this->segmentId !== '')) {
 			// При ошибке на карточке ПО или в фильтре сегмента не показываем посторонние ОС.
 			$query->andWhere('0=1');
 		}
@@ -328,9 +337,7 @@ class CompsSearch extends Comps
 		}
 
 		if ($this->scenario === self::SCENARIO_INSTALLATIONS && $this->linkedSoft_ids) $this->filterInstallations($query);
-		if ($this->segmentId !== null && $this->segmentId !== '') {
-			$this->filterBySegment($query);
-		}
+		$this->filterBySegment($query);
 		if (trim((string)$this->responsibleName) !== '') $this->filterResponsible($query);
 	}
 }

@@ -96,7 +96,7 @@ class GridSearchResultsTest extends Unit
 	public function testInvalidComputerScope(): void
 	{
 		$product=ModelFactory::create(Soft::class,['empty'=>true]);
-		foreach ([['linkedSoft_ids'=>$product->id,'domain_id'=>'invalid'],['segmentId'=>'invalid']] as $params) {
+		foreach ([['linkedSoft_ids'=>$product->id,'domain_id'=>'invalid'],['segmentId'=>'invalid'],['segmentName'=>['DMZ']]] as $params) {
 			$search=new CompsSearch();
 			$provider=$search->search([$search->formName()=>$params]);
 			$this->assertTrue($search->hasErrors());

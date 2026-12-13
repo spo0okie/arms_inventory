@@ -211,7 +211,7 @@ class ForwardsTest extends Unit
 		// Вход с адреса самого оборудования замыкает цикл на второй итерации.
 		$db->createCommand()->insert('ips_in_aces', ['aces_id' => 9102, 'ips_id' => 26])->execute();
 		$db->createCommand()->delete('ips_in_comps', ['comps_id' => 34])->execute();
-		$params = ['CompsSearch' => ['segmentId' => $segment, 'ids' => [20, 34]]];
+		$params = ['CompsSearch' => ['segmentName' => 'входа', 'ids' => [20, 34]]];
 		$provider = (new CompsSearch())->search($params);
 		$this->assertEqualsCanonicalizing([20, 34], $provider->keys);
 		$provider->pagination->setPageSize(1);
@@ -236,9 +236,29 @@ class ForwardsTest extends Unit
 		$db->createCommand()->insert('services', ['name' => 'Потомок', 'is_end_user' => 0, 'parent_id' => $db->lastInsertID])->execute();
 		$child = (int)$db->lastInsertID;
 		$db->createCommand()->insert('comps_in_services', ['services_id' => $child, 'comps_id' => 16])->execute();
-		$params = ['CompsSearch' => ['segmentId' => $segment]];
+		$params = ['CompsSearch' => ['segmentName' => 'сегмент серв']];
 		$this->assertEquals([16], (new CompsSearch())->search($params)->keys);
+		// Старые ссылки сохраняют точный отбор. Имя и ID проверяются на одном сегменте.
+		$this->assertEquals([16], (new CompsSearch())->search(['CompsSearch' => ['segmentId' => $segment]])->keys);
+		$this->assertSame([], (new CompsSearch())->search(['CompsSearch' => ['segmentId' => 1, 'segmentName' => 'сегмент серв']])->keys);
 		$db->createCommand()->update('services', ['segment_id' => 1], ['id' => $child])->execute();
+		$this->assertSame([], (new CompsSearch())->search($params)->keys);
+	}
+
+	/** Числа и варианты через | ищем в названии сегмента собственного IP. */
+	public function testSegmentNameOnOwnIp(): void
+	{
+		$db = Yii::$app->db;
+		$db->createCommand()->insert('segments', ['name' => '987654321'])->execute();
+		$segment = (int)$db->lastInsertID;
+		// IP 30 принадлежит ОС 20. Название сегмента отличается от его ID.
+		$db->createCommand()->update('networks', ['segments_id' => $segment], ['id' => 17])->execute();
+		$db->createCommand()->update('net_ips', ['networks_id' => 17], ['id' => 30])->execute();
+		$params = ['CompsSearch' => ['segmentName' => '987654321', 'ids' => [20]]];
+		$this->assertEquals([20], (new CompsSearch())->search($params)->keys);
+		$params['CompsSearch']['segmentName'] = 'несуществующий | 76543';
+		$this->assertEquals([20], (new CompsSearch())->search($params)->keys);
+		$params['CompsSearch']['segmentName'] = 'несуществующий';
 		$this->assertSame([], (new CompsSearch())->search($params)->keys);
 	}
 

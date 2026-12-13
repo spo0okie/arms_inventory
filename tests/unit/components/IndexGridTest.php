@@ -32,13 +32,15 @@ class IndexGridTest extends Unit
 	{
 		$model=new CompsSearch();
 		$grid=new DynaGridWidget(['id'=>'test-filter-hints','model'=>$model,'filterModel'=>$model]);
-		// В ячейке список сегментов, в фильтре выбирают один сегмент.
+		// В ячейке список сегментов, в фильтре вводят текст без выбора ID.
+		$searchModel=$model;
 		$columns=require Yii::getAlias('@app/views/comps/columns.php');
-		$segment=$columns['segments'];
-		$segment['filter']=[1=>'test'];
-		$label=html_entity_decode($grid->defaultColumn('segments',$segment)['label']);
+		$segment=$grid->defaultColumn('segments',$columns['segments']);
+		$this->assertSame('segmentName',$segment['filterAttribute']);
+		$this->assertNull($segment['filter']??null);
+		$label=html_entity_decode($segment['label']);
 		$this->assertStringContainsString('Сегменты',$label);
-		$this->assertStringContainsString('Выберите сегмент',$label);
+		$this->assertStringContainsString('Введите название сегмента',$label);
 		$this->assertStringNotContainsString('Можно делать сложные запросы',$label);
 		$hint=strip_tags(explode('<ul>',QueryHelper::$stringSearchHint)[0]);
 		$this->assertStringContainsString($hint,$grid->defaultColumn('name')['label']);

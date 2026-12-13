@@ -10,7 +10,6 @@ use app\helpers\QueryHelper;
 use app\models\Comps;
 use app\models\CompsSearch;
 use app\models\LoginJournal;
-use app\models\Segments;
 use app\models\Techs;
 use yii\helpers\Html;
 
@@ -89,8 +88,7 @@ return [
 	'services_ids',
 	'tags' => ['filter'=>false],
 	'segments' => [
-		'filterAttribute' => 'segmentId',
-		'filter' => ($searchModel ?? null) instanceof CompsSearch ? Segments::fetchNames() : false,
+		'filterAttribute' => 'segmentName',
 		'preparePage' => [Comps::class, 'loadSegments'],
 		'contentOptions'=>['item_options'=>['static_view'=>false]],
 	],
