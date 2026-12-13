@@ -1,26 +1,14 @@
 <?php
 
-use yii\helpers\Html;
-use kartik\grid\GridView;
-
-use app\components\widgets\page\ModelWidget;
-/* @var $this yii\web\View */
+use app\components\gridColumns\ItemColumn;
+use app\models\Partners;
 
 return [
-	'sname' => [
-		'value'=>function($data) {return ModelWidget::widget(['model'=>$data,'options'=>['name'=>'medium']]);}
-	],
+	// В списке показываем короткое название, как в варианте medium у item.php.
+	'sname'=>['class'=>ItemColumn::class,'options'=>['name'=>'medium']],
 	'inn_kpp' => [
-		'value'=>function($data) {
-			$tokens=[];
-			if ($data->inn) $tokens[]=$data->inn;
-			if ($data->kpp) $tokens[]=$data->kpp;
-			return implode(' / ',$tokens);
-		}
+		'format'=>'text',
+		'value'=>static fn(Partners $model)=>implode(' / ',array_filter([$model->inn,$model->kpp])),
 	],
-	'comment'=>[
-		'format'=>'ntext'
-	],
+	'comment',
 ];
-
-

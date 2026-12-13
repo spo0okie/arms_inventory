@@ -41,6 +41,8 @@ class MaintenanceReqs extends ArmsModel
 
 	public static $title='Требования по обслуживанию';
 	public static $titles='Требования по обслуживанию';
+	/** Подсказка кнопки создания в общем списке. */
+	public static $addButtonHint='Добавить новый элемент';
 
 	public static function modelDescription(): string
 	{

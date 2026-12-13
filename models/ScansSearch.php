@@ -19,7 +19,6 @@ class ScansSearch extends Scans
     {
         return [
             [['id'], 'integer'],
-            [['descr'], 'safe'],
         ];
     }
 

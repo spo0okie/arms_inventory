@@ -30,7 +30,7 @@ class ContractsSearch extends Contracts
 	public function rules()
     {
         return [
-            [['id', 'parent', 'state_id'], 'integer'],
+            [['id', 'state_id'], 'integer'],
             [['fullname', 'comment','total','deliveryStatus','name','partners','users','date','pay_id'], 'safe'],
         ];
     }

@@ -29,7 +29,7 @@ class SchedulesAclSearch extends Schedules
         return [
             [['id'], 'integer'],
 			['archived','boolean'],
-            [['name', 'comment', 'created_at','objects','resources','aclPartners','accessTypes','acePartners','aceDepartments'], 'safe'],
+            [['name','objects','resources','aclPartners','accessTypes','acePartners','aceDepartments'], 'safe'],
         ];
     }
 

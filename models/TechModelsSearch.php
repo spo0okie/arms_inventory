@@ -2,10 +2,9 @@
 
 namespace app\models;
 
-use Yii;
+use app\helpers\QueryHelper;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
-use app\models\TechModels;
 
 /**
  * TechModelsSearch represents the model behind the search form of `app\models\TechModels`.
@@ -47,7 +46,7 @@ class TechModelsSearch extends TechModels
         //type.marker — жадная загрузка цветового маркера категории (issue #141)
         $query = TechModels::find()->joinWith(['type.marker','manufacturer']);
 
-        // add conditions that should always apply here
+        QueryHelper::filterArchived($query,$this->archived);
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,

@@ -17,7 +17,6 @@ class SegmentsSearch extends Segments
     public function rules()
     {
         return [
-            //[['id', 'archived'], 'integer'],
             [['name', 'description',], 'safe'],
         ];
     }
@@ -44,7 +43,7 @@ class SegmentsSearch extends Segments
 			//жадная загрузка цветового маркера (issue #141)
 			->with('marker');
 
-        // add conditions that should always apply here
+        QueryHelper::filterArchived($query,$this->archived);
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
@@ -58,10 +57,6 @@ class SegmentsSearch extends Segments
             return $dataProvider;
         }
 	
-		if (!$this->archived) {
-			$query->andWhere(['IFNULL(segments.archived,0)'=>0]);
-		}
-
         $query
 			->andFilterWhere(QueryHelper::querySearchString('segments.name', $this->name))
 			->andFilterWhere(QueryHelper::querySearchString('segments.description', $this->description));

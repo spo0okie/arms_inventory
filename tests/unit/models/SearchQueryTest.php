@@ -2,7 +2,9 @@
 
 namespace tests\unit\models;
 
+use app\controllers\ArmsBaseController;
 use app\helpers\ModelHelper;
+use app\helpers\StringHelper;
 use Codeception\Test\Unit;
 use Yii;
 use yii\base\Model;
@@ -12,7 +14,7 @@ use yii\helpers\FileHelper;
 use yii\validators\EachValidator;
 use yii\validators\RangeValidator;
 
-/** Проверяет разрешение имён в реальных запросах списков, в том числе при пустой выдаче. */
+/** Проверяет загрузку параметров поиска и разрешение имён в реальных запросах списков. */
 class SearchQueryTest extends Unit
 {
 	/** ModelHelper по умолчанию исключает Search, поэтому передаём ему именно эти файлы. */
@@ -27,6 +29,12 @@ class SearchQueryTest extends Unit
 		}
 	}
 
+	/** Даже у модели без объявленных сценариев проверяем запрос списка по умолчанию. */
+	private function scenarioNames(string $class): array
+	{
+		return array_keys((new $class())->scenarios()) ?: [Model::SCENARIO_DEFAULT];
+	}
+
 	/** Непустой ввод активирует условие. Для проверки имён столбцов совпадения не нужны. */
 	private function sample(Model $model,string $field): mixed
 	{
@@ -36,6 +44,63 @@ class SearchQueryTest extends Unit
 		}
 		// Существующий id может загрузить связи записи в другие поля поисковой модели.
 		return $field==='id' ? PHP_INT_MAX : '1';
+	}
+
+	/** Передаём один параметр в том же формате, что и фильтр в URL списка. */
+	private function filterParams(Model $model,string $field): array
+	{
+		$input=[$field=>$this->sample($model,$field)];
+		$form=$model->formName();
+		return $form==='' ? $input : [$form=>$input];
+	}
+
+	/**
+	 * Каждое разрешённое в сценарии поле должно принимать ввод через Model::load().
+	 * @dataProvider searchModels
+	 */
+	public function testSearchAttributesLoad(string $class): void
+	{
+		$errors=[];
+		foreach ($this->scenarioNames($class) as $scenario) {
+			$model=new $class(['scenario'=>$scenario]);
+			foreach ($model->safeAttributes() as $field) {
+				// Изолируем сеттеры, которые при загрузке заполняют и другие поля модели.
+				$target=new $class(['scenario'=>$scenario]);
+				try {
+					if (!$target->load($this->filterParams($target,$field))) {
+						$errors[]="$scenario / $field — модель не приняла параметры формы";
+					}
+				} catch (\Throwable $e) {
+					$errors[]="$scenario / $field — ".$e->getMessage();
+				}
+			}
+		}
+		$this->assertEmpty($errors,implode("\n",$errors));
+	}
+
+	/** Штатный actionIndex переключает archived даже при отсутствии архивных строк в БД. */
+	public function testArchiveSwitchChangesQuery(): void
+	{
+		$ignored=[];
+		foreach ($this->searchModels() as [$class]) {
+			$model=new $class();
+			if (!$model->hasAttribute('archived') && !$model->canSetProperty('archived')) continue;
+
+			// actionIndex ищет {modelClass}Search. Родитель Search может быть другой моделью.
+			$controller=StringHelper::class2Controller(substr($class,0,-strlen('Search')));
+			if (!method_exists($controller,'actionIndex')) continue;
+			$index=new \ReflectionMethod($controller,'actionIndex');
+			if ($index->getDeclaringClass()->getName()!==ArmsBaseController::class) continue;
+
+			// Сравниваем SQL с подставленными параметрами. Число строк может совпадать.
+			$model->archived=false;
+			$active=$model->search([])->query->createCommand()->rawSql;
+			$model=new $class();
+			$model->archived=true;
+			$all=$model->search([])->query->createCommand()->rawSql;
+			if ($active===$all) $ignored[]=$class;
+		}
+		$this->assertEmpty($ignored,'Переключение архива не меняет SQL у '.implode(', ',$ignored));
 	}
 
 	/** Строит запрос заново для каждой сортировки, поскольку она может добавлять свои JOIN. */
@@ -71,10 +136,9 @@ class SearchQueryTest extends Unit
 	{
 		$layouts=(new \ReflectionMethod($model,'search'))->getNumberOfParameters()>1 ? [null,[]] : [null];
 		foreach ($model->safeAttributes() as $field) {
-			// В старых rules() встречаются удалённые поля и геттеры без сеттера.
+			// Ошибки записи диагностирует testSearchAttributesLoad до проверки SQL.
 			if (!$model->canSetProperty($field)) continue;
-			$input=[$field=>$this->sample($model,$field)];
-			$params=$model->formName()==='' ? $input : [$model->formName()=>$input];
+			$params=$this->filterParams($model,$field);
 			// Параметр из URL остаётся активным и после скрытия колонки.
 			foreach ($layouts as $columns) {
 				yield $field.($columns===null?'':' (скрыт)')=>[$params,$columns];
@@ -98,8 +162,7 @@ class SearchQueryTest extends Unit
 		$original=Yii::$app->request->getQueryParams();
 		$errors=[];
 		try {
-			$model=new $class();
-			foreach (array_keys($model->scenarios() ?: [Model::SCENARIO_DEFAULT=>[]]) as $scenario) {
+			foreach ($this->scenarioNames($class) as $scenario) {
 				$model=new $class(['scenario'=>$scenario]);
 				$provider=$this->checkQuery($model,[],null);
 				foreach ($this->cases($model,$provider) as $label=>$arguments) {

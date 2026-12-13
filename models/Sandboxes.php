@@ -22,8 +22,10 @@ use yii\db\ActiveQuery;
 class Sandboxes extends ArmsModel
 {
 
-public static $title='Песочница';
-public static $titles='Песочницы';
+	public static $title='Песочница';
+	public static $titles='Песочницы';
+	/** Подсказка кнопки создания в общем списке. */
+	public static $addButtonHint='Добавить новый элемент';
 
 	public static function modelDescription(): string
 	{

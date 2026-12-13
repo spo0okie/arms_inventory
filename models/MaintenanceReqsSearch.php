@@ -42,7 +42,7 @@ class MaintenanceReqsSearch extends MaintenanceReqs
     {
         $query = MaintenanceReqs::find();
 
-        // add conditions that should always apply here
+        QueryHelper::filterArchived($query,$this->archived);
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,

@@ -33,6 +33,8 @@ class Partners extends ArmsModel
 
 	public static $title="Контрагент";
 	public static $titles="Контрагенты";
+	/** Подпись кнопки создания в общем списке. */
+	public static $addButtonText='Новый';
 
 	public static function modelDescription(): string
 	{

@@ -5,12 +5,22 @@ namespace app\helpers;
 
 
 use yii\data\ActiveDataProvider;
+use yii\db\ActiveQuery;
 use yii\db\Expression;
 use yii\helpers\StringHelper;
 
 /** Условия фильтрации, разбор поисковых выражений и связи для сортировки списков. */
 class QueryHelper
 {
+	/** Фильтр штатного переключателя для основной таблицы без псевдонима с полем archived. */
+	public static function filterArchived(ActiveQuery $query, ?bool $showArchived): void
+	{
+		// Включённый архив дополняет активные записи. У старых активных записей флаг бывает NULL.
+		if ($showArchived) return;
+		$field=$query->modelClass::tableName().'.archived';
+		$query->andWhere(["IFNULL($field,0)"=>0]);
+	}
+
 	/**
 	 * Присоединяет к запросу страницы только одиночные связи выбранной сортировки.
 	 * @param array<string,string> $relations Атрибут сортировки => путь связи Yii.

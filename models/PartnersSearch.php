@@ -25,7 +25,7 @@ class PartnersSearch extends Partners
     {
         return [
             [['id'], 'integer'],
-            [['inn', 'kpp', 'ogrn', 'uname', 'bname', 'comment','sname','inn_kpp'], 'safe'],
+            [['inn', 'kpp', 'uname', 'bname', 'comment','sname','inn_kpp'], 'safe'],
         ];
     }
 

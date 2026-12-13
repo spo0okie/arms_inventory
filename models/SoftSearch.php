@@ -21,7 +21,7 @@ class SoftSearch extends Soft
     {
         return [
             [['id', 'manufacturers_id','soft_lists_ids'], 'integer'],
-            [['descr', 'comment', 'items', 'created_at'], 'safe'],
+            [['descr', 'comment', 'items'], 'safe'],
         ];
     }
 
@@ -105,7 +105,6 @@ class SoftSearch extends Soft
         $filter->andFilterWhere([
             'soft.id' => $this->id,
             'soft.manufacturers_id' => $this->manufacturers_id,
-			//'created_at' => $this->created_at,
 			'soft_in_lists.list_id' => $this->soft_lists_ids,
         ]);
 		
