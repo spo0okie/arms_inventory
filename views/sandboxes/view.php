@@ -1,9 +1,6 @@
 <?php
 
-use app\components\DynaGridWidget;
 use app\components\TabsWidget;
-use app\models\Comps;
-use yii\data\ArrayDataProvider;
 use yii\helpers\Html;
 use yii\web\YiiAsset;
 
@@ -16,26 +13,15 @@ $this->title = $model->name;
 //крошки собираются автоматически в layout (views/layouts/main.php)
 YiiAsset::register($this);
 
-$badge='<span class="badge rounded-pill p-1 m-1 bg-secondary opacity-25">';
-
 $tabs=[];
-
-$tabs[]=[
-	'id'=>'computers',
-	'label'=>'ОС / ВМ '.$badge.count($model->comps).'</span>',
-	'content'=>DynaGridWidget::widget([
-		'id' => 'reqs-comps',
-		'header' => false,
-		'columns' => require Yii::getAlias('@app').'/views/comps/columns.php',
-		//'defaultOrder' => ['name','ip','mac','os','updated_at','arm_id','places_id','raw_version'],
-		'createButton' => Html::a('Добавить', ['comps/create','Comps'=>['sandbox_id'=>$model->id]], [
-			'class' => 'btn btn-success open-in-modal-form',
-			'data-reload-page-on-submit'=>1
-		]),
-		'dataProvider' => new ArrayDataProvider(['allModels'=>$model->comps]),
-		'model' => new Comps()
+$tabs[]=TabsWidget::dynagridTab('computers','ОС / ВМ',$model->getComps(),[
+	'id'=>'reqs-comps',
+	'columns'=>require __DIR__.'/../comps/columns.php',
+	'createButton'=>Html::a('Добавить',['comps/create','Comps'=>['sandbox_id'=>$model->id]],[
+		'class'=>'btn btn-success open-in-modal-form',
+		'data-reload-page-on-submit'=>1
 	]),
-];
+]);
 ?>
 <div class="sandboxes-view">
 	<?= $this->render('card',['model'=>$model]) ?>

@@ -1,25 +1,19 @@
 <?php
 
-use app\components\DynaGridWidget;
 use app\components\ModelFieldWidget;
 use app\components\TabsWidget;
-use app\models\Techs;
 use app\models\Users;
 use app\models\UsersSearch;
-use yii\data\ArrayDataProvider;
 use yii\helpers\Html;
 use yii\helpers\Url;
 use yii\web\YiiAsset;
 
 /* @var $this yii\web\View */
 /* @var $model app\models\Partners */
-/* @var $contracts app\models\Contracts[] */
 /* @var $dataProvider yii\data\ActiveDataProvider */
 /* @var $searchModel UsersSearch */
 
 Url::remember();
-
-if (!isset($contracts)) $contracts=$model->docs;
 
 $this->title = $model->sname;
 //крошки собираются автоматически в layout (views/layouts/main.php)
@@ -52,47 +46,27 @@ $tabs[]=[
 	'headerOptions'=>['class'=>!count($model->orgStructs)?'muted-tab':''],
 ];
 
-$tabs[]=[
-	'id'=>'users',
-	'label'=>'Сотрудники'
-		.TabsWidget::badgeStart.$dataProvider->totalCount.TabsWidget::badgeEnd,
-	'content'=>DynaGridWidget::widget([
-		'id' => 'org-struct-users-index',
-		'columns' => require __DIR__.'/../users/columns.php',
-		'header' => false,
-		'defaultOrder' => Users::$defaultColumns,
-		'createButton' => Html::a('Новый '.Users::$title,[
-			'users/create','Users[org_id]'=>$model->id
-		],[
-			'class'=>'btn btn-success open-in-modal-form',
-			'data-reload-page-on-submit'=>1
-		]),
-		'dataProvider' => $dataProvider,
-		'filterModel' => $searchModel,
+$tabs[]=TabsWidget::dynagridTab('users','Сотрудники',$dataProvider,[
+	'columns'=>require __DIR__.'/../users/columns.php',
+	'defaultOrder'=>Users::$defaultColumns,
+	'filterModel'=>$searchModel,
+	'createButton'=>Html::a('Новый '.Users::$title,[
+		'users/create','Users[org_id]'=>$model->id
+	],[
+		'class'=>'btn btn-success open-in-modal-form',
+		'data-reload-page-on-submit'=>1
 	]),
-	'headerOptions'=>['class'=>!$dataProvider->totalCount?'muted-tab':''],
-];
+]);
 
-$tabs[]=[
-	'id'=>'techs',
-	'label'=>'Оборудование'
-		//relationForGrid: жадная загрузка связей под видимые колонки грида
-		//(join-аннотации attributeData), иначе каждая строка грузит связи отдельными запросами
-		.TabsWidget::badgeStart.count($model->relationForGrid('techs','partners-techs-list')).TabsWidget::badgeEnd,
-	'content'=>DynaGridWidget::widget([
-		'id' => 'partners-techs-list',
-		'header' => false,
-		'columns' => require __DIR__.'/../techs/columns.php',
-		'dataProvider' => new ArrayDataProvider(['allModels'=>$model->techs]),
-		'model' => new Techs()
-	]),
-	'headerOptions'=>['class'=>!count($model->techs)?'muted-tab':''],
-];
+$tabs[]=TabsWidget::dynagridTab('techs','Оборудование',$model->getTechs(),[
+	'id'=>'partners-techs-list',
+	'columns'=>require __DIR__.'/../techs/columns.php',
+]);
 
 $tabs[]=[
 	'id'=>'docs',
 	'label'=>'Документы'
-		.TabsWidget::badgeStart.count($contracts).TabsWidget::badgeEnd,
+		.TabsWidget::badgeStart.count($model->docs).TabsWidget::badgeEnd,
 	'content'=>ModelFieldWidget::widget([
 		'model'=>$model,
 		'field'=>'docs',
@@ -100,7 +74,7 @@ $tabs[]=[
 		'item_options'=>['partner'=>false,'show_payment'=>true],
 		'glue'=>'<br/>'
 	]),
-	'headerOptions'=>['class'=>!count($contracts)?'muted-tab':''],
+	'headerOptions'=>['class'=>!count($model->docs)?'muted-tab':''],
 ];
 
 $this->params['navTabs']=$tabs;

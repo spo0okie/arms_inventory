@@ -10,23 +10,18 @@ use yii\helpers\Url;
 /* @var $this yii\web\View */
 /* @var $searchModel app\models\ServicesSearch */
 /* @var $dataProvider yii\data\ActiveDataProvider */
-/* @var $models Services[] */
 /* @var $switchParentCount */
 /* @var $switchArchivedCount */
 
 Url::remember();
 $this->title = Services::$titles;
 //крошки собираются автоматически в layout (views/layouts/main.php)
-$models=$dataProvider->models;
 
 $showChildren=Yii::$app->request->get('showChildren',false);
 
 $childrenLabel=$showChildren?'Скрыть дочерние сервисы':'Показать дочерние сервисы';
 $childrenUrl=array_merge(['index'],Yii::$app->request->get());
 $childrenUrl['showChildren']=!$showChildren;
-
-$renderer=$this;
-
 
 //признак того что в форму поиска вбиты данные
 $filtered=false;

@@ -2,21 +2,11 @@
 
 use app\components\DynaGridWidget;
 use app\models\MaintenanceJobs;
-use app\models\Services;
 use yii\helpers\Html;
 
 /* @var $this yii\web\View */
-/* @var $searchModel app\models\ServicesSearch */
-/* @var $dataProvider yii\data\ActiveDataProvider */
-/* @var $models Services[] */
-/* @var $model Services */
-/* @var $switchParentCount */
-/* @var $switchArchivedCount */
-
-
-$renderer=$this;
-
-
+/* @var $dataProvider yii\data\ArrayDataProvider */
+/* @var $model MaintenanceJobs */
 
 // Добавляем JS-код в страницу
 $this->registerJs(<<<JS
@@ -65,6 +55,8 @@ JS
 
 	<?= DynaGridWidget::widget([
 		'id' => 'maintenance-jobs-index',
+		// Настройки вкладки принимает карточка, а это действие возвращает только дерево.
+		'pageUrl'=>['/maintenance-jobs/view','id'=>$model->id],
 		'header' => Html::encode($this->title),
 		'columns' => require 'columns.php',
 		'createButton' => null,

@@ -1,6 +1,5 @@
 <?php
 
-use app\components\DynaGridWidget;
 use app\components\TabsWidget;
 use app\components\widgets\page\CornerWidget;
 use app\components\TextFieldWidget;
@@ -64,9 +63,6 @@ $this->params['headerContent'] =
 		.'</div>'
 	.'</div>';
 
-$cookieTabName='networks-view-tab-'.$model->id;
-
-
 $tabs=[];
 
 $tabs[]=[
@@ -75,28 +71,9 @@ $tabs[]=[
 	'content'=>$this->render('ip-table',['model'=>$model]),
 ];
 
-DynaGridWidget::handleSave('network-connections-list');
-
-$tabs[]=[
-	'id'=>'incomingConnections',
-	'label'=>'Вх. соединения <i title="настройки таблицы" data-bs-toggle="modal" data-bs-target="#network-connections-list-grid-modal" class="small fas fa-wrench fa-fw"></i>',
-	'content'=><<<HTML
-		<div id="incomingConnectionsList">
-		
-			<div class="spinner-border" role="status">
-				<span class="visually-hidden">Loading...</span>
-			</div>
-		</div>
-		<script>
-			$(document).ready(function() {
-				$.get(armsUrlBase+"/networks/incoming-connections-list?id={$model->id}", function(data) {
-				    jQuery("#incomingConnectionsList").hide().html(data);
-				    setTimeout(function (){jQuery("#incomingConnectionsList").fadeToggle();ExpandableCardInitAll();},500)
-				})
-			})
-		</script>
-HTML,
-];
+$tabs[]=TabsWidget::asyncDynagridTab('incomingConnections','network-connections-list','Вх. соединения',
+	['/networks/incoming-connections-list','id'=>$model->id]
+);
 
 if ($notepad&&!$notepadCompact) {
 	$tabs[]=[

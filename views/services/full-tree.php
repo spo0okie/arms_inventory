@@ -9,17 +9,12 @@ use yii\helpers\Url;
 /* @var $this yii\web\View */
 /* @var $searchModel app\models\ServicesSearch */
 /* @var $dataProvider yii\data\ActiveDataProvider */
-/* @var $models Services[] */
 /* @var $switchParentCount */
 /* @var $switchArchivedCount */
 
 Url::remember();
 $this->title = Services::$titles.' (Дерево)';
 $this->params['breadcrumbs'][] = $this->title;
-$models=$dataProvider->models;
-
-
-$renderer=$this;
 
 //признак того что в форму поиска вбиты данные
 $filtered=false;

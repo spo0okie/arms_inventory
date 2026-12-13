@@ -10,7 +10,10 @@ use Yii;
 use yii\base\InvalidConfigException;
 use yii\base\UnknownPropertyException;
 use yii\bootstrap5\Tabs;
+use yii\data\ActiveDataProvider;
+use yii\db\ActiveQuery;
 use yii\helpers\Html;
+use yii\helpers\Json;
 use yii\helpers\Url;
 
 class TabsWidget extends Tabs
@@ -22,6 +25,46 @@ class TabsWidget extends Tabs
 	public const badgeEnd='</span>';
 	
 	
+	/**
+	 * Собирает вкладку со счётчиком из связи или готового поиска.
+	 * Для связи id задаётся в настройках таблицы, для поиска — при создании провайдера.
+	 */
+	public static function dynagridTab(string $id,string $label,ActiveQuery|ActiveDataProvider $source,array $grid): array
+	{
+		// Без прототипа DynaGrid попытается прочитать первую строку до применения размера страницы.
+		$query=$source instanceof ActiveQuery ? $source : $source->query;
+		$grid['model']??=$grid['filterModel']??new $query->modelClass();
+		if ($source instanceof ActiveQuery) {
+			/** @var ArmsModel $model */
+			$model=$grid['model'];
+			$columns=DynaGridWidget::fetchVisibleAttributes($model,$grid['id'],$grid['defaultOrder']??null);
+			$source->with($model->attributesJoins($columns));
+			// Сохраняем порядок связи, при равенстве значений разбиваем на страницы по ключу.
+			foreach ($model::primaryKey() as $key) $source->addOrderBy([$model::tableName().'.'.$key=>SORT_ASC]);
+			$source=new ActiveDataProvider(['id'=>$grid['id'],'query'=>$source,'sort'=>false]);
+		}
+		// При смене вкладки мышью в адресе ещё может оставаться tab от предыдущей.
+		$pagination=$source->getPagination();
+		foreach ([$pagination,$source->getSort()] as $navigation) {
+			if ($navigation) $navigation->params=['tab'=>$id]+($navigation->params??Yii::$app->request->queryParams);
+		}
+		if ($pagination) {
+			$pagination->defaultPageSize=Yii::$app->getModule('dynagrid')->defaultPageSize;
+			$grid['useProviderPageSize']=true;
+		}
+		if (isset($grid['filterModel'])) {
+			$grid['gridOptions']['filterUrl']??=Url::current(['tab'=>$id]+($pagination?[$pagination->pageParam=>null]:[]));
+		}
+		// Только счётчик. Строки запросит сам DynaGrid после чтения сохранённой раскладки.
+		$count=$source->getTotalCount();
+		return [
+			'id'=>$id,
+			'label'=>$label.self::badgeStart.$count.self::badgeEnd,
+			'headerOptions'=>['class'=>$count?'':'muted-tab'],
+			'content'=>DynaGridWidget::widget($grid+['id'=>$source->id,'dataProvider'=>$source,'header'=>false]),
+		];
+	}
+
 	public static function attrTabLabel($model,$attr,$view)
 	{
 		[$title,$options]=ModelFieldWidget::fieldTitle($model,$attr,$view);
@@ -108,50 +151,34 @@ class TabsWidget extends Tabs
 	 * Если в заголовке вкладки будет span с классом count, а в ответе сервера будет X-Pagination-Total-Count,
 	 * то заполнит это поле количеством элементов, которые вернулись в ответе.
 	 * @param string $tab ID вкладки
-	 * @param string $url URL для AJAX запроса, который вернет содержимое вкладки
+	 * @param string|array $url URL для AJAX запроса, который вернет содержимое вкладки
 	 * @return string
 	 */
 	public static function ajaxLoadItems($tab,$url) {
-		if (is_array($url)) $url= Url::to($url);
+		$url=Json::htmlEncode(Url::to($url));
+		$badge=self::badgeStart.self::badgeEnd;
 		return <<<HTML
 			<div id="{$tab}Content">
 				<div class="spinner-border" role="status">
-					<span class="visually-hidden">Loading...</span>
+					<span class="visually-hidden">Загрузка…</span>
 				</div>
 			</div>
 			<script>
-				$(document).ready(function() {
-					$.ajax({
-						url: "{$url}",
-						method: "GET",
-						success: function(data, textStatus, jqXHR) {
-							const totalCount = jqXHR.getResponseHeader("X-Pagination-Total-Count");
-				
-							// Обновляем содержимое
-							jQuery("#{$tab}Content").hide().html(data);
-							setTimeout(function () {
-								jQuery("#{$tab}Content").fadeToggle();
-								ExpandableCardInitAll();
-							}, 500);
+				jQuery(function () {
+					jQuery.get({$url}, function (data, status, xhr) {
+						const content = jQuery("#{$tab}Content");
+						content.hide().html(data);
+						setTimeout(function () {
+							content.fadeIn();
+							ExpandableCardInitAll();
+						}, 500);
 
-                            //ищем
-							const \$li = $("li#tab-{$tab}");
-				            const \$countSpan = \$li.find("a span.count");
-                            
-                            if (totalCount !== null && \$countSpan.length) {
-                                const bg= totalCount === "0" ? "bg-warning" : "bg-warning";
-                				\$countSpan.html(`
-                    				<span class="badge rounded-pill \${bg} px-1 mx-1">\${totalCount}</span>
-                				`);
-            				}
-
-							// Затемняем вкладку, если строк 0
-							if (totalCount === "0") {
-								\$li.addClass("muted-tab"); // Пример класса
-							} else {
-								\$li.removeClass("muted-tab");
-							}
-						}
+						// Деревья и отдельные отчёты могут возвращать только HTML без счётчика.
+						const count = xhr.getResponseHeader("X-Pagination-Total-Count");
+						if (count === null) return;
+						const item = jQuery("li#tab-{$tab}");
+						item.toggleClass("muted-tab", count === "0");
+						item.find("a span.count").empty().append(jQuery('{$badge}').text(count));
 					});
 				});
 			</script>

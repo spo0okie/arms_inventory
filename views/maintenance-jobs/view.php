@@ -1,14 +1,7 @@
 <?php
 
-use app\components\DynaGridWidget;
-use app\components\ModelFieldWidget;
 use app\components\TabsWidget;
 use app\components\widgets\page\ModelWidget;
-use app\models\Comps;
-use app\models\MaintenanceJobs;
-use app\models\Services;
-use app\models\Techs;
-use yii\data\ArrayDataProvider;
 use yii\helpers\Html;
 use yii\helpers\Url;
 use yii\web\YiiAsset;
@@ -26,77 +19,30 @@ $this->params['headerContent']=$this->render('header',['model'=>$model]);
 
 
 $tabs=[];
-$badge='<span class="badge rounded-pill p-1 m-1 bg-secondary opacity-25">';
 
-DynaGridWidget::handleSave('maintenance-jobs-index');
-$tabs[]=[
-	'id'=>'children',
-	'label'=> 'Состав'
-		.'<i title="настройки таблицы" data-bs-toggle="modal" data-bs-target="#maintenance-jobs-index-grid-modal" class="small fas fa-wrench fa-fw"></i>',
-	'content'=>Html::a('Добавить дочернюю операцию',[
-			'create','MaintenanceJobs'=>['parent_id'=>$model->id]
-		],[
-			'class'=>'badge text-bg-success m-0'
-		]).<<<HTML
-		<div id="mainenanceChildrenTree">
-		
-			<div class="spinner-border" role="status">
-				<span class="visually-hidden">Loading...</span>
-			</div>
-		</div>
-		<script>
-			$(document).ready(function() {
-				$.get(armsUrlBase+"/maintenance-jobs/children-tree?id={$model->id}", function(data) {
-				    jQuery("#mainenanceChildrenTree").hide().html(data);
-				    setTimeout(function (){jQuery("#mainenanceChildrenTree").fadeToggle();ExpandableCardInitAll();},500)
-				})
-			})
-		</script>
-HTML,
-];
+$tabs[]=TabsWidget::asyncDynagridTab('children','maintenance-jobs-index','Состав',
+	['/maintenance-jobs/children-tree','id'=>$model->id],
+	Html::a('Добавить дочернюю операцию',[
+		'create','MaintenanceJobs'=>['parent_id'=>$model->id]
+	],[
+		'class'=>'badge text-bg-success m-0'
+	])
+);
 
-//relationForGrid: жадная загрузка связей под видимые колонки грида
-//(join-аннотации attributeData), иначе каждая строка грузит связи отдельными запросами
-//для корректной работы columns надо чтобы была определена переменная
-$dataProvider=new ArrayDataProvider(['allModels'=>$model->relationForGrid('services','job-services')]);
-$tabs[]=[
-	'id'=>'services',
-	'label'=>'Сервисы '.$badge.count($model->services).'</span>',
-	'content'=>DynaGridWidget::widget([
-		'id' => 'job-services',
-		'header' => false,
-		'columns' => require Yii::getAlias('@app').'/views/services/columns.php',
-		//'defaultOrder' => ['name','ip','mac','os','updated_at','arm_id','places_id','raw_version'],
-		'dataProvider' => $dataProvider,
-		'model' => new Services()
-	]),
-];
+$tabs[]=TabsWidget::dynagridTab('services','Сервисы',$model->getServices(),[
+	'id'=>'job-services',
+	'columns'=>require __DIR__.'/../services/columns.php',
+]);
 
-$tabs[]=[
-	'id'=>'computers',
-	'label'=>'ОС / ВМ '.$badge.count($model->relationForGrid('comps','job-comps')).'</span>',
-	'content'=>DynaGridWidget::widget([
-		'id' => 'job-comps',
-		'header' => false,
-		'columns' => require Yii::getAlias('@app').'/views/comps/columns.php',
-		//'defaultOrder' => ['name','ip','mac','os','updated_at','arm_id','places_id','raw_version'],
-		'dataProvider' => new ArrayDataProvider(['allModels'=>$model->comps]),
-		'model' => new Comps()
-	]),
-];
+$tabs[]=TabsWidget::dynagridTab('computers','ОС / ВМ',$model->getComps(),[
+	'id'=>'job-comps',
+	'columns'=>require __DIR__.'/../comps/columns.php',
+]);
 
-$tabs[]=[
-	'id'=>'techs',
-	'label'=>'Оборудование '.$badge.count($model->relationForGrid('techs','job-techs')).'</span>',
-	'content'=>DynaGridWidget::widget([
-		'id' => 'job-techs',
-		'header' => false,
-		'columns' => require Yii::getAlias('@app').'/views/techs/columns.php',
-		//'defaultOrder' => ['name','ip','mac','os','updated_at','arm_id','places_id','raw_version'],
-		'dataProvider' => new ArrayDataProvider(['allModels'=>$model->techs]),
-		'model' => new Techs()
-	]),
-];
+$tabs[]=TabsWidget::dynagridTab('techs','Оборудование',$model->getTechs(),[
+	'id'=>'job-techs',
+	'columns'=>require __DIR__.'/../techs/columns.php',
+]);
 
 if (is_object($model->scheduleRecursive)) {
 	$tabs[]=[

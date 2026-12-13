@@ -8,56 +8,17 @@ use app\components\UrlListWidget;
 use app\models\Services;
 
 use app\components\widgets\page\ModelWidget;
-/* @var $this yii\web\View */
-/* @var $searchModel app\models\ServicesSearch */
-/* @var $dataProvider yii\data\ActiveDataProvider */
-/* @var $models Services[] */
+use yii\helpers\Html;
 
-//if (!isset($columns)) $columns=['name','sites','segment','providingSchedule','supportSchedule','responsible','compsAndTechs'];
-
-$renderer=$this;
-
-//Суммы
-$totalSites=[];
-$totalSegments=[];
-$totalSupport=[];
-$totalComps=[];
-$totalTechs=[];
-
-foreach ($dataProvider->models as $service) {
-	/* @var $service Services */
-	
-	if (is_object($service->segmentRecursive)) {
-		$totalSegments[$service->segmentRecursive->id]=$service->segmentRecursive;
+/** Короткий список показываем сразу, длинный раскрываем в собственной ячейке. */
+$renderTotal=static function(array $items,string $unit): string {
+	if (!$items) return '';
+	$content=ListObjectsWidget::inline($items,['short'=>true]);
+	if (count($items)>10) {
+		$content=Html::tag('details',Html::tag('summary','Показать '.count($items).' '.$unit).$content);
 	}
-	
-	if (is_object($service->responsibleRecursive)) if (!isset($totalSupport[$service->responsibleRecursive->id]))
-		$totalSupport[$service->responsibleRecursive->id]=$service->responsibleRecursive;
-
-	if (is_array($service->supportRecursive))
-		foreach ($service->supportRecursive as $user) if (!isset($totalSupport[$user->id]))
-			$totalSupport[$user->id]=$user;
-	
-	if (is_array($service->comps))
-		foreach ($service->comps as $comp) if (!isset($totalComps[$comp->id]))
-			$totalComps[$comp->id]=$comp;
-
-	if (is_array($service->techs))
-		foreach ($service->techs as $tech) if (!isset($totalTechs[$tech->id]))
-		$totalTechs[$tech->id]=$tech;
-}
-
-$totalSupportRendered=ListObjectsWidget::inline($totalSupport,['short'=>true]);
-if (count($totalSupport)>10)
-	$totalSupportRendered='<span onclick="{$(this).hide();$(\'#segmentsSupportTotal\').show()}">Показать '.count($totalSupport).' человек</span>'.
-		'<span id="segmentsSupportTotal" style="display: none">'.$totalSupportRendered.'</span>';
-
-$totalCompsAndTechsRendered=ListObjectsWidget::inline(array_merge($totalComps,$totalTechs),['short'=>true]);
-if ((count($totalComps)+count($totalTechs))>10)
-	$totalCompsAndTechsRendered='<span onclick="$(this).hide();$(\'#segmentsCompsAndTechsTotal\').show()">Показать '.(count($totalComps)+count($totalTechs)).' элементов</span>'.
-		'<span id="segmentsCompsAndTechsTotal" style="display: none">'.$totalCompsAndTechsRendered.'</span>';
-
-
+	return 'На странице<br>'.$content;
+};
 
 //формируем список столбцов для рендера
 return [
@@ -115,7 +76,15 @@ return [
 			
 			return '<div class="d-flex flex-wrap">'. implode(' ', $output).'</div>';
 		},
-		'footer'=>$totalSupportRendered,
+		// В итог входят ответственные за сервис и его поддержка, без отдельной группы инфраструктуры.
+		'footer'=>static function(array $rows) use ($renderTotal): string {
+			$users=[];
+			foreach ($rows as $service) {
+				if ($user=$service->responsibleRecursive) $users[$user->id]??=$user;
+				foreach ($service->supportRecursive??[] as $user) $users[$user->id]??=$user;
+			}
+			return $renderTotal($users,'человек');
+		},
 	],
 	'arms' => [
 		'value' => function ($data) {
@@ -150,7 +119,15 @@ return [
 				$output[] = '<div class="pe-2">'.ModelWidget::widget(['model'=>$tech,'options'=>['static_view'=>true]]).'</div>';
 			return '<div class="d-flex flex-wrap">'.implode(' ', $output).'</div>';
 		},
-		'footer' => $totalCompsAndTechsRendered,
+		// Одинаковые ID у ОС и оборудования обозначают разные объекты.
+		'footer'=>static function(array $rows) use ($renderTotal): string {
+			$comps=$techs=[];
+			foreach ($rows as $service) {
+				foreach ($service->comps as $comp) $comps[$comp->id]??=$comp;
+				foreach ($service->techs as $tech) $techs[$tech->id]??=$tech;
+			}
+			return $renderTotal(array_merge($comps,$techs),'элементов');
+		},
 		//'contentOptions'=>['class'=>'d-flex flex-row']
 	],
 	/*'places' => [
@@ -162,7 +139,7 @@ return [
 		},
 	],*/
 	'sites'=> [
-		'value' => function ($data) use ($renderer) {
+		'value' => function ($data) {
 			$output = [];
 			if (is_array($data->sitesRecursive)) foreach ($data->sitesRecursive as $site)
 				$output[] = '<div class="pe-2">'.ModelWidget::widget(['model'=>$site,'options'=>['short'=>true]]).'</div>';

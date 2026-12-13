@@ -37,13 +37,15 @@ class UsersSearch extends Users
     }
 
     /**
-     * Creates data provider instance with search query applied
+     * Поиск сотрудников с отдельными параметрами навигации для таблицы во вкладке.
      *
      * @param array $params
+     * @param array|null $columns Видимые поля для загрузки связей.
+     * @param string|null $providerId Идентификатор таблицы во вкладке.
      *
      * @return ActiveDataProvider
      */
-	public function search($params,$columns=null)
+	public function search($params,$columns=null,?string $providerId=null)
 	{
 		
 		[$query,$filter]=(new Users())->prepareSearch($columns);
@@ -79,6 +81,7 @@ class UsersSearch extends Users
         // add conditions that should always apply here
 
         $dataProvider = new ActiveDataProvider([
+            'id' => $providerId,
             'query' => $query,
         ]);
 
@@ -119,9 +122,10 @@ class UsersSearch extends Users
 			$query->where(static::tableName().'.id in ('.$filter->createCommand()->rawSql.')');
 		}
 		
-		// Передаём сортировку в конструктор, чтобы Yii сохранил параметр URL sort.
+		// Yii выбирает имя параметра сортировки по id в момент установки sort.
 		$totalQuery=clone $query;
 		$dataProvider=new ActiveDataProvider([
+			'id'=>$providerId,
 			'query'=>$query->groupBy('users.id'),
 			'totalCount'=>$totalQuery->count('distinct(users.id)'),
 			'sort'=>$sort,

@@ -159,7 +159,10 @@ class MaintenanceJobs extends ArmsModel
 				'hint'=>'С информацией по данному обслуживанию',
 				'typeClass'=>\app\types\UrlsType::class,
 			],
-			'objects' => ['Объекты','indexHint'=>'Обслуживаемые объекты','typeClass'=>\app\types\StringType::class],
+			'objects' => [
+				'Объекты','indexHint'=>'Обслуживаемые объекты','typeClass'=>\app\types\StringType::class,
+				'join'=>['comps','techs','services'],
+			],
 			'parent_id' => [
 				'Входит в состав',
 				'hint'=>'Если это обслуживание является частью более общего регламента,<br>'

@@ -323,6 +323,7 @@ class Services extends ArmsModel
 			],
 			'compsAndTechs'=> [
 				'Серв./Оборуд.',
+				'join'=>['comps','techs'],
 				'indexHint' => 'Серверы и оборудование на которых выполняется этот сервис',
 				'typeClass' => \app\types\LinkType::class,
 			],
@@ -379,7 +380,11 @@ class Services extends ArmsModel
 			//метаданные (getAttributeData strip 'Recursive') и рендерятся ModelFieldWidget
 			//is_inheritable дублирует флаг хранимых атрибутов (responsible_id и т.п.):
 			//прямая запись перехватывает getAttributeData раньше alias-резолюции loader->link
-			'responsible' => ['Ответственный','ref'=>Users::class,'is_inheritable'=>true],
+			'responsible' => [
+				'Ответственный','ref'=>Users::class,'is_inheritable'=>true,
+				// В одной колонке показываем обе группы поддержки сервиса.
+				'join'=>['responsible','support','infrastructureResponsible','infrastructureSupport'],
+			],
 			'support' => ['Поддержка','ref'=>Users::class, 'refMulti'=>true,'is_inheritable'=>true],
 			'infrastructureResponsible' => ['Отв. за инфраструктуру','ref'=>Users::class,'is_inheritable'=>true],
 			'infrastructureSupport' => ['Поддержка инфраструктуры','ref'=>Users::class, 'refMulti'=>true,'is_inheritable'=>true],

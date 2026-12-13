@@ -1,19 +1,11 @@
 <?php
 
-use app\components\DynaGridWidget;
 use app\components\LinkObjectWidget;
 use app\components\ModelFieldWidget;
 use app\components\TabsWidget;
 use app\components\widgets\page\CornerWidget;
-use app\components\TextFieldWidget;
-use app\models\Comps;
-use app\models\MaintenanceJobs;
-use app\models\Services;
-use app\models\Techs;
-use yii\data\ArrayDataProvider;
 use yii\helpers\Url;
 use yii\web\YiiAsset;
-use kartik\markdown\Markdown;
 
 /* @var $this yii\web\View */
 /* @var $model app\models\MaintenanceReqs */
@@ -59,61 +51,26 @@ $this->params['headerContent']=
 
 
 $tabs=[];
-$badge='<span class="badge rounded-pill p-1 m-1 bg-secondary opacity-25">';
 
+$tabs[]=TabsWidget::dynagridTab('services','Сервисы',$model->getServices(),[
+	'id'=>'reqs-services',
+	'columns'=>require __DIR__.'/../services/columns.php',
+]);
 
-$dataProvider=new ArrayDataProvider(['allModels'=>$model->services]);
-$tabs[]=[
-	'id'=>'services',
-	'label'=>'Сервисы '.$badge.count($model->services).'</span>',
-	'content'=>DynaGridWidget::widget([
-		'id' => 'reqs-services',
-		'header' => false,
-		'columns' => require Yii::getAlias('@app').'/views/services/columns.php',
-		//'defaultOrder' => ['name','ip','mac','os','updated_at','arm_id','places_id','raw_version'],
-		'dataProvider' => $dataProvider,
-		'model' => new Services()
-	]),
-];
+$tabs[]=TabsWidget::dynagridTab('computers','ОС / ВМ',$model->getComps(),[
+	'id'=>'reqs-comps',
+	'columns'=>require __DIR__.'/../comps/columns.php',
+]);
 
-$tabs[]=[
-	'id'=>'computers',
-	'label'=>'ОС / ВМ '.$badge.count($model->comps).'</span>',
-	'content'=>DynaGridWidget::widget([
-		'id' => 'reqs-comps',
-		'header' => false,
-		'columns' => require Yii::getAlias('@app').'/views/comps/columns.php',
-		//'defaultOrder' => ['name','ip','mac','os','updated_at','arm_id','places_id','raw_version'],
-		'dataProvider' => new ArrayDataProvider(['allModels'=>$model->comps]),
-		'model' => new Comps()
-	]),
-];
+$tabs[]=TabsWidget::dynagridTab('techs','Оборудование',$model->getTechs(),[
+	'id'=>'reqs-techs',
+	'columns'=>require __DIR__.'/../techs/columns.php',
+]);
 
-$tabs[]=[
-	'id'=>'techs',
-	'label'=>'Оборудование '.$badge.count($model->techs).'</span>',
-	'content'=>DynaGridWidget::widget([
-		'id' => 'reqs-techs',
-		'header' => false,
-		'columns' => require Yii::getAlias('@app').'/views/techs/columns.php',
-		//'defaultOrder' => ['name','ip','mac','os','updated_at','arm_id','places_id','raw_version'],
-		'dataProvider' => new ArrayDataProvider(['allModels'=>$model->techs]),
-		'model' => new Techs()
-	]),
-];
-
-$tabs[]=[
-	'id'=>'jobs',
-	'label'=>'Обслуживание '.$badge.count($model->jobs).'</span>',
-	'content'=>DynaGridWidget::widget([
-		'id' => 'reqs-jobs',
-		'header' => false,
-		'columns' => require Yii::getAlias('@app').'/views/maintenance-jobs/columns.php',
-		//'defaultOrder' => ['name','ip','mac','os','updated_at','arm_id','places_id','raw_version'],
-		'dataProvider' => new ArrayDataProvider(['allModels'=>$model->jobs]),
-		'model' => new MaintenanceJobs()
-	]),
-];
+$tabs[]=TabsWidget::dynagridTab('jobs','Обслуживание',$model->getJobs(),[
+	'id'=>'reqs-jobs',
+	'columns'=>require __DIR__.'/../maintenance-jobs/columns.php',
+]);
 
 TabsWidget::addWikiLinks($tabs,$model->links);
 
