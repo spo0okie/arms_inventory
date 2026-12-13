@@ -5,6 +5,7 @@ use app\components\ModelFieldWidget;
 use app\components\TableTreePrefixWidget;
 use app\components\TextFieldWidget;
 use app\components\UrlListWidget;
+use app\models\Places;
 use app\models\Services;
 
 use app\components\widgets\page\ModelWidget;
@@ -22,28 +23,13 @@ $renderTotal=static function(array $items,string $unit): string {
 
 //формируем список столбцов для рендера
 return [
-	'name' => [
-		'value' => function ($data) {
-			$name=ModelWidget::widget(['model'=>$data,'options'=>[
-				'noDelete'=>true,
-				'icon'=>true,
-				//если родитель показан в дереве выше, откусываем его имя/альяс из начала имени
-				'crop_parent'=>(bool)$data->treeDepth,
-			]]);
-			if ($data->treeDepth || count((array)$data->treeChildren)) {
-				return TableTreePrefixWidget::widget([
-						'prefix'=>$data->treePrefix,
-						'children'=>count($data->treeChildren)
-					])
-					.$name.'</span>';
-			}
-			return $name;
-		},
-		'contentOptions'=>function($data){return ['class'=>'name_col '.($data->treeDepth || count((array)$data->treeChildren)?
-			'tree-col p-0 overflow-hidden position-relative'
-			:''
-		) ];}
-	],
+	// Родитель уже показан выше только для вложенных строк дерева.
+	'name'=>TableTreePrefixWidget::nameColumn(
+		static fn(Services $service)=>ModelWidget::widget(['model'=>$service,'options'=>[
+			'noDelete'=>true,'icon'=>true,'crop_parent'=>(bool)$service->treeDepth,
+		]]),
+		connectChildren:true
+	),
 	'segment' => [
 		'value' => function ($data) {return ModelWidget::widget(['model'=>$data->segmentRecursive]);},
 	],
@@ -130,15 +116,9 @@ return [
 		},
 		//'contentOptions'=>['class'=>'d-flex flex-row']
 	],
-	/*'places' => [
-		'value' => function ($data) {
-			$output = [];
-			if (is_array($data->places)) foreach ($data->places as $place)
-				$output[] = ModelWidget::widget(['model'=>$place,'options'=>['short'=>true,'static_view'=>true]]);
-			return count($output) ? implode(', ', $output) : null;
-		},
-	],*/
 	'sites'=> [
+		// Для площадок нужны цепочки помещений всего поддерева. Читаем справочник один раз при показе колонки.
+		'preparePage'=>static fn()=>Places::cacheAllItems(),
 		'value' => function ($data) {
 			$output = [];
 			if (is_array($data->sitesRecursive)) foreach ($data->sitesRecursive as $site)

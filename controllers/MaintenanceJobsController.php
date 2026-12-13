@@ -6,7 +6,6 @@ use app\helpers\ArrayHelper;
 use app\models\MaintenanceJobs;
 use app\models\MaintenanceJobsSearch;
 use Yii;
-use yii\data\ArrayDataProvider;
 use yii\helpers\Html;
 use yii\web\NotFoundHttpException;
 
@@ -41,31 +40,17 @@ class MaintenanceJobsController extends ArmsBaseController
 	public function actionIndexTree()
 	{
 		MaintenanceJobs::cacheAllItems();
-		//Отключаем пагинацию, так как дерево можно построить только целиком
-		$searchModel = new MaintenanceJobsSearch(['disablePagination'=>true]);
+		$searchModel=new MaintenanceJobsSearch();
 		
-		//ищем то же самое, но с дочерними в противоположном положении
+		// Счётчик для переключателя архива использует тот же фильтр.
 		$switchArchived=clone $searchModel;
 		$switchArchived->archived=!$switchArchived->archived;
 		$switchArchivedCount=$switchArchived->search(Yii::$app->request->queryParams)->totalCount;
-		
-		
-		
-		$dataProvider = $searchModel->search(Yii::$app->request->queryParams);
-		//$this->view->params['layout-container'] = 'container-fluid';
-		
-		$models=[];
-		ArrayHelper::sortFlatTree(ArrayHelper::buildSortedTree($dataProvider->models),$models);
-		
-		$arrDataProvider=new ArrayDataProvider([
-			'allModels'=>$models,
-			'pagination'=>false
-		]);
-		
-		
+
+		$dataProvider=$searchModel->search(Yii::$app->request->queryParams);
 		return $this->render('/layouts/index', [
 			'searchModel' => $searchModel,
-			'dataProvider' => $arrDataProvider,
+			'dataProvider' => ArrayHelper::treeProvider($dataProvider),
 			'switchArchivedCount' => $switchArchivedCount,
 			'additionalCreateButton' => ' // '.Html::a('Список','index'),
 			'model' => new MaintenanceJobs(),
@@ -128,43 +113,19 @@ class MaintenanceJobsController extends ArmsBaseController
 		// получаем всех детей
 		$children=$model->getChildrenRecursive();
 		
-		$searchModel = new MaintenanceJobsSearch();
-		$searchModel->ids=array_merge(ArrayHelper::getArrayField($children,'id'),[$id]);  //только эти
-		
-		
-		$dataProvider = $searchModel->search(Yii::$app->request->queryParams);
-		
-		$models=[];
-		ArrayHelper::sortFlatTree(ArrayHelper::buildSortedTree(
-			$dataProvider->models,
-			'parent_id',
-			'treeChildren',
-			'treeDepth',
-			$model->parent_id
-		),$models);
-		
-		$arrDataProvider=new ArrayDataProvider([
-			'allModels'=>$models,
-			'pagination'=>false
-		]);
-		
-		
-		return $this->renderAjax('children-tree', [
-			'model' => $model,
-			'dataProvider' => $arrDataProvider,
-			//'switchArchivedCount' => $switchArchivedCount,
+		$searchModel=new MaintenanceJobsSearch();
+		$searchModel->ids=array_merge(ArrayHelper::getArrayField($children,'id'),[$id]);
+		$dataProvider=$searchModel->search(Yii::$app->request->queryParams);
+
+		return $this->renderAjax('/layouts/children-tree',[
+			'model'=>$model,
+			'dataProvider'=>ArrayHelper::treeProvider($dataProvider,$model->parent_id),
 		]);
 	}
 
 	/**
-	 * Acceptance test data for ChildrenTree.
-	 *
-	 * Пропускается, так как для теста необходимо:
-	 *  - создать родительское задание через getTestData()['full'];
-	 *  - создать хотя бы одно дочернее задание с parent_id = родительское.
-	 * Если ModelFactory поддерживает атрибут parent_id (можно проверить
-	 * через getTestData()), создание дочернего задания можно реализовать
-	 * без skip. Пока данные для дерева не гарантируются — тест пропускается.
+	 * Проверка AJAX-вкладки с родительским и дочерним заданиями.
+	 * Полноту ветви при ограничении размера страницы проверяет SpecialTablesTest.
 	 */
 	public function testChildrenTree(): array
 	{

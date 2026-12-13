@@ -33,6 +33,9 @@ span.contract_state_cell {white-space: nowrap; overflow: hidden; max-width: 25em
 
 .table-tree-prefix {
     position: absolute;
+    /* Высоту задаёт сама ячейка, в том числе после раскрытия соседнего столбца. */
+    top: 0;
+    bottom: 0;
     width: 15px;
 }
 

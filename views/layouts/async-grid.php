@@ -1,13 +1,13 @@
 <?php
 
 use app\components\DynaGridWidget;
-use app\helpers\StringHelper;
 
 
 /** @var yii\web\View $this */
 /* @var $model \app\models\base\ArmsModel */
 /* @var $searchModel \app\models\base\ArmsModel */
-/* @var $dataProvider yii\data\ActiveDataProvider */
+/* @var $dataProvider yii\data\DataProviderInterface */
+/* @var $gridLayout string Расположение элементов таблицы во вкладке. */
 /* @var $gridId string */
 /* @var $source */
 
@@ -34,7 +34,7 @@ echo DynaGridWidget::widget([
 		'class' => 'd-none',	//кнопка настроек скрыта, т.к. выносится на вкладку, которая подгружает эту таблицу
 	],
 	'gridOptions' => [
-		'layout'=>'{dynagrid}{items}{export}',
+		'layout'=>$gridLayout??'{dynagrid}{items}{export}',
 		'showFooter' => false,
 		'pjax' => true,
 		'pjaxSettings' => [

@@ -12,20 +12,9 @@ if(!isset($static_view))$static_view=false;
 $renderer = $this;
 
 return [
-	'name'=>[
-		'value' => function ($data) use($renderer) {
-			$name=$data->renderItem($renderer,['noDelete'=>true]);
-			if ($data->treeDepth) {
-				return TableTreePrefixWidget::widget(['prefix'=>$data->treePrefix]).$name.'</span>';
-			}
-			return $name;
-		},
-		'contentOptions'=>function($data){return ['class'=>'name_col '.($data->treeDepth?
-			'tree-col p-0 overflow-hidden position-relative'
-			:''
-		) ];},
-		'options'=>['modal'=>true],
-	],
+	'name'=>TableTreePrefixWidget::nameColumn(
+		fn($job)=>$job->renderItem($this,['noDelete'=>true])
+	)+['options'=>['modal'=>true]],
 	'descriptionRecursive',
 	'schedule'=>[
 		'value'=>function($data) use ($renderer){

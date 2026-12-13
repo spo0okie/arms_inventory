@@ -1,69 +1,31 @@
 <?php
-/**
- * Created by PhpStorm.
- * User: Spookie
- * Date: 02.03.2018
- * Time: 14:14
- * @var \app\models\Techs $model
- */
 
-//список оборудования начинаем с самого АРМ
-$techs=[
-	$model
-];
-//добавляем оборудование из состава АРМ
-foreach ($model->armTechs as $tech) $techs[]=$tech;
-foreach ($model->installedTechs as $tech) $techs[]=$tech;
+use app\models\Techs;
+use yii\helpers\Html;
 
-$from_name='';		//кто (ФИО)
-$from_position='';	//кто (Должность)
-$to_name='';		//кому (ФИО)
-$to_position='';	//кому (Должность)
-$org_name='';		//организация
-$dep_name='';		//подразделение
+/** @var Techs $model */
+/** @var Techs[] $techs Список для одиночного акта передаёт act-single.php. */
 
+// В акте АРМ сохраняем порядок оборудования и не запрашиваем состав для одиночного акта.
+$techs??=array_merge([$model],$model->armTechs,$model->installedTechs);
+$rows=count($techs);
+$date=Yii::$app->formatter->asDate(time());
+$recipient=$model->user;
+$sender=$model->itStaff;
+$orgName=Html::encode($recipient?->org?->uname);
 
-//передаем пользователю АРМ
-$user_to=$model->user;
-if (!is_object($user_to)) {
-	Yii::$app->session->setFlash('error', "Пользователь оборудования не заполнен. Кому передавать?");
+// Незаданные реквизиты остаются пустыми. Показываем те же предупреждения для обоих вариантов.
+if (!$recipient) {
+	Yii::$app->session->setFlash('error','Пользователь оборудования не заполнен. Кому передавать?');
 } else {
-	$to_name=$user_to->Ename;
-	$to_position=$user_to->Doljnost;
-	
-	//организация
-	if (!is_object($user_to->org)) {
-		Yii::$app->session->setFlash('error', "Организация пользователя не заполнена");
-	} else {
-		$org=$user_to->org;
-		$org_name=$org->uname;
-	}
-	
-	//подразделение
-	if (!is_object($user_to->orgStruct)) {
-		Yii::$app->session->setFlash('error', "Подразделение пользователя не заполнено");
-	} else {
-		$dep=$user_to->orgStruct;
-		$dep_name=$dep->name;
-	}
-
+	if (!$recipient->org) Yii::$app->session->setFlash('error','Организация пользователя не заполнена');
+	if (!$recipient->orgStruct) Yii::$app->session->setFlash('error','Подразделение пользователя не заполнено');
 }
-
-//от ИТ обслуживающего АРМ
-$user_from=$model->itStaff;
-if (!is_object($user_from)) {
-	Yii::$app->session->setFlash('error', "Сотрудник ИТ отдела не заполнен. Кто будет передавать?");
-} else {
-	$from_name=$user_from->Ename;
-	$from_position=$user_from->Doljnost;
-}
-
-
-
+if (!$sender) Yii::$app->session->setFlash('error','Сотрудник ИТ отдела не заполнен. Кто будет передавать?');
 ?>
 <div class="arm_act">
 	<div class="text-center">
-		<?= $org_name ?>
+		<?= $orgName ?>
 		<hr>
 	</div>
 	<div class="row">
@@ -81,7 +43,7 @@ if (!is_object($user_from)) {
 				<tr>
 					<td></td>
 					<td class="w-50 text-center">
-						<?= Yii::$app->formatter->asDate(time()); ?>
+						<?= $date ?>
 					</td>
 				</tr>
 			</table>
@@ -89,7 +51,7 @@ if (!is_object($user_from)) {
 	</div>
     <div class="text-center my-2">
         <h1>AKT</h1>
-		<strong>передачи во временное пользование учетных единиц, принадлежащих компании <?= $org_name ?></strong>
+		<strong>передачи во временное пользование учетных единиц, принадлежащих компании <?= $orgName ?></strong>
     </div>
 	<table class="table table-bordered border-dark w-100 text-center my-5">
 		<tr>
@@ -132,72 +94,36 @@ if (!is_object($user_from)) {
 				Дата
 			</td>
 		</tr>
-		<tr>
-			<td rowspan="<?= count ($techs) ?>">
-				1
-			</td>
-			<td rowspan="<?= count ($techs) ?>">
-				<?= $dep_name ?>
-			</td>
-			<td rowspan="<?= count ($techs) ?>">
-				<?= $to_name ?>
-			</td>
-			<?php foreach ($techs as $tech) { ?>
+		<?php foreach ($techs as $index=>$tech) { ?>
+			<tr>
+				<?php if ($index===0) { ?>
+					<td rowspan="<?= $rows ?>">1</td>
+					<td rowspan="<?= $rows ?>"><?= Html::encode($recipient?->orgStruct?->name) ?></td>
+					<td rowspan="<?= $rows ?>"><?= Html::encode($recipient?->Ename) ?></td>
+				<?php } ?>
 				<td>
-					<?= $tech->model->type->name ?>
-					<?= $tech->model->nameWithVendor ?>
+					<?= Html::encode($tech->model->type->name) ?>
+					<?= Html::encode($tech->model->nameWithVendor) ?>
 				</td>
 				<td>1</td>
-				<td>
-					<?= $tech->num ?>
-				</td>
-				<td>
-					<?= $tech->sn ?>
-				</td>
+				<td><?= Html::encode($tech->num) ?></td>
+				<td><?= Html::encode($tech->sn) ?></td>
 				<td></td>
-				<td><?= Yii::$app->formatter->asDate(time()); ?></td>
+				<td><?= $date ?></td>
 				<td></td>
-			</tr><tr>
-			<?php } ?>
-		</tr>
-		
+			</tr>
+		<?php } ?>
 	</table>
 
 	<table class="table table-borderless text-center  w-50">
-		<tr>
-			<td class="py-4">
-				Передал
-			</td>
-			<td class="py-4">
-				<?= $from_position ?>
-			</td>
-			<td class="py-4">
-				_________________
-			</td>
-			<td class="py-4">
-				<?= $from_name ?>
-			</td>
-			<td class="py-4">
-				<?= Yii::$app->formatter->asDate(time()); ?>
-			</td>
-		</tr>
-		<tr >
-			<td class="py-4">
-				Принял
-			</td>
-			<td class="py-4">
-				<?= $to_position ?>
-			</td>
-			<td class="py-4">
-				_________________
-			</td>
-			<td class="py-4">
-				<?= $to_name ?>
-			</td>
-			<td class="py-4">
-				<?= Yii::$app->formatter->asDate(time()); ?>
-			</td>
-		</tr>
+		<?php foreach (['Передал'=>$sender,'Принял'=>$recipient] as $role=>$person) { ?>
+			<tr>
+				<td class="py-4"><?= $role ?></td>
+				<td class="py-4"><?= Html::encode($person?->Doljnost) ?></td>
+				<td class="py-4">_________________</td>
+				<td class="py-4"><?= Html::encode($person?->Ename) ?></td>
+				<td class="py-4"><?= $date ?></td>
+			</tr>
+		<?php } ?>
 	</table>
-	
 </div>

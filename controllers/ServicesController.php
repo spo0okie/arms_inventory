@@ -6,7 +6,6 @@ use app\components\ModelFieldWidget;
 use app\helpers\ArrayHelper;
 use app\models\AcesSearch;
 use app\models\CompsSearch;
-use app\models\Places;
 use app\models\TechsSearch;
 use Yii;
 use app\models\Services;
@@ -397,7 +396,6 @@ class ServicesController extends ArmsBaseController
 		$this->view->params['layout-container'] = 'container-fluid';
 		
 		Services::cacheAllItems();
-		Places::cacheAllItems();
 		
 		return $this->render('index', [
 			'searchModel' => $searchModel,
@@ -466,30 +464,19 @@ class ServicesController extends ArmsBaseController
 		Services::cacheAllItems();
 		$searchModel = new ServicesSearch();
 		$searchModel->parent_id=true;  //в т.ч. дочерние
-		//$searchModel->archived=false; //должен отсутствовать
-		
-		//ищем тоже самое но с дочерними в противоположном положении
+
+		// Счётчик для переключателя архива использует тот же фильтр.
 		$switchArchived=clone $searchModel;
 		$switchArchived->archived=!$switchArchived->archived;
 		$switchArchivedCount=$switchArchived->search(Yii::$app->request->queryParams)->totalCount;
 
-
-
-		$dataProvider = $searchModel->search(Yii::$app->request->queryParams);
+		$dataProvider=$searchModel->search(Yii::$app->request->queryParams);
 		$this->view->params['layout-container'] = 'container-fluid';
 		
-		$models=[];
-		ArrayHelper::sortFlatTree(ArrayHelper::buildSortedTree($dataProvider->models),$models);
-		
-		$arrDataProvider=new ArrayDataProvider([
-			'allModels'=>$models,
-			'pagination'=>false
-		]);
-		
-		
-		return $this->render('full-tree', [
-			'searchModel' => $searchModel,
-			'dataProvider' => $arrDataProvider,
+		return $this->render('index', [
+			'tree'=>true,
+			'searchModel'=>$searchModel,
+			'dataProvider'=>ArrayHelper::treeProvider($dataProvider),
 			'switchArchivedCount' => $switchArchivedCount,
 		]);
 	}
@@ -704,26 +691,11 @@ class ServicesController extends ArmsBaseController
 		
 		$dataProvider = $searchModel->search(Yii::$app->request->queryParams);
 		
-		$models=[];
-		ArrayHelper::sortFlatTree(ArrayHelper::buildSortedTree(
-			$dataProvider->models,
-			'parent_id',
-			'treeChildren',
-			'treeDepth',
-			$model->parent_id
-		),$models);
-		
-		$arrDataProvider=new ArrayDataProvider([
-			'allModels'=>$models,
-			'pagination'=>false
-		]);
-		
-		Yii::$app->response->headers->set('X-Pagination-Total-Count', $arrDataProvider->totalCount);
-		
-		return $this->renderAjax('children-tree', [
-			'model' => $model,
-			'dataProvider' => $arrDataProvider,
-			//'switchArchivedCount' => $switchArchivedCount,
+		$tree=ArrayHelper::treeProvider($dataProvider,$model->parent_id);
+		Yii::$app->response->headers->set('X-Pagination-Total-Count',$tree->totalCount);
+		return $this->renderAjax('/layouts/children-tree',[
+			'model'=>$model,
+			'dataProvider'=>$tree,
 		]);
 	}	
 	/**

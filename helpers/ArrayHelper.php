@@ -3,6 +3,9 @@
 
 namespace app\helpers;
 
+use yii\data\ArrayDataProvider;
+use yii\data\BaseDataProvider;
+
 if (!function_exists("array_is_list")) {
 	function array_is_list(array $array): bool
 	{
@@ -451,6 +454,23 @@ class ArrayHelper extends \yii\helpers\ArrayHelper
 		return $trimmed;
 	}
 	
+	/**
+	 * Собирает таблицу из полной выборки дерева, сохраняя порядок соседей из поиска.
+	 * Для поддерева передаётся ID родителя первого узла, для полного дерева — null.
+	 */
+	public static function treeProvider(BaseDataProvider $source,?int $parentId=null): ArrayDataProvider
+	{
+		// В провайдере уже может быть закэширована одна страница. Читаем все строки с тем же фильтром.
+		if ($source->getPagination()!==false) {
+			$source=clone $source;
+			$source->setPagination(false);
+			$source->refresh();
+		}
+		$sorted=[];
+		static::sortFlatTree(static::buildSortedTree($source->getModels(),root:$parentId),$sorted);
+		return new ArrayDataProvider(['allModels'=>$sorted,'pagination'=>false]);
+	}
+
 	/**
 	 * Из одномерного массива хранящего объекты, связанные в дерево через [parent_id=>id]
 	 * Формирует многомерный массив в котором дочерние элементы складываются в поле $childrenAttr своих родителей

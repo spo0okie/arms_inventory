@@ -127,6 +127,8 @@ class Services extends ArmsModel
 	public $treePrefix=null;
 
 	public static $titles='Сервисы/услуги';
+	/** Список и оба дерева используют общую раскладку services-index. */
+	public static $defaultColumns=['name','sites','segment','providingSchedule','supportSchedule','responsible','compsAndTechs'];
 
 	public static function modelDescription(): string
 	{

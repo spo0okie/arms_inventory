@@ -322,31 +322,17 @@ class TechsController extends ArmsBaseController
 	 * 1) `'passport'` — GET с валидным id и `doc=passport`. Рендер паспорта АРМа,
 	 *    он же является основным целевым видом редиректов из updhw/rmhw. 200.
 	 * 2) `'act'` — GET с валидным id и `doc=act` (акт приёма-передачи из arms.docs). 200.
-	 * 3) `'act-single ключ зарегистрирован'` — GET с валидным id и `doc=act-single`
-	 *    (ключ из techs.docs). Покрывает второй массив params, который отдельно
-	 *    проверяется в if-выражении action'а. Ожидаемый код — 500 (см. ниже).
-	 * 4) `'unknown doc'` — GET с валидным id, но `doc=unknown`. action должен выбросить
-	 *    NotFoundHttpException → 404. Защищает от регрессии валидации имени документа.
-	 * 5) `'missing tech'` — GET с несуществующим id и валидным `doc=passport`. findModel()
-	 *    должен бросить 404.
-	 *
-	 * Известное ограничение view `docs/act-single.php`:
-	 *  - шаблон требует `$model->user->org` (строка 25), не страхуясь через `?->`.
-	 *    Tech, созданный через ModelFactory без назначенного user_id, даёт null-user,
-	 *    и view падает с "Attempt to read property \"org\" on null" → HTTP 500.
-	 *    На уровне action это успех: валидация ключа документа прошла, findModel()
-	 *    нашёл запись, render() был вызван. Фиксируем фактический код 500 с комментарием,
-	 *    чтобы не скрывать баг во view, но и не держать тест в skip. Починка ожидаемого
-	 *    поведения (200) — отдельная задача по улучшению null-safety в act-single.php.
-	 *
-	 * Фикстура: оборудование создаётся через ModelFactory с `empty=true` — views
-	 * `passport`/`act` устойчивы к пустым связям, `act-single` — нет (см. выше).
+	 * 3) `act-single` — одиночный акт. При незаполненных данных получателя
+	 *    и передающего сотрудника должна открыться форма с пустыми полями.
+	 * 4) `unknown doc` — ключ вне конфигурации отклоняется с кодом 404.
+	 * 5) `missing tech` — отсутствующая запись даёт 404.
 	 *
 	 * @return array
 	 */
 	public function testDocs(): array
 	{
-		$tech = \app\generation\ModelFactory::create(\app\models\Techs::class, [], ['empty' => true]);
+		// Незаданные необязательные связи проверяют вывод пустых реквизитов акта.
+		$tech = \app\generation\ModelFactory::create(Techs::class, ['empty'=>true]);
 		$missingId = (int)(\app\models\Techs::find()->max('id')) + 1000;
 
 		return [
@@ -363,9 +349,7 @@ class TechsController extends ArmsBaseController
 			[
 				'name'     => 'act-single key registered',
 				'GET'      => ['id' => $tech->id, 'doc' => 'act-single'],
-				// View act-single.php обращается к $model->user->org без null-safe →
-				// 500 на пустом tech. Подтверждает, что action довёл запрос до render.
-				'response' => 500,
+				'response' => 200,
 			],
 			[
 				'name'     => 'unknown doc',

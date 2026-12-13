@@ -40,7 +40,8 @@ class SegmentsController extends ArmsBaseController
 	 * @return mixed
 	 */
 	public function actionList() {
-		$query=($this->modelClass)::find();
+		// Цветовой маркер нужен имени каждого сегмента и в компактном списке.
+		$query=($this->modelClass)::find()->with('marker');
 		$model= new $this->modelClass();
 		if ($model->hasAttribute('archived')) {
 			if (!Yii::$app->request->get('showArchived',$this->defaultShowArchived))

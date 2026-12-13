@@ -3,13 +3,14 @@
 use app\components\ListObjectsWidget;
 use app\components\UrlListWidget;
 use app\components\widgets\page\ModelWidget;
+use app\models\Services;
 use kartik\grid\GridView;
 
 /* @var $this yii\web\View */
 /* @var $searchModel app\models\ServicesSearch */
 /* @var $dataProvider yii\data\ActiveDataProvider */
 
-$columns??=['name','sites','segment','providingSchedule','supportSchedule','responsible','compsAndTechs'];
+$columns??=Services::$defaultColumns;
 
 // У GridView фиксированные колонки. Берём расчёты из общего списка только для выбранных итогов.
 $serviceColumns=require __DIR__.'/columns.php';
@@ -116,16 +117,11 @@ foreach ($columns as $column) {
 		
 		case 'providingSchedule':
 		case 'supportSchedule':
+			// Расписание совпадает с основным списком, оформление ячейки задаёт GridView.
 			$render_columns[] = [
 				'attribute' => $column,
-				//'header' => 'Инв. номер',
 				'format' => 'raw',
-				'value' => static function ($data) use ($column) {
-					$columnRecursive="{$column}Recursive";
-					return is_object($data->$columnRecursive)?
-						ModelWidget::widget(['view'=>'item','model'=>$data->$columnRecursive,'static_view'=>true])
-						:null;
-				},
+				'value'=>$serviceColumns[$column]['value'],
 				'contentOptions' => ['class' => $column . '_col']
 			];
 			break;
