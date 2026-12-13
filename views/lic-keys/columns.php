@@ -1,41 +1,22 @@
 <?php
 
-/* @var $this yii\web\View */
-
-use app\components\ExpandableCardWidget;
-
+use app\components\gridColumns\ItemColumn;
+use app\components\ListObjectsWidget;
 use app\components\widgets\page\ModelWidget;
-$renderer=$this;
+use app\models\LicKeys;
+
 return [
-	[
-		'attribute' => 'lic_item',
-		'format' => 'raw',
-		'value' => function ($data) use ($renderer) {
-			return  ModelWidget::widget(['model'=>$data->licItem]);
-		}
+	'lic_item'=>[
+		'value'=>static fn(LicKeys $key)=>ModelWidget::widget(['model'=>$key->licItem]),
 	],
-	[
-		'attribute' => 'key_text',
-		'format' => 'raw',
-		'value' => function ($data) use ($renderer) {
-			return  ModelWidget::widget(['model'=>$data]);
-		}
-	],
-	[
-		'attribute' => 'links',
-		'format' => 'raw',
-		'value' => function ($item) use ($renderer) {
-			$output = '';
-			foreach ($item->arms as $arm)
-				$output .= ' ' . ModelWidget::widget(['model'=>$arm,'options'=>['icon'=>true,'static_view'=>true]]);
-			foreach ($item->comps as $comp)
-				$output .= ' ' . ModelWidget::widget(['model'=>$comp,'options'=>['icon'=>true,'static_view'=>true]]);
-			foreach ($item->users as $user)
-				$output .= ' ' . ModelWidget::widget(['model'=>$user,'options'=>['icon'=>true,'static_view'=>true]]);
-			return $output;
-		}
+	// item.php показывает только сокращённое значение ключа.
+	'key_text'=>['class'=>ItemColumn::class],
+	'links'=>[
+		'wrapMode'=>'wrap',
+		'value'=>static fn(LicKeys $key)=>ListObjectsWidget::grid(
+			array_merge($key->arms,$key->comps,$key->users),
+			['icon'=>true,'static_view'=>true]
+		),
 	],
 	'comment',
 ];
-
-

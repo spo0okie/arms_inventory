@@ -47,7 +47,8 @@ class DynaGridWidget extends DynaGrid
 	public $createButton;
 	public $toolButton;
 	public $resizableColumns=true;
-	public $showFooter=false;
+	/** null включает строку итогов при непустом результате расчёта по видимой странице. */
+	public $showFooter=null;
 	public $gridOptions=[];
 	public $options=[];
 	/**
@@ -174,14 +175,32 @@ class DynaGridWidget extends DynaGrid
 	{
 		if (YII_ENV=='test') $this->_showAllColumns=true;
 		parent::initWidget();
+		$hasPageTotal=false;
 		foreach ($this->gridOptions['columns'] as $index=>$column) {
-			if (!isset($column['preparePage'])) continue;
-			// Обработчик принадлежит гриду. В конфиг самой колонки Yii он попасть не должен.
+			$prepare=$column['preparePage']??null;
+			// Yii ожидает в footer готовый HTML. Статические подписи оставляем как есть.
+			$footer=($column['footer']??null) instanceof \Closure ? $column['footer'] : null;
+			if (!$prepare && !$footer) continue;
+			if ($footer) {
+				unset($this->gridOptions['columns'][$index]['footer']);
+				if ($this->gridOptions['showFooter']===false) {
+					if (!$prepare) continue;
+					$footer=null;
+				}
+			}
 			unset($this->gridOptions['columns'][$index]['preparePage']);
 			if ($this->_isSubmit) continue;
+			// Запрашиваем модели только после применения сохранённого размера страницы.
 			$rows ??= $this->gridOptions['dataProvider']->getModels();
-			if ($rows) $column['preparePage']($rows);
+			if (!$rows) continue;
+			if ($prepare) $prepare($rows);
+			if ($footer) {
+				$total=$footer($rows);
+				$this->gridOptions['columns'][$index]['footer']=$total;
+				if ($total!=='') $hasPageTotal=true;
+			}
 		}
+		$this->gridOptions['showFooter']??=$hasPageTotal;
 		if (is_null($this->visibleColumns))
 			$this->visibleColumns=static::fetchVisibleColumns($this->id);
 		DynaGridWidgetAsset::register($this->view);
@@ -451,7 +470,6 @@ JS;
 		foreach ($columns as $attr=>$data) if (array_search($attr,$defaultOrder)===false) {
 			$column=$this->defaultColumn($attr,$columns[$attr]);
 			if (count($defaultOrder)) $column['visible']=false;
-			if (isset($column['footer'])) $this->showFooter=true;
 			$prepared[]=$column;
 		}
 		

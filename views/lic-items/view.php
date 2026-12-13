@@ -4,7 +4,6 @@ use app\components\DynaGridWidget;
 use app\components\HistoryWidget;
 use app\components\LinkObjectWidget;
 use app\components\ModelFieldWidget;
-use app\helpers\ArrayHelper;
 use app\models\LicGroups;
 use app\models\LicKeys;
 use yii\data\ArrayDataProvider;
@@ -74,6 +73,9 @@ $badge='<span class="badge rounded-pill p-1 m-1 bg-secondary opacity-25">';
 
 $tabs=[];
 
+// В карточке закупки её собственная колонка в таблице ключей избыточна.
+$keyColumns=require Yii::getAlias('@app').'/views/lic-keys/columns.php';
+unset($keyColumns['lic_item']);
 $tabs[]=[
 	'id'=>'lic-items',
 	//relationForGrid: жадная загрузка привязок ключей под видимые колонки грида
@@ -82,7 +84,7 @@ $tabs[]=[
 	'content'=>DynaGridWidget::widget([
 		'id' => 'lic-items-keys',
 		'header' => 'Лицензионные ключи, полученные в этой закупке',
-		'columns' => ArrayHelper::filter(require Yii::getAlias('@app').'/views/lic-keys/columns.php',[1,2,3]),
+		'columns' => $keyColumns,
 		'dataProvider' => new ArrayDataProvider(['allModels'=>$model->keys]),
 		'model' => new LicKeys(),
 		'createButton' => Html::a('Добавить ключ',

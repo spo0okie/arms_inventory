@@ -24,6 +24,22 @@ if (!isset($additionalToolButton)) $additionalToolButton='';
 $this->title = $modelClass::$titles??$modelClass::$title??'Список';
 //крошки собираются автоматически в layout (см. views/layouts/main.php)
 
+// Если для создания нужна родительская запись, ведём к её выбору.
+if (isset($modelClass::$indexCreateFrom)) {
+	$source=$modelClass::$indexCreateFrom;
+	$parentClass=$source['model'];
+	$createButton=Html::tag('div',
+		'<span class="fas fa-info-circle" aria-hidden="true"></span> '
+		.Html::encode($source['hint']).' '
+		.Html::a(Html::encode($parentClass::$titles),['/'.StringHelper::class2Id($parentClass).'/index'],['class'=>'alert-link']),
+		['class'=>'alert alert-info py-1 px-2 mb-0 d-inline-block']
+	);
+} else {
+	$createButton=Html::a($modelClass::$addButtonText??'Добавить',['create'],[
+		'class'=>'btn btn-success',
+		'title'=>$modelClass::$addButtonHint??null,
+	]);
+}
 
 //если у нас есть разница от переключения флажка "архивные"
 if (isset($switchArchivedCount)) {
@@ -47,14 +63,7 @@ if (isset(Yii::$app->request->get()[$searchClass])) {
 		'header' => Html::encode($this->title),
 		'columns' => require Yii::getAlias('@app').'/views/'.$classId.'/columns.php',
 		'defaultOrder' => $modelClass::$defaultColumns??[],
-		'createButton' => Html::a(
-			$modelClass::$addButtonText??'Добавить',
-			['create'],
-			[
-				'class' => 'btn btn-success',
-				'title' => $modelClass::$addButtonHint??null,
-			]
-		).$additionalCreateButton,
+		'createButton' => $createButton.$additionalCreateButton,
 		'dataProvider' => $dataProvider,
 		'filterModel' => $searchModel??null,
 		//тумблер архивных показываем ровно там, где контроллер их реально фильтрует

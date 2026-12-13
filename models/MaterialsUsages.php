@@ -30,6 +30,11 @@ class MaterialsUsages extends ArmsModel
 	
 	public static $title='Расход материалов';
 	public static $titles='Расход материалов';
+	/** Расход создают из карточки материала, у которого есть остаток. */
+	public static $indexCreateFrom=[
+		'model'=>Materials::class,
+		'hint'=>'Откройте карточку материала с ненулевым остатком и нажмите «Использовать».',
+	];
 
 	public static function modelDescription(): string
 	{
@@ -107,8 +112,8 @@ class MaterialsUsages extends ArmsModel
 			'sname' => ['Описание', 'typeClass' => \app\types\StringType::class],
 			'place' => ['Откуда', 'typeClass' => \app\types\StringType::class],
 			'to' => ['Куда', 'typeClass' => \app\types\StringType::class],
-			'cost' => ['Стоимость', 'typeClass' => \app\types\FloatType::class],
-			'charge' => ['в т.ч. НДС', 'typeClass' => \app\types\FloatType::class],
+			'cost' => ['Стоимость', 'typeClass' => \app\types\FloatType::class, 'join'=>['material.currency']],
+			'charge' => ['в т.ч. НДС', 'typeClass' => \app\types\FloatType::class, 'join'=>['material.currency']],
 		];
 	}
 

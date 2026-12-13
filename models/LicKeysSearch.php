@@ -36,15 +36,16 @@ class LicKeysSearch extends LicKeys
      * Creates data provider instance with search query applied
      *
      * @param array $params
+     * @param string[]|null $columns Видимые поля списка.
      *
      * @return ActiveDataProvider
      */
-    public function search($params)
+    public function search($params,$columns=null)
     {
+        // Закупка участвует в фильтре даже при скрытой колонке. Привязки грузим отдельно.
         $query = LicKeys::find()
-	        ->joinWith(['licItem.licGroup']);
-
-        // add conditions that should always apply here
+	        ->joinWith(['licItem.licGroup'])
+	        ->with($this->attributesJoins($columns));
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,

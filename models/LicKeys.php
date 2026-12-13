@@ -35,6 +35,13 @@ class LicKeys extends ArmsModel
 	
 	public static $title='Лиц. ключи';
 	public static $titles='Лиц. ключи';
+	/** Сохранённые раскладки списка ключей используют ID без суффикса -index. */
+	public static $indexGridId='lic-keys';
+	/** Закупка задаёт владельца нового ключа. */
+	public static $indexCreateFrom=[
+		'model'=>LicItems::class,
+		'hint'=>'Откройте карточку закупки и на вкладке «Ключи» нажмите «Добавить ключ».',
+	];
 
 	public static function modelDescription(): string
 	{

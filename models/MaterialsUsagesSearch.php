@@ -48,15 +48,16 @@ class MaterialsUsagesSearch extends MaterialsUsages
      * Creates data provider instance with search query applied
      *
      * @param array $params
+     * @param string[]|null $columns Видимые поля списка.
      *
      * @return ActiveDataProvider
      */
-    public function search($params)
+    public function search($params,$columns=null)
     {
+        // Валюта нужна только видимым денежным колонкам, включая их итоги.
         $query = MaterialsUsages::find()
-        ->joinWith(['material','material.type','material.place','material.itStaff','tech']);
-
-        // add conditions that should always apply here
+            ->joinWith(['material','material.type','material.place','material.itStaff','tech'])
+            ->with($this->attributesJoins($columns));
 	
 		$sort=[
 			'defaultOrder' => ['date'=>SORT_DESC],
