@@ -46,20 +46,8 @@ class MaterialsSearch extends Materials
      */
     public function search($params)
     {
-        $query = Materials::find()
-	        ->select([
-	        	'`materials`.*',
-		        'sum(`moved`.`count`) as `movedCount`',
-		        'sum(`used`.`count`) as `usedCount`',
-	        ])
-	        ->leftjoin('materials as moved','`moved`.`parent_id`=`materials`.`id`')
-	        ->leftJoin('materials_usages as used','`used`.`materials_id`=`materials`.`id`')
-            ->joinWith([
-            	'itStaff',
-	            'type',
-	            //'usages'
-            ]);
-	
+		// Только тип участвует в поиске и сортировке. Связи для строки и getUsed() читаем на страницу.
+		$query=Materials::find()->joinWith('type')->with(['itStaff','place','children','usages']);
 		$sort=[
 			'defaultOrder' => ['type'=>SORT_ASC],
 			'attributes'=>[
@@ -104,7 +92,17 @@ class MaterialsSearch extends Materials
             return $dataProvider;
         }
 
-        // moved — та же таблица материалов, но для дочерних перемещений.
+		// Суммируем до соединения, иначе каждое перемещение повторится для каждого расхода.
+		$moved=Materials::find()
+			->select(['materials.parent_id','total'=>'SUM(materials.count)'])
+			->groupBy('materials.parent_id');
+		$used=MaterialsUsages::find()
+			->select(['materials_usages.materials_id','total'=>'SUM(materials_usages.count)'])
+			->groupBy('materials_usages.materials_id');
+		$query->leftJoin(['moved'=>$moved],'moved.parent_id=materials.id')
+			->leftJoin(['used'=>$used],'used.materials_id=materials.id')
+			->andWhere(['>=','(materials.count - IFNULL(moved.total,0) - IFNULL(used.total,0))',$this->rest]);
+
         $query->andFilterWhere([
             'materials.id' => $this->id,
             'materials.parent_id' => $this->parent_id,
@@ -116,13 +114,7 @@ class MaterialsSearch extends Materials
 			->andFilterWhere(['or like', 'getplacepath(materials.places_id)', StringHelper::explode($this->place,'|',true,true)])
 			->andFilterWhere(['or like', 'materials.comment', StringHelper::explode($this->comment,'|',true,true)])
 			->andFilterWhere(QueryHelper::querySearchNumberOrDate('materials.date',$this->date,
-				static fn($token,$column) => ['like',$column,trim($token)]))
-        ->groupBy('materials.id')
-        //->having(['>=','(`materials`.`count` - ifnull(`usedCount`,0) - ifnull(`movedCount`,0))',$this->rest]);
-        //вот это вызывало ошибку неизвестный столбец в хэвинг условии
-        //The SQL standard requires that HAVING must reference only columns in the GROUP BY clause or columns used in aggregate functions. However, MySQL supports an extension to this behavior, and permits HAVING to refer to columns in the SELECT list and columns in outer subqueries as well.
-        //если по русски, то чтобы фильтровать через хэвинг, надо указывать столбцы из группировки или аггрегирования
-	    ->having(['>=','(`materials`.`count` - ifnull(sum(`moved`.`count`),0) - ifnull(sum(`used`.`count`),0))',$this->rest]);
+				static fn($token,$column) => ['like',$column,trim($token)]));
 
         return $dataProvider;
     }

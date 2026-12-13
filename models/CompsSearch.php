@@ -271,23 +271,30 @@ class CompsSearch extends Comps
 			]
 		];
 
-        $this->load($params);
+		$this->load($params);
+		if ($this->validate()) {
+			$this->applyFilters($query);
+		} elseif ($this->linkedSoft_ids || ($this->segmentId !== null && $this->segmentId !== '')) {
+			// При ошибке на карточке ПО или в фильтре сегмента не показываем посторонние ОС.
+			$query->andWhere('0=1');
+		}
 
-        if (!$this->validate()) {
-			// При ошибке ввода сохраняем ограничение выборки на карточке ПО и при поиске сегмента.
-			if ($this->linkedSoft_ids || ($this->segmentId !== null && $this->segmentId !== '')) $query->andWhere('0=1');
-            // uncomment the following line if you do not want to return any records when validation fails
-            // $query->where('0=1');
-            //var_dump($this->errors);
-			return new ActiveDataProvider([
-				'query' => $query,
-				'totalCount' => $query->count('distinct(techs.id)'),
-				'pagination' => ['pageSize' => Yii::$app->request->get('per-page',100),],
-				'sort'=> $sort,
-			]);
-        }
+		// В том числе при ошибке ввода каждая ОС занимает одно место независимо от АРМ и числа программ.
+		$totalCount=(clone $query)->count('distinct(comps.id)');
+		$provider=new ActiveDataProvider([
+			'query'=>$query->groupBy('comps.id'),
+			'totalCount'=>$totalCount,
+			'pagination'=>['pageSize'=>Yii::$app->request->get('per-page',100)],
+			'sort'=>$sort,
+		]);
+		// Подразделение берём у того же сотрудника АРМ, что и должность.
+		QueryHelper::joinForSort($provider,['departments_id'=>'arm.user.orgStruct']);
+		return $provider;
+	}
 
-
+	/** Применяет прошедшие валидацию фильтры к выборке ОС до подсчёта и пагинации. */
+	private function applyFilters(ActiveQuery $query): void
+	{
 		if (!$this->archived) {
 			$query->andWhere(['not',['comps.archived'=>1]]);
 		}
@@ -348,16 +355,5 @@ class CompsSearch extends Comps
 			$this->filterBySegment($query);
 		}
 		if (trim((string)$this->responsibleName) !== '') $this->filterResponsible($query);
-		$totalQuery=clone $query;
-
-		$provider=new ActiveDataProvider([
-			'query' => $query->groupBy('comps.id'),
-			'totalCount' => $totalQuery->count('distinct(comps.id)'),
-			'pagination' => ['pageSize' => Yii::$app->request->get('per-page',100),],
-			'sort'=> $sort,
-		]);
-		// Подразделение берём у того же сотрудника АРМ, что и должность.
-		QueryHelper::joinForSort($provider,['departments_id'=>'arm.user.orgStruct']);
-		return $provider;
 	}
 }
