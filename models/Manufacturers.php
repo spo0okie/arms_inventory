@@ -26,6 +26,8 @@ class Manufacturers extends ArmsModel
 
 	public static $title='Производитель';
 	public static $titles='Производители';
+	public static $addButtonText='Добавить производителя';
+	public static $useProviderPageSize=true;
 
 	public static function modelDescription(): string
 	{

@@ -14,12 +14,44 @@ use app\models\SoftVersionTagRule;
 use Codeception\Test\Unit;
 use Yii;
 use yii\data\ArrayDataProvider;
+use yii\grid\ActionColumn;
+use yii\grid\SerialColumn;
 use yii\helpers\Html;
 use yii\helpers\Url;
 
 /** Проверяет действия, раскладки и постраничные итоги общего списка. */
 class IndexGridTest extends Unit
 {
+	/** Размер страницы провайдера задаёт номера строк, а действия используют ключи этих строк. */
+	public function testProviderPaginationAndFixedColumns(): void
+	{
+		$provider=new ArrayDataProvider([
+			'allModels'=>[['id'=>41],['id'=>42],['id'=>43]],'key'=>'id','sort'=>false,
+			'pagination'=>['pageSize'=>2,'page'=>1,'route'=>'test/index'],
+		]);
+		// Вторая страница содержит только третью запись. У служебных колонок нет атрибута модели.
+		$html=DynaGridWidget::widget([
+			'id'=>'test-provider-pagination','storage'=>DynaGridWidget::TYPE_SESSION,
+			'model'=>new Currency(),'dataProvider'=>$provider,'useProviderPageSize'=>true,'docsPanel'=>false,
+			'columns'=>[
+				'serial'=>['class'=>SerialColumn::class,'order'=>DynaGridWidget::ORDER_FIX_LEFT],
+				'id'=>['format'=>'integer','value'=>'id'],
+				'actions'=>['class'=>ActionColumn::class,'template'=>'{view}','order'=>DynaGridWidget::ORDER_FIX_RIGHT,
+					'urlCreator'=>static fn($action,$row,$key)=>"/test/$action/$key"],
+			],
+		]);
+		$dom=new \DOMDocument();
+		$dom->loadHTML($html,LIBXML_NOERROR|LIBXML_NOWARNING);
+		$xpath=new \DOMXPath($dom);
+		// Ширина служебных колонок привязана к имени, даже если изменилось число полей между ними.
+		$this->assertSame('serial',$xpath->evaluate('string(//thead/tr[1]/th[1]/@data-resizable-column-id)'));
+		$this->assertSame('actions',$xpath->evaluate('string(//thead/tr[1]/th[last()]/@data-resizable-column-id)'));
+		$this->assertCount(1,$xpath->query('//tbody/tr[@data-key]'));
+		$this->assertSame('3',$xpath->evaluate('normalize-space(//tbody/tr/td[1])'));
+		$this->assertSame('43',$xpath->evaluate('normalize-space(//tbody/tr/td[2])'));
+		$this->assertSame('/test/view/43',$xpath->evaluate('string(//tbody/tr/td[3]//a/@href)'));
+	}
+
 	/** Фильтры и зависимые блоки страницы должны обновляться одним PJAX-запросом. */
 	public function testIndexPjaxContainer(): void
 	{

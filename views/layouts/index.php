@@ -78,6 +78,7 @@ if (isset(Yii::$app->request->get()[$searchClass])) {
 		'header' => Html::encode($this->title),
 		'columns' => require Yii::getAlias('@app').'/views/'.$classId.'/columns.php',
 		'defaultOrder' => $modelClass::$defaultColumns??[],
+		'useProviderPageSize' => $modelClass::$useProviderPageSize??false,
 		'createButton' => $createButton.$additionalCreateButton,
 		'dataProvider' => $dataProvider,
 		// Без Search метаданные нужны и на пустой странице, до загрузки первой строки.

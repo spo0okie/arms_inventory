@@ -24,6 +24,7 @@ class NetDomains extends ArmsModel
 
 	public static $title='L2 Домен';
 	public static $titles='L2 Домены';
+	public static $addButtonText='Создать';
 
 	public static function modelDescription(): string
 	{

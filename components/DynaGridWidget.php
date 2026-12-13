@@ -41,6 +41,8 @@ class DynaGridWidget extends DynaGrid
      */
 	public $columns;
 	public $defaultOrder=[];
+	/** До сохранения раскладки брать размер страницы из провайдера, включая его параметр URL. */
+	public bool $useProviderPageSize=false;
 	//public $id;
 	public $header;
 	public $panel;
@@ -108,7 +110,9 @@ class DynaGridWidget extends DynaGrid
 	{
 		if ($config === false) {
 			$this->_visibleKeys = []; //take visible keys from grid config
-			$this->_pageSize = $this->_module->defaultPageSize; //take pagesize from module configuration
+			// Сохранённая раскладка обрабатывается в parseData и всегда имеет приоритет.
+			$this->_pageSize = $this->useProviderPageSize && ($pagination=$this->dataProvider->getPagination())
+				? $pagination->getPageSize() : $this->_module->defaultPageSize;
 			if (!$this->_showAllColumns) foreach ($this->_columns as $key => $column) {
 				if (static::canReorder($column) && static::isVisible($column)) {
 					$this->_visibleKeys[] = $key;
@@ -346,14 +350,6 @@ class DynaGridWidget extends DynaGrid
 	 * @throws \Throwable
 	 */
 	public function defaultColumn($attr,$data=[]) {
-		if (!isset($data['attribute']))
-			$data['attribute']=$attr;
-		
-		$attribute=$data['modelAttribute']??$data['attribute'];
-		
-		if (!isset($data['format']))
-			$data['format']='raw';
-		
 		//задаем класс колонки по умолчанию
 		$data=ArrayHelper::setTreeDefaultValue($data,['contentOptions','class'],$attr.'_col');
 
@@ -364,8 +360,8 @@ class DynaGridWidget extends DynaGrid
 		if (!preg_match('/(^|\s)'.preg_quote($attr.'_col','/').'(\s|$)/',$filterClass))
 			$data['filterOptions']['class']=trim($filterClass.' '.$attr.'_col');
 		
-		//создаем ID колонки по умолчанию для resizable-columns
-		$colId=str_replace('-','_',$data['attribute']);
+		// Для нумерации и действий ключ каталога заменяет отсутствующий атрибут модели.
+		$colId=str_replace('-','_',$data['attribute']??$attr);
 		$data=ArrayHelper::setTreeDefaultValue($data,['headerOptions','data-resizable-column-id'],$colId);
 		
 		//Расставляем ширины колонок
@@ -381,6 +377,12 @@ class DynaGridWidget extends DynaGrid
 			$data=ArrayHelper::setTreeDefaultValue($data,['headerOptions','data-base-width'],$width);
 		}
 		
+		// Ширина нужна всем колонкам, формат и метаданные поля понимает только DataColumn.
+		if (isset($data['class']) && !is_a($data['class'],\yii\grid\DataColumn::class,true)) return $data;
+
+		$data['attribute']??=$attr;
+		$data['format']??='raw';
+		$attribute=$data['modelAttribute']??$data['attribute'];
 		$model=$data['model']??$this->model;
 		
 		$data['label']=AttributeHintWidget::widget([

@@ -81,6 +81,8 @@ class Scans extends ArmsModel
 	}
 
 	public static $titles='Сканы документов';
+	public static $addButtonText='Новый';
+	public static $useProviderPageSize=true;
 
 	public static function modelDescription(): string
 	{

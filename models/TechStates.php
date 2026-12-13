@@ -26,6 +26,7 @@ class TechStates extends ArmsModel
 
 	public static $title='Состояния';
 	public static $titles='Состояния';
+	public static $addButtonText='Новое состояние';
 	public static $description='Состояния жизненного цикла оборудования и иных сущностей в предприятии';
 
 	public static function modelDescription(): string

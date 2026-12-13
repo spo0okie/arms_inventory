@@ -10,4 +10,6 @@ use app\models\Manufacturers;
 class ManufacturersController extends ArmsBaseController
 {
 	public $modelClass=Manufacturers::class;
+	// Подсказываем, как избежать дубля при добавлении производителя.
+	public $additionalCreateButton=' Варианты написания имени производителя ПО или оборудования добавляйте к одной записи.';
 }

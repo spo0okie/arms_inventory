@@ -32,21 +32,19 @@ class PortsSearch extends Ports
     }
 
     /**
-     * Creates data provider instance with search query applied
+     * Поиск по обеим сторонам соединения работает независимо от раскладки.
      *
      * @param array $params
+     * @param string[]|null $columns Видимые поля для загрузки связей страницы
      *
      * @return ActiveDataProvider
      */
-    public function search($params)
+    public function search($params,$columns=null)
     {
         $query = Ports::find()
-			//linkPort.tech: ячейка "куда подключен" рендерит порт второй стороны
-			//вместе с его оборудованием - без вложенного join это запрос на строку
-			// Для поиска по второй стороне нужна отдельная ссылка на ту же таблицу techs.
-			->joinWith(['tech','linkTech port_linked_techs','linkPort.tech']);
-
-        // add conditions that should always apply here
+			// Для фильтров оставляем разные имена двух устройств, для вывода грузим видимые связи.
+			->joinWith(['tech','linkTech port_linked_techs'],false)
+			->with($this->attributesJoins($columns));
 	
 		$dataProvider = new ActiveDataProvider([
 			'query' => $query,

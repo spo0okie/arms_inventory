@@ -35,6 +35,7 @@ class Ports extends ArmsModel
 
 	public static $title='Сетевой порт';
 	public static $titles='Сетевые порты';
+	public static $addButtonText='Создать';
 
 	public static function modelDescription(): string
 	{
@@ -94,6 +95,7 @@ class Ports extends ArmsModel
 		return [
 			'techs_id' => [
 				'На устройстве',
+				'join'=>'tech',
 				'hint' => 'На каком устройстве расположен порт',
 				'placeholder' => 'Выберите устройство',
 			],
@@ -108,6 +110,7 @@ class Ports extends ArmsModel
 			],
 			'link_techs_id' => [
 				'Подсоединенное устройство',
+				'join'=>'linkPort.tech',
 				'hint' => 'Подсоединенное устройство',
 				'placeholder' => 'Выберите устройство',
 			],

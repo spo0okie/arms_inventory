@@ -18,6 +18,9 @@ class ManufacturersDict extends ArmsModel
 {
 	public static $title='Синоним производителя';
 	public static $titles='Синонимы производителей';
+	public static $indexTitle='Словарь производителей';
+	public static $addButtonText='Добавить вариант написания производителя';
+	public static $useProviderPageSize=true;
 
 	public static function modelDescription(): string
 	{
@@ -71,7 +74,11 @@ class ManufacturersDict extends ArmsModel
 	{
 		return array_merge(parent::attributeData(), [
 			'word' => ['Вариант написания','hint'=>'Строка-вариант написания производителя, встречающаяся в отпечатках ПО/железа'],
-			'manufacturers_id' => ['Производитель','hint'=>'Канонический производитель, которому соответствует этот вариант написания'],
+			'manufacturers_id' => [
+				'Производитель',
+				'hint'=>'Канонический производитель, которому соответствует этот вариант написания',
+				'join'=>'manufacturers',
+			],
 		]);
 	}
 

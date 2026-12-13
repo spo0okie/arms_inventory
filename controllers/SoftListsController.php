@@ -14,6 +14,8 @@ use yii\web\NotFoundHttpException;
 class SoftListsController extends ArmsBaseController
 {
 	public $modelClass=SoftLists::class;
+	// Служебные имена нужны при создании списка, поэтому оставляем пояснение на виду.
+	public $additionalCreateButton=' <b>soft_ignore</b> — список игнорируемого ПО, <b>soft_agreed</b> — согласованного.';
 
 
     /**

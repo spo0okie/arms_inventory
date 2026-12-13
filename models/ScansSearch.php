@@ -2,13 +2,12 @@
 
 namespace app\models;
 
-use Yii;
+use app\helpers\QueryHelper;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
-use app\models\Scans;
 
 /**
- * ScansSearch represents the model behind the search form of `app\models\Scans`.
+ * Поиск сканов по пути загруженного файла и идентификатору.
  */
 class ScansSearch extends Scans
 {
@@ -19,6 +18,7 @@ class ScansSearch extends Scans
     {
         return [
             [['id'], 'integer'],
+            [['file'], 'string'],
         ];
     }
 
@@ -31,37 +31,17 @@ class ScansSearch extends Scans
         return Model::scenarios();
     }
 
-    /**
-     * Creates data provider instance with search query applied
-     *
-     * @param array $params
-     *
-     * @return ActiveDataProvider
-     */
-    public function search($params)
-    {
-        $query = Scans::find();
+	/** Фильтрует список до подсчёта строк и разбиения на страницы. */
+	public function search($params): ActiveDataProvider
+	{
+		$query=Scans::find();
+		$provider=new ActiveDataProvider(['query'=>$query]);
+		$this->load($params);
+		if (!$this->validate()) return $provider;
 
-        // add conditions that should always apply here
-
-        $dataProvider = new ActiveDataProvider([
-            'query' => $query,
-        ]);
-
-        $this->load($params);
-
-        if (!$this->validate()) {
-            // uncomment the following line if you do not want to return any records when validation fails
-            // $query->where('0=1');
-            return $dataProvider;
-        }
-
-        // grid filtering conditions
-        $query->andFilterWhere([
-            'scans.id' => $this->id,
-        ]);
-
-
-        return $dataProvider;
-    }
+		// В колонке виден полный путь, поэтому поиск учитывает и каталог, и имя файла.
+		$query->andFilterWhere(['scans.id'=>$this->id])
+			->andFilterWhere(QueryHelper::querySearchString('scans.file',$this->file));
+		return $provider;
+	}
 }

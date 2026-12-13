@@ -19,6 +19,7 @@ class SoftLists extends ArmsModel
 	
 	public static $title = 'Список ПО';
 	public static $titles = 'Списки ПО';
+	public static $addButtonText='Добавить список';
 
 	public static function modelDescription(): string
 	{
