@@ -103,6 +103,39 @@ class SearchQueryTest extends Unit
 		$this->assertEmpty($ignored,'Переключение архива не меняет SQL у '.implode(', ',$ignored));
 	}
 
+	/** Берём все поиски, получающие от грида раскладку отдельным параметром. */
+	public function layoutModels(): iterable
+	{
+		foreach ($this->searchModels() as $key=>$args) {
+			if ((new \ReflectionMethod($args[0],'search'))->getNumberOfParameters()>1) yield $key=>$args;
+		}
+	}
+
+	/**
+	 * Видимые поля могут менять with() и подготовку страницы, но не SQL отбора строк.
+	 * Проверяем и пустой ввод, и каждый активный фильтр с обеими раскладками.
+	 * @dataProvider layoutModels
+	 */
+	public function testSelectionIndependentOfLayout(string $class): void
+	{
+		foreach ($this->scenarioNames($class) as $scenario) {
+			$model=new $class(['scenario'=>$scenario]);
+			$cases=['без фильтра'=>[]];
+			foreach ($model->safeAttributes() as $field) {
+				if ($model->canSetProperty($field)) $cases[$field]=$this->filterParams($model,$field);
+			}
+			foreach ($cases as $field=>$params) {
+				$sql=[];
+				foreach ([null,[]] as $columns) {
+					$search=new $class(['scenario'=>$scenario]);
+					$provider=$search->search($params,$columns);
+					$sql[]=$provider->query->createCommand()->rawSql;
+				}
+				$this->assertTrue($sql[0]===$sql[1],"$class / $scenario / $field — раскладка меняет SQL отбора");
+			}
+		}
+	}
+
 	/** Строит запрос заново для каждой сортировки, поскольку она может добавлять свои JOIN. */
 	private function checkQuery(Model $model,array $params,?array $columns,?string $order=null): ActiveDataProvider
 	{

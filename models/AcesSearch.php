@@ -96,10 +96,12 @@ class AcesSearch extends Aces
 		}
 
 		// Вкладки и URL задают фильтры независимо от видимых колонок и режима архива.
-		foreach (['subjects','resource','access_types'] as $field) {
-			if (strlen((string)$this->$field)) $filter->joinWith($this->getAttributeJoins($field),false);
-		}
-		if ($this->services_subject_ids!==null) $filter->joinWith(['services'],false);
+		QueryHelper::joinForFilter($filter,$this,[
+			'subjects'=>$this->getAttributeJoins('subjects'),
+			'resource'=>$this->getAttributeJoins('resource'),
+			'access_types'=>'accessTypes',
+			'services_subject_ids'=>'services',
+		]);
 
 		$filter->andFilterWhere([
             'aces.id' => $this->id,
@@ -124,8 +126,7 @@ class AcesSearch extends Aces
 		if (count($incoming)>1) $filter->andWhere($incoming);
 		elseif (!empty($this->services_nodes_resource_ids)) $filter->andWhere('0=1');
 		
-		//сегментные фильтры — подзапросами: не зависят от того, какие связи заджойнены
-		//под видимые колонки (см. prepareSearch)
+		// Сегментные фильтры используют ID, не размножая записи по числу субъектов.
 		if (!empty($this->segments_subject_ids)) {
 			$filter->andWhere(['aces.id'=>(new \yii\db\Query())->select('aces_id')
 				->from('segments_in_aces')->where(['segments_id'=>$this->segments_subject_ids])]);
@@ -158,7 +159,7 @@ class AcesSearch extends Aces
 		//архивная запись доступа - это доступ, которым уже некому или незачем пользоваться:
 		//истекло расписание, ушел в архив ресурс ACL либо кончились живые субъекты
 		if (!($this->archived ?? false)) {
-			$filter->joinWith(array_merge(['acl.schedule'],Acls::resourceJoins('acl.')));
+			$filter->joinWith(array_merge(['acl.schedule'],Acls::resourceJoins('acl.')),false);
 			$filter->andWhere(Acls::activeScheduleCondition());
 			$filter->andWhere(Acls::aliveResourceCondition());
 			$filter->andWhere(Aces::aliveSubjectsCondition());

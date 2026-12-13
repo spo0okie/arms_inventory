@@ -6,6 +6,7 @@ use app\helpers\MacsHelper;
 use app\helpers\QueryHelper;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
+use yii\db\ActiveQuery;
 
 /**
  * TechsSearch represents the model behind the search form of `app\models\Techs`.
@@ -13,6 +14,13 @@ use yii\data\ActiveDataProvider;
 class TechsSearch extends Techs
 {
 	
+	/** Связи, совпадающие у отбора и сортировки. Остальные зависят от операции. */
+	private const FILTER_AND_SORT_RELATIONS=[
+		'user'=>'user','user_position'=>'user','user_dep'=>'user.orgStruct',
+		'departments_id'=>'department','partners_id'=>'partner',
+		'comp_id'=>'comp','ip'=>'comp','mac'=>'comp',
+	];
+
 	public $ids;
 	public $model;
 	public $user;
@@ -96,38 +104,13 @@ class TechsSearch extends Techs
      */
     public function search($params)
     {
-        $query = Techs::find()
-            ->joinWith([
-            	'place',
-				'comp.netIps.network',
-				'comps',
-				//.marker сегмента/состояния — жадная загрузка цветовых маркеров (issue #141),
-				//иначе раскраска каждой строки списка делает отдельный запрос
-				'netIps.network.segment.marker',
-				'user.orgStruct',
-				'model.manufacturer',
-				'model.type',
-				'state.marker',
-				'partner',
-				'department',
-				'contracts',
-				// Лицензии и обслуживание подготавливают общие колонки ОС и оборудования.
-				'services',
-			]);
-
-        $this->load($params);
-
-		//поиск по IP: адреса ОС берём через привязки ips_in_comps (они уже
-		//вычищены от ip_ignore в Comps::beforeSave), а НЕ из сырого текста
-		//comps.ip — иначе скрытые «глазом» технические адреса всё равно
-		//находились бы в списке оборудования. Отдельный alias comp_ips, чтобы
-		//не конфликтовать с net_ips из joinWith(comp.netIps/netIps). Джойним
-		//только при поиске по IP, чтобы не утяжелять обычный список.
-		if (strlen((string)$this->ip)) {
-			$query
-				->leftJoin('ips_in_comps comp_ips_link','comp_ips_link.comps_id = comps.id')
-				->leftJoin('net_ips comp_ips','comp_ips.id = comp_ips_link.ips_id');
-		}
+		// Зависимости ячеек загружаем только для оборудования на выбранной странице.
+		$query=Techs::find()->with([
+			'place','comp.netIps.network','comps','netIps.network.segment.marker',
+			'user.orgStruct','model.manufacturer','model.type','state.marker',
+			'partner','department','contracts','services',
+		]);
+		$this->load($params);
 	
 		//строка полной маркировки такая сложная, т.к. надо проверить что каждая компонента не NULL
 		//т.к. CONCAT в который передали хоть один NULL верент ответом также NULL
@@ -207,14 +190,33 @@ class TechsSearch extends Techs
 		];
 	
 	
-		if (!$this->validate()) {
-            return new ActiveDataProvider([
-				'query' => $query,
-				'totalCount' => $query->count('distinct(techs.id)'),
-				'pagination' => ['pageSize' => 100,],
-				'sort'=> $sort,
-			]);
-        }
+		if ($this->validate()) $this->applyFilters($query,$num,$mark);
+		$total=(clone $query)->count('distinct(techs.id)');
+		// getComps() задаёт прежний порядок по ОС. Он нужен только странице, не счётчику.
+		$provider=new ActiveDataProvider([
+			'query'=>$query->joinWith(['comps'],false)->groupBy('techs.id'),
+			'totalCount'=>$total,
+			'pagination'=>['pageSize'=>100],
+			'sort'=>$sort,
+		]);
+		QueryHelper::joinForSort($provider,self::FILTER_AND_SORT_RELATIONS+[
+			'state_id'=>'state','model'=>'model',
+		]);
+		return $provider;
+	}
+
+	/** Подключаем только связи активных условий. Основная ОС comp и список всех ОС comps различаются. */
+	private function applyFilters(ActiveQuery $query,string $num,string $mark): void
+	{
+		QueryHelper::joinForFilter($query,$this,self::FILTER_AND_SORT_RELATIONS+[
+			'place'=>'place','comp_hw'=>'comp','comp_updated_at'=>'comp',
+			'model'=>'model.manufacturer','type_id'=>'model','is_computer'=>'model.type',
+		]);
+		// Скрытые через ip_ignore адреса в сырой строке comps.ip не участвуют.
+		if (strlen((string)$this->ip)) {
+			$query->leftJoin('ips_in_comps comp_ips_link','comp_ips_link.comps_id = comps.id')
+				->leftJoin('net_ips comp_ips','comp_ips.id = comp_ips_link.ips_id');
+		}
 		
 		
 		//по умолчанию не показываем оборудование в архивных состояниях
@@ -224,7 +226,7 @@ class TechsSearch extends Techs
 		//оборудование — там пользователь ждёт все выбранные записи).
 		//NULL (оборудование без состояния) остаётся видимым за счёт LEFT JOIN.
 		if (!$this->archived && empty($this->state_id) && empty($this->ids)) {
-			$query->andWhere(['or',
+			$query->joinWith(['state'],false)->andWhere(['or',
 				['tech_states.archived'=>0],
 				['tech_states.archived'=>null],
 			]);
@@ -275,14 +277,5 @@ class TechsSearch extends Techs
 			$macRange=MacsHelper::rangeMemberCondition(['comps.mac','techs.mac'], $this->mac);
 			$query->andWhere($macRange ? ['or',$macLike,$macRange] : $macLike);
 		}
-
-		$totalQuery=clone $query;
-	
-		return new ActiveDataProvider([
-			'query' => $query->groupBy('techs.id'),
-			'totalCount' => $totalQuery->count('distinct(techs.id)'),
-			'pagination' => ['pageSize' => 100,],
-			'sort'=> $sort,
-		]);
-    }
+	}
 }

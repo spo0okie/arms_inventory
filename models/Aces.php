@@ -292,8 +292,7 @@ class Aces extends ArmsModel
 				'indexHint' => 'К каким узлам ресурса получают доступ субъекты:<br>'
 					.'В случае если доступ предоставляется к сервису, то<br>'
 					.'он автоматически предоставляется и к узлам, на которых сервис крутится',
-				//NB: acl.aces сюда добавлять нельзя - joinWith в prepareSearch упадет
-				//на self-join таблицы aces без алиаса (проверено)
+				// Обратную связь acl.aces готовит колонка узлов ресурса после пагинации.
 				'join'=>['acl.service','acl.comp','acl.tech','acl.ip','acl.network','acl.segment',],
 				'typeClass'=>\app\types\StringType::class,
 			],

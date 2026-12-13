@@ -1306,20 +1306,16 @@ class ArmsModel extends ActiveRecord
 	}
 
 	/**
-	 * Подготавливает запросы для поиска и загрузки списка моделей
-	 * @param $columns
-	 * @return array
+	 * Разделяет загрузку страницы и отбор её ID. Раскладка определяет только связи для вывода.
+	 * @param string[]|null $columns Видимые поля или null для полного каталога.
+	 * @return array Запрос страницы, запрос ID и пути связей для вывода.
 	 */
 	public function prepareSearch($columns)
 	{
-		//для загрузки данных (с пагинацией)
-		$query = static::find();
-		//для поиска/фильтра (без пагинации, но с возможностью фильтровать по связанным объектам)
-		$filter = static::find()->select('DISTINCT('.static::tableName().'.id)');
-		if (count($joins=$this->attributesJoins($columns))) {
-			$query->with($joins);
-			$filter->joinWith($joins);
-		};
+		$joins=$this->attributesJoins($columns);
+		$query=static::find()->with($joins);
+		// В этот запрос поиск сам добавляет связи активных фильтров и обязательного контекста.
+		$filter=static::find()->select(static::tableName().'.id')->distinct();
 		return [$query,$filter,$joins];
 	}
 }

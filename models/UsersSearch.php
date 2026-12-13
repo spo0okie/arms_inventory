@@ -100,9 +100,7 @@ class UsersSearch extends Users
 		
 		// Скрытие колонки не должно убирать связь, по которой продолжается поиск из URL.
 		$orgRelations=['org_name'=>'org','orgStruct_name'=>'orgStruct'];
-		foreach ($orgRelations+['Phone'=>'techs'] as $field=>$relation) {
-			if (strlen((string)$this->$field)) $filter->joinWith([$relation],false);
-		}
+		QueryHelper::joinForFilter($filter,$this,$orgRelations+['Phone'=>'techs']);
 		$filter
 			->andFilterWhere(['users.Orgeh'=>$this->Orgeh])
 			->andFilterWhere(['users.org_id'=>$this->org_id])

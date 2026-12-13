@@ -2,6 +2,8 @@
 
 namespace app\modules\schedules\models;
 
+use app\helpers\QueryHelper;
+use app\models\Acls;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
 use app\helpers\StringHelper;
@@ -51,32 +53,9 @@ class SchedulesAclSearch extends Schedules
      */
     public function search($params,$columns=null)
     {
-		// Графы субъектов и ресурсов нужны только видимым колонкам после пагинации.
-		$query = Schedules::find();
-		
-		$filter = Schedules::find()
-			->select('DISTINCT(schedules.id)')
-			->joinWith([
-				'acls.aces.comps',
-				'acls.aces.users.org',
-				'acls.aces.users.orgStruct',
-				'acls.aces.netIps',
-				'acls.aces.networks',
-				'acls.aces.accessTypes',
-				'acls.aces.services',
-				'acls.comp',
-				'acls.tech',
-				'acls.service.orgInets',
-				'acls.service.orgPhones',
-				'acls.ip',
-				'acls.network',
-				'periods'
-			])
-			->where('acls.id')
-			->andWhere(['schedules.override_id'=>null]);
-
-		// Связь с ACL есть только в подзапросе. Его ограничения действуют и при ошибке ввода.
-		$query->andWhere(['in','schedules.id',$filter]);
+		// Условия одной записи должны совпасть в одном ACL. Несколько совпадений дают одно расписание.
+		$filter=Acls::find()->select('acls.schedules_id')->where(['not',['acls.schedules_id'=>null]]);
+		$query=Schedules::find()->where(['schedules.override_id'=>null,'schedules.id'=>$filter]);
         $this->load($params);
 		
 		$dataProvider = new ActiveDataProvider([
@@ -88,13 +67,14 @@ class SchedulesAclSearch extends Schedules
 			return $dataProvider;
         }
 	
-		//истекшее расписание = архивный временный доступ (правило общее со списками
-		//доступов, см. Schedules::activeCondition)
-		if (!($this->archived ?? false)) {
-			$filter->andWhere(Schedules::activeCondition());
-		}
-		
-		$filter->andFilterWhere(['or like', 'CONCAT(IFNULL(schedules.name,""),IFNULL(schedules.description,""),IFNULL(schedules.history,""))', StringHelper::explode($this->name,'|',true,true)]);
+		if (!$this->archived) $query->andWhere(Schedules::activeCondition());
+		$query->andFilterWhere(['or like', 'CONCAT(IFNULL(schedules.name,""),IFNULL(schedules.description,""),IFNULL(schedules.history,""))', StringHelper::explode($this->name,'|',true,true)]);
+
+		QueryHelper::joinForFilter($filter,$this,[
+			'acePartners'=>'aces.users.org','aceDepartments'=>'aces.users.orgStruct',
+			'accessTypes'=>'aces.accessTypes','objects'=>['aces.comps','aces.users'],
+			'resources'=>['comp','service','tech','ip'],
+		]);
 		
 		$filter->andFilterWhere(['or like', 'CONCAT(partners.bname," ",partners.uname)', StringHelper::explode($this->acePartners,'|',true,true)]);
 		

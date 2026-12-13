@@ -58,15 +58,8 @@ class AclsSearch extends Acls
      */
     public function search($params,$columns=null)
     {
-        $query = Acls::find();
+		[$query,$filter]=(new Acls())->prepareSearch($columns);
 		$table=Acls::tableName();
-
-		//жадная загрузка связей отображаемых колонок: без нее каждый ACL грузит
-		//свои ACE и их субъектов (пользователей/ОС/IP/сети) отдельными запросами
-		if (count($joins=(new Acls())->attributesJoins($columns)))
-			$query->with($joins);
-
-        // add conditions that should always apply here
 
 
         $sort=[
@@ -101,23 +94,18 @@ class AclsSearch extends Acls
         $query->andFilterWhere(['like', $table.'.comment', $this->comment])
             ->andFilterWhere(['like', $table.'.notepad', $this->notepad]);
 
-		//поиск по колонкам-агрегатам (значения лежат в связанных объектах) идет
-		//отдельным запросом по ID: связи подключаются JOIN-ом, а основной запрос
-		//остается без join-ов (иначе ломается пагинация).
-		//JOIN добавляется ТОЛЬКО под непустой фильтр: join-цепочки всех колонок разом
-		//сталкиваются алиасами (одна и та же таблица приезжает разными путями)
-		$filter=Acls::find()->select('DISTINCT('.$table.'.id)');
+		// Отбираем ID отдельно, чтобы несколько подходящих ACE не занимали места на странице.
 
 		//архивный список доступа - это доступ к тому, чего уже нет: ресурс ушел
 		//в архив (списан/архивирован) либо истекло расписание временного доступа
 		if (!($this->archived ?? false)) {
-			$filter->joinWith(array_merge(['schedule'],Acls::resourceJoins()));
+			$filter->joinWith(array_merge(['schedule'],Acls::resourceJoins()),false);
 			$filter->andWhere(Acls::activeScheduleCondition());
 			$filter->andWhere(Acls::aliveResourceCondition());
 		}
 
 		if (strlen((string)$this->subjects)) {
-			$filter->joinWith(['aces.users','aces.comps','aces.services','aces.netIps','aces.networks','aces.segments']);
+			$filter->joinWith(['aces.users','aces.comps','aces.services','aces.netIps','aces.networks','aces.segments'],false);
 			$filter->andFilterWhere(['or',
 				QueryHelper::querySearchString('users_subjects.Ename', $this->subjects),
 				QueryHelper::querySearchString('comps_subjects.name', $this->subjects),
@@ -131,7 +119,7 @@ class AclsSearch extends Acls
 		}
 
 		if (strlen((string)$this->resource)) {
-			$filter->joinWith(['comp','tech','service','ip','network','segment']);
+			$filter->joinWith(['comp','tech','service','ip','network','segment'],false);
 			$filter->andFilterWhere(['or',
 				QueryHelper::querySearchString('comps_resources.name', $this->resource),
 				QueryHelper::querySearchString('techs_resources.num', $this->resource),
@@ -145,7 +133,7 @@ class AclsSearch extends Acls
 		}
 
 		if (strlen((string)$this->access_types)) {
-			$filter->joinWith(['aces.accessTypes']);
+			$filter->joinWith(['aces.accessTypes'],false);
 			$filter->andFilterWhere(QueryHelper::querySearchString('access_types.name', $this->access_types));
 		}
 

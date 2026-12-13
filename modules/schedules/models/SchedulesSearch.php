@@ -48,8 +48,8 @@ class SchedulesSearch extends Schedules
      */
     public function search($params)
     {
-		$query = Schedules::find()
-			->joinWith(['providingServices','acls','entries'])
+		// Для исключения временных доступов проверяем только ACL. Дни и услуги читаем отдельно.
+		$query=Schedules::find()->with(['providingServices','entries'])->joinWith(['acls'])
 			->where(['acls.schedules_id'=>null,'schedules.override_id'=>null]);
 
 		//индивидуальные (безымянные) расписания живут на страницах своих владельцев,
@@ -57,29 +57,16 @@ class SchedulesSearch extends Schedules
 		if (!($this->showIndividual??Yii::$app->request->get('showIndividual',false)))
 			$query->andWhere(['<>','schedules.name','']);
 
-		// add conditions that should always apply here
-
-        $dataProvider = new ActiveDataProvider([
-            'query' => $query,
-			'pagination' => false,
-			'totalCount' => $query->count('distinct(schedules.id)'),
-        ]);
-
-        $this->load($params);
-
-        if (!$this->validate()) {
-            // uncomment the following line if you do not want to return any records when validation fails
-            // $query->where('0=1');
-            return $dataProvider;
-        }
-	
-	
-		$query->andFilterWhere(['or like', 'schedules.name', StringHelper::explode($this->name??'','|',true,true)]);
-
-        return new ActiveDataProvider([
-			'query' => $query,
-			'pagination' => false,
-			'totalCount' => $query->count('distinct(schedules.id)'),
+		$this->load($params);
+		if ($this->validate()) {
+			$query->andFilterWhere(['or like','schedules.name',StringHelper::explode($this->name??'','|',true,true)]);
+		}
+		// Без пагинации Yii знает число строк по полученным моделям.
+		return new ActiveDataProvider([
+			'query'=>$query,
+			'pagination'=>false,
+			// Старый индекс создавал два провайдера. Сохраняем параметр сортировки его ссылок.
+			'sort'=>['sortParam'=>'dp-1-sort'],
 		]);
-    }
+	}
 }

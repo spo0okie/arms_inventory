@@ -4,6 +4,7 @@
 namespace app\helpers;
 
 
+use yii\base\Model;
 use yii\data\ActiveDataProvider;
 use yii\db\ActiveQuery;
 use yii\db\Expression;
@@ -22,8 +23,25 @@ class QueryHelper
 	}
 
 	/**
-	 * Присоединяет к запросу страницы только одиночные связи выбранной сортировки.
-	 * @param array<string,string> $relations Атрибут сортировки => путь связи Yii.
+	 * Подключает связи для непустых полей поиска. Ноль и false тоже могут быть условиями.
+	 * @param array<string,string|string[]> $relations Поле фильтра => путь или несколько путей Yii.
+	 */
+	public static function joinForFilter(ActiveQuery $query,Model $search,array $relations): void
+	{
+		$paths=[];
+		foreach ($relations as $field=>$links) {
+			$value=$search->$field;
+			if ($value===null || $value==='' || $value===[]) continue;
+			foreach ((array)$links as $path) $paths[$path]=$path;
+		}
+		// Только отбор. Содержимое ячеек загружается отдельно и не ограничивается совпадениями.
+		if ($paths) $query->joinWith(array_values($paths),false);
+	}
+
+	/**
+	 * Присоединяет к запросу страницы только связи выбранной сортировки.
+	 * Для коллекции вызывающий поиск должен обеспечить уникальность строк до LIMIT.
+	 * @param array<string,string|string[]> $relations Атрибут сортировки => путь связи Yii.
 	 */
 	public static function joinForSort(ActiveDataProvider $provider, array $relations): void
 	{
@@ -31,7 +49,7 @@ class QueryHelper
 		if (!$sort) return;
 		// В подзапросе отбора и в with() могут быть те же связи, но ORDER BY их не видит.
 		$joins=array_intersect_key($relations,$sort->getAttributeOrders());
-		if ($joins) $provider->query->joinWith(array_values($joins),false);
+		foreach ($joins as $paths) $provider->query->joinWith((array)$paths,false);
 	}
 
 	public static $stringSearchHint='Можно делать сложные запросы, используя служебные знаки:'.

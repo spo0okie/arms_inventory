@@ -22,6 +22,9 @@ class CompsSearch extends Comps
 	/** @var int|string|null Выбранный сегмент в фильтре списка ОС. */
 	public $segmentId;
 	public $responsibleName;
+	// Это скалярные фильтры. Одноимённые связи Comps обращаются к БД даже для пустой формы.
+	public $soft_ids;
+	public $softHits_ids;
 	public $linkedSoft_ids;
 	public $ids;
 	public $vm_uuid;
@@ -206,21 +209,11 @@ class CompsSearch extends Comps
     {
 		ManufacturersDict::initCache();
         $query = Comps::find()
-			// Загружаем источники тегов сразу для всей страницы списка.
-			->with(['services.tags', 'user.orgStruct.tags', 'arm.user.orgStruct.tags'])
-			->joinWith([
-				'arm.place',
-				'arm.user',
-				//.marker состояния/сегмента — жадная загрузка цветовых маркеров (issue #141)
-				'arm.state.marker',
-				'platform',
-				'domain',
-				'soft',
-				'softHits',
-				'netIps.network.segment.marker',
-				// Сервис участвует в фильтре и сортировке. Требования подготовит видимая колонка.
-				'services',
-				'sandbox'
+			// Коллекции для вывода читаем после выбора страницы. Они не участвуют в подсчёте ОС.
+			->with([
+				'services.tags','user.orgStruct.tags','arm.user.orgStruct.tags',
+				'arm.place','arm.state.marker','platform','domain','sandbox',
+				'soft','softHits','netIps.network.segment.marker',
 			]);
 
         // add conditions that should always apply here
@@ -280,14 +273,22 @@ class CompsSearch extends Comps
 			'pagination'=>['pageSize'=>Yii::$app->request->get('per-page',100)],
 			'sort'=>$sort,
 		]);
-		// Подразделение берём у того же сотрудника АРМ, что и должность.
-		QueryHelper::joinForSort($provider,['departments_id'=>'arm.user.orgStruct']);
+		// ORDER BY видит только связи основной выборки. GROUP BY оставляет одну ОС при нескольких сервисах.
+		QueryHelper::joinForSort($provider,[
+			'arm_id'=>['arm','platform'],'services_ids'=>'services','places_id'=>'arm',
+			'user_id'=>'arm.user','user_position'=>'arm.user','departments_id'=>'arm.user.orgStruct',
+		]);
 		return $provider;
 	}
 
 	/** Применяет прошедшие валидацию фильтры к выборке ОС до подсчёта и пагинации. */
 	private function applyFilters(ActiveQuery $query): void
 	{
+		QueryHelper::joinForFilter($query,$this,[
+			'arm_state'=>'arm.state','name'=>['domain','sandbox'],'arm_id'=>['arm','platform'],
+			'services_ids'=>'services','places_id'=>'arm.place','soft_ids'=>'soft',
+			'softHits_ids'=>'softHits','linkedSoft_ids'=>['soft','softHits'],
+		]);
 		if (!$this->archived) {
 			$query->andWhere(['not',['comps.archived'=>1]]);
 		}
@@ -306,11 +307,6 @@ class CompsSearch extends Comps
 			// В присоединённых таблицах тоже есть comment. Фильтр относится к карточке ОС.
 			->andFilterWhere(QueryHelper::querySearchString('comps.comment', $this->comment))
 			->andFilterWhere(QueryHelper::querySearchString('comps.external_links', $this->vm_uuid))
-			/*->andFilterWhere(['or',
-				QueryHelper::querySearchString('services.name', $this->services_ids),
-				QueryHelper::querySearchString('services.search_text',$this->services_ids),
-				QueryHelper::querySearchString( 'services.description', $this->services_ids),
-			])*/
 			->andFilterWhere(QueryHelper::querySearchString(
 				[
 					'AND/OR',
