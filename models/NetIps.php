@@ -46,6 +46,7 @@ class NetIps extends ArmsModel
 
 	public static $title='IP адрес';
 	public static $titles='IP адреса';
+	public static $addButtonText='Новый';
 
 	public static function modelDescription(): string
 	{

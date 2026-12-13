@@ -164,9 +164,11 @@ class DynaGridWidget extends DynaGrid
 	}
 	
 	
+	/** Проверяет имя атрибута по ключам сохранённой раскладки Kartik. */
 	public function columnIsVisible($col,$visibleColumns) {
 		if (is_null($visibleColumns)) return true;
-		return !(array_search($this->getColumnKey($col),$visibleColumns)===false);
+		// В строковом формате «атрибут:формат» Kartik не допускает дефисы, например name-like.
+		return in_array($this->getColumnKey(['attribute'=>$col]),$visibleColumns,true);
 	}
 	
 	
@@ -293,28 +295,10 @@ class DynaGridWidget extends DynaGrid
 			'resizable-columns-id'=>$this->id,
 		],$this->options);
 		
-		//https://github.com/spo0okie/arms_inventory/issues/146
+		// Yii добавляет форму фильтра в обёртку DynaGrid, за пределами вложенного
+		// PJAX-контейнера (#146). Поручаем её штатному обработчику того же PJAX.
 		if ($this->gridOptions['pjax']??false) {
-			$js=<<<JS
-				console.log('attaching pjax mode to {$this->id} filter...');
-				$('#{$this->id}').on('beforeFilter',function(e){
-				    //console.log('beforeFilter hit!');
-				    //console.log(e);
-				    $(e.target).find('form.gridview-filter-form')
-				   		.on('submit', function(event) {
-                			event.preventDefault();
-                			$.pjax.submit(event, '#{$this->id}', {
-                    			'push': false,
-                    			'replace': false,
-                    			'timeout': 30000,
-                    			'scrollTo': 0,
-                    			'maxCacheLength': 0
-                			});
-            		})
-//				    return false;
-				})
-JS;
-			$this->view->registerJs($js);
+			$this->gridOptions['pjaxSettings']['options']['formSelector']??='#'.$this->id.' form[data-pjax]';
 		}
 		
 		

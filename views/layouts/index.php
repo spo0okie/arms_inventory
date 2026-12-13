@@ -5,6 +5,7 @@ use app\components\ShowArchivedWidget;
 use app\helpers\StringHelper;
 use yii\bootstrap5\Html;
 use yii\helpers\Url;
+use yii\widgets\Pjax;
 
 /* @var $this yii\web\View */
 /* @var $model \app\models\base\ArmsModel */
@@ -21,8 +22,10 @@ $classId=StringHelper::class2Id($modelClass);
 if (!isset($additionalCreateButton)) $additionalCreateButton='';
 if (!isset($additionalToolButton)) $additionalToolButton='';
 
-$this->title = $modelClass::$titles??$modelClass::$title??'Список';
+$this->title = $modelClass::$indexTitle??$modelClass::$titles??$modelClass::$title??'Список';
 //крошки собираются автоматически в layout (см. views/layouts/main.php)
+$gridId=DynaGridWidget::resolveGridId($modelClass);
+$pjax=$modelClass::$indexPjax??false;
 
 // Если для создания нужна родительская запись, ведём к её выбору.
 if (isset($modelClass::$indexCreateFrom)) {
@@ -37,6 +40,7 @@ if (isset($modelClass::$indexCreateFrom)) {
 } else {
 	$createButton=Html::a($modelClass::$addButtonText??'Добавить',['create'],[
 		'class'=>'btn btn-success',
+		'data-pjax'=>0, // Форму создания открываем отдельной страницей.
 		'title'=>$modelClass::$addButtonHint??null,
 	]);
 }
@@ -58,8 +62,12 @@ if (isset(Yii::$app->request->get()[$searchClass])) {
 
 ?>
 <div class="<?= $classId ?>-index">
+	<?php
+	// PJAX должен охватить и создание переключателя архива с URL текущих фильтров.
+	if ($pjax) Pjax::begin(['id'=>$gridId.'-pjax','timeout'=>30000]);
+	?>
 	<?= DynaGridWidget::widget([
-		'id' => DynaGridWidget::resolveGridId($modelClass),
+		'id' => $gridId,
 		'header' => Html::encode($this->title),
 		'columns' => require Yii::getAlias('@app').'/views/'.$classId.'/columns.php',
 		'defaultOrder' => $modelClass::$defaultColumns??[],
@@ -81,4 +89,5 @@ if (isset(Yii::$app->request->get()[$searchClass])) {
 				'state'=>$searchModel->archived
 			]).'<span>':''),
 	]) ?>
+	<?php if ($pjax) Pjax::end(); ?>
 </div>

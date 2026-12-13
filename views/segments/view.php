@@ -3,6 +3,7 @@
 use app\components\TabsWidget;
 use app\components\widgets\page\CornerWidget;
 use app\components\widgets\page\ModelWidget;
+use app\models\Networks;
 use app\models\Segments;
 use kartik\markdown\Markdown;
 use yii\web\YiiAsset;
@@ -55,7 +56,7 @@ $tabs[]=[
 	$this->render('/networks/table',[
 		'dataProvider'=>$networksProvider,
 		'searchModel'=>$networksSearch,
-		'columns'=>['name','comment','vlan','domain','usage']
+		'columns'=>array_diff(Networks::$defaultColumns,['segment'])
 	]),
 ];
 $tabs[]=[

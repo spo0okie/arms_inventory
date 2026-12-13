@@ -33,6 +33,11 @@ class NetVlans extends ArmsModel
 
 	public static $title='Vlan';
 	public static $titles='Vlan\'ы';
+	// У списка заголовок в единственном числе, в меню остаётся название раздела.
+	public static $indexTitle='Vlan';
+	public static $addButtonText='Новый';
+	public static $defaultColumns=['networks_ids','name','domain_id','comment'];
+	public static $indexPjax=true;
 
 	/**
 	 * Роли генерации VLAN; локальный VLAN обязательно принадлежит L2-домену.

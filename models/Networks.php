@@ -60,6 +60,10 @@ class Networks extends ArmsModel
 	private $ranges_cache=null;
 
 	public static $titles='Сети';
+	// Ту же раскладку используем в сегменте и в подсказке для свободного IP.
+	public static $defaultColumns=['name','segment','comment','vlan','domain','usage'];
+	public static $addButtonText='Новая';
+	public static $indexPjax=true;
 
 	public static function modelDescription(): string
 	{

@@ -5,7 +5,6 @@ namespace app\controllers;
 use app\models\AcesSearch;
 use app\models\NetIps;
 use app\models\Networks;
-use app\models\NetworksSearch;
 use Yii;
 use yii\web\NotFoundHttpException;
 
@@ -81,34 +80,6 @@ class NetworksController extends ArmsBaseController
             compact('model','ips')
         );
     }
-	
-	/**
-	 * Отображает список сетей с возможностью переключения между активными и архивными.
-	 *
-	 * GET-параметры:
-	 *   showArchived — (bool, опционально, по умолчанию false) показывать архивные сети вместо активных.
-	 *   Также принимаются любые фильтры NetworksSearch через queryParams.
-	 *
-	 * @return string
-	 */
-	public function actionIndex()
-	{
-		$searchModel = new NetworksSearch();
-		$searchModel->archived= Yii::$app->request->get('showArchived',false);
-		
-		//ищем тоже самое но с дочерними в противоположном положении
-		$switchArchived=clone $searchModel;
-		$switchArchived->archived=!$switchArchived->archived;
-		$switchArchivedCount=$switchArchived->search(Yii::$app->request->queryParams)->totalCount;
-		
-		$dataProvider = $searchModel->search(Yii::$app->request->queryParams);
-		
-		return $this->render('index', [
-			'searchModel' => $searchModel,
-			'dataProvider' => $dataProvider,
-			'switchArchivedCount' => $switchArchivedCount,
-		]);
-	}
 	
 	/**
 	 * AJAX: список входящих ACL/ACE-соединений для сети (с учётом вложенных).

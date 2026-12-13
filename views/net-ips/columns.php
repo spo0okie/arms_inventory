@@ -1,38 +1,28 @@
 <?php
 
+use app\components\gridColumns\ItemColumn;
 use app\components\ListObjectsWidget;
 use app\components\widgets\page\ModelWidget;
-/* @var $this yii\web\View */
-$renderer=$this;
+use app\models\NetIps;
+use app\models\Users;
+
 return [
-	'text_addr'=>[
-		'value'=>function($data) use ($renderer){
-			return $renderer->render('item',['model'=>$data,'integration_badges'=>false]);
-		}
-	],
+	// Бейджи интеграций уже представлены отдельными колонками реестра.
+	'text_addr'=>['class'=>ItemColumn::class,'options'=>['integration_badges'=>false]],
 	'network'=>[
-		'value'=>function($data) use ($renderer){
-			return ModelWidget::widget(['model'=>$data->network]);
-		}
+		'value'=>static fn(NetIps $ip)=>ModelWidget::widget(['model'=>$ip->network]),
 	],
 	'vlan'=>[
-		'value'=>function($data) use ($renderer){
-			if (is_object($data->network))
-				return ModelWidget::widget(['model'=>$data->network->netVlan]);
-			return null;
-		}
+		'value'=>static fn(NetIps $ip)=>$ip->network ? ModelWidget::widget(['model'=>$ip->network->netVlan]) : null,
 	],
 	'attached'=>[
-		'value'=>static function($data) {
-			$models=array_merge($data->comps,$data->techs,$data->users);
-			return $models ? ListObjectsWidget::inline($models,static fn($model)=>
-				$model instanceof \app\models\Users
-					? ['static_view'=>false,'short'=>true,'noDelete'=>true]
-					: ['static_view'=>false]
-			) : null;
-		}
+		'wrapMode'=>'list',
+		'value'=>static fn(NetIps $ip)=>ListObjectsWidget::grid(
+			array_merge($ip->comps,$ip->techs,$ip->users),
+			static fn($model)=>$model instanceof Users
+				? ['static_view'=>false,'short'=>true,'noDelete'=>true]
+				: ['static_view'=>false]
+		),
 	],
 	'comment',
 ];
-
-

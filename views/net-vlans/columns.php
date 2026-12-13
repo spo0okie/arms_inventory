@@ -1,43 +1,25 @@
 <?php
 
-use app\components\ListObjectsWidget;
-use app\components\DynaGridWidget;
-use yii\helpers\Html;
-use kartik\grid\GridView;
-
 use app\components\widgets\page\ModelWidget;
-/* @var $this yii\web\View */
-$renderer=$this;
+use app\models\NetVlans;
+
 return [
 	'networks_ids'=>[
-		'value'=>function($data) use ($renderer){
-			return ListObjectsWidget::inline($data->networks,glue:'<br />');
-		},
-		'contentOptions'=>[
-			'class'=>'text-right'
-		]
+		// В списке VLAN ссылки на сети сохраняют действия из карточки.
+		'contentOptions'=>['class'=>'text-right','item_options'=>['static_view'=>false]],
 	],
 	'name'=>[
-		'value'=>function($data) use ($renderer){
-			return $renderer->render('//net-vlans/item',['model'=>$data]);
-		},
-		'contentOptions'=>[
-			'class'=>'text-right'
-		]
+		// Карточка домена использует этот же обработчик для занятых номеров.
+		'value'=>static fn(NetVlans $vlan)=>ModelWidget::widget(['model'=>$vlan]),
+		'contentOptions'=>['class'=>'text-right'],
 	],
 	'vlan'=>['attribute'=>'vlan'],
 	'domain_id'=>[
-		'value'=>function($data) use ($renderer){
-			return ModelWidget::widget(['model'=>$data->netDomain]);
-		},
-		'contentOptions'=>[
-			'class'=>'text-center'
-		]
+		'value'=>static fn(NetVlans $vlan)=>ModelWidget::widget(['model'=>$vlan->netDomain]),
+		'contentOptions'=>['class'=>'text-center'],
 	],
 	'comment'=>[
 		// Сохраняем штатный рендер текста и фильтр по исходному атрибуту.
-		'contentOptions' => ['field' => 'commentRecursive'],
+		'contentOptions'=>['field'=>'commentRecursive'],
 	],
 ];
-
-

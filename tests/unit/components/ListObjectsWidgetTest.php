@@ -70,7 +70,9 @@ class ListObjectsWidgetTest extends Unit
 			foreach ([0,1] as $show) {
 				$request->setQueryParams(['showArchived'=>$show]+$previous);
 				$html=$columns['attached']['value']($ip);
-				$this->assertSame($show?'OLD, OTHER, CHL-GW':'CHL-GW',$this->visibleText($html));
+				// Каждый объект занимает отдельный элемент. Переносы задаёт режим колонки.
+				$this->assertSame(3,substr_count($html,'grid-list-item'));
+				$this->assertSame($show?'OLD OTHER CHL-GW':'CHL-GW',trim($this->visibleText($html)));
 			}
 		} finally {
 			$request->setQueryParams($previous);

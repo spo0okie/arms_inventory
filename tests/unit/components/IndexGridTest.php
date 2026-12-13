@@ -8,6 +8,7 @@ use app\helpers\StringHelper;
 use app\models\Currency;
 use app\models\Materials;
 use app\models\MaterialsUsages;
+use app\models\NetIps;
 use app\models\SoftVersionTagRule;
 use Codeception\Test\Unit;
 use Yii;
@@ -18,6 +19,43 @@ use yii\helpers\Url;
 /** Проверяет действия, раскладки и постраничные итоги общего списка. */
 class IndexGridTest extends Unit
 {
+	/** Фильтры и зависимые блоки страницы должны обновляться одним PJAX-запросом. */
+	public function testIndexPjaxContainer(): void
+	{
+		$controller=Yii::$app->controller;
+		$previous=Url::previous();
+		try {
+			foreach (ModelHelper::getModelClasses() as $class) {
+				if (!($class::$indexPjax??false) && $class!==NetIps::class) continue;
+				$id=StringHelper::class2Id($class);
+				[$page]=Yii::$app->createController($id.'/index');
+				Yii::$app->controller=$page;
+				$page->action=$page->createAction('index');
+				$search=$class.'Search';
+				$params=['model'=>new $class(),'dataProvider'=>new ArrayDataProvider(['allModels'=>[]])];
+				if (class_exists($search)) $params['searchModel']=new $search();
+				// Даже при двух таблицах подсказка должна исчезнуть со следующим результатом.
+				if ($class===NetIps::class) $params['networkProvider']=new ArrayDataProvider(['allModels'=>[]]);
+				$html=$page->renderPartial($class===NetIps::class?'index':'/layouts/index',$params);
+				$dom=new \DOMDocument();
+				$dom->loadHTML($html,LIBXML_NOERROR|LIBXML_NOWARNING);
+				$xpath=new \DOMXPath($dom);
+				$container='//*[@data-pjax-container]';
+				$this->assertCount(1,$xpath->query($container),$class);
+				$grid=DynaGridWidget::resolveGridId($class);
+				if (isset($params['searchModel']))
+					$this->assertCount(1,$xpath->query($container.'//tr[@id="'.$grid.'-filters"]'),$class);
+				if (isset($params['searchModel']) && $params['searchModel']->hasAttribute('archived'))
+					$this->assertCount(1,$xpath->query($container.'//input[@id="showArchivedSwitchWidget"]'),$class);
+				if ($class===NetIps::class)
+					$this->assertCount(1,$xpath->query($container.'//*[@data-doc-anchor="matching-network"]'));
+			}
+		} finally {
+			Yii::$app->controller=$controller;
+			Url::remember($previous);
+		}
+	}
+
 	/** Без Search и первой строки общий шаблон всё равно получает подписи из модели. */
 	public function testEmptyListWithoutSearch(): void
 	{
@@ -161,18 +199,16 @@ class IndexGridTest extends Unit
 		try {
 			foreach (ModelHelper::getModelClasses() as $class) {
 				$index=StringHelper::class2Id($class).'-index';
-				$this->assertSame($class::$indexGridId??$index,DynaGridWidget::resolveGridId($class),$class);
-				if (!isset($class::$indexGridId)) continue;
+				$id=$class::$indexGridId??$index;
+				$this->assertSame($id,DynaGridWidget::resolveGridId($class),$class);
 
 				$model=new $class();
 				$field=array_key_first($model->attributeData());
-				// Только под прежним ID есть видимая колонка. Kartik хранит CRC32 её атрибута.
+				if ($field===null) continue;
+				// Разбор раскладки обходит все имена модели, в том числе псевдонимы API с дефисом.
 				$tab=$index.'-tab';
-				DynaGridWidget::$visibleColumnsCache=[
-					$index=>[],
-					$class::$indexGridId=>[hash('crc32',$field)],
-					$tab=>[],
-				];
+				DynaGridWidget::$visibleColumnsCache=[$index=>[],$tab=>[]];
+				DynaGridWidget::$visibleColumnsCache[$id]=[hash('crc32',$field)];
 				$this->assertSame([$field],DynaGridWidget::fetchVisibleAttributes($model,$index),$class);
 				$this->assertSame([],DynaGridWidget::fetchVisibleAttributes($model,$tab),$class);
 			}

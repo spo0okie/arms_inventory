@@ -1,53 +1,25 @@
 <?php
 
-use app\components\TextFieldWidget;
-use yii\helpers\Html;
-use kartik\grid\GridView;
-
+use app\components\gridColumns\ItemColumn;
 use app\components\widgets\page\ModelWidget;
-/* @var $this yii\web\View */
-$renderer=$this;
+use app\models\Networks;
 
-//формируем список столбцов для рендера
+/** @var yii\web\View $this */
 return [
-	'name'=> [
-		'value' => function ($data) use ($renderer) {
-			return ModelWidget::widget(['model'=>$data]);
-		}
+	'name'=>['class'=>ItemColumn::class],
+	'segment'=>[
+		'value'=>static fn(Networks $network)=>ModelWidget::widget(['model'=>$network->segment]),
 	],
-	'segment'=> [
-		'value' => function ($data) use ($renderer) {
-			return ModelWidget::widget(['model'=>$data->segment]);
-		}
-	],
-	 'vlan' => [
-		'value' => function ($data) use ($renderer) {
-			return ModelWidget::widget(['model'=>$data->netVlan]);
-		},
-		'contentOptions' => [
-			'class' => 'text-right'
-		]
+	'vlan'=>[
+		'value'=>static fn(Networks $network)=>ModelWidget::widget(['model'=>$network->netVlan]),
+		'contentOptions'=>['class'=>'text-right'],
 	],
 	'domain'=>[
-		'value' => function ($data) use ($renderer) {
-			if (is_object($data->netVlan) && is_object($data->netVlan->netDomain))
-				return ModelWidget::widget(['model'=>$data->netVlan->netDomain]);
-			return null;
-		}
+		// У сети без VLAN оставляем ячейку домена пустой.
+		'value'=>fn(Networks $network)=>$network->netDomain?->renderItem($this),
 	],
 	'usage'=>[
-		'value' => function ($data) use ($renderer) {
-			return $renderer->render('/networks/used', ['model' => $data]);
-		},
-		'contentOptions' => ['class' => 'usage_col']
-			
+		'value'=>fn(Networks $network)=>$this->render('/networks/used',['model'=>$network]),
 	],
-	'comment'=>[
-		'value' => function ($data) use ($renderer) {
-			return TextFieldWidget::widget(['model'=>$data,'field'=>'comment']);
-		},
-		'contentOptions' => ['class' => 'comment_col']
-	],
+	'comment',
 ];
-
-
