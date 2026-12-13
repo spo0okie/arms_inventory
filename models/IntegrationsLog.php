@@ -107,6 +107,7 @@ class IntegrationsLog extends ArmsModel
 			'result' => [
 				'Результат',
 				'hint' => 'run - выполняется (или прервано на середине), ok - выполнено, error - не выполнено',
+				'searchHint' => 'Выберите результат выполнения из списка.',
 			],
 			'message' => [
 				'Сообщение',

@@ -1,6 +1,5 @@
 <?php
 
-use app\components\DynaGridWidget;
 use app\components\ModelFieldWidget;
 use app\models\Contracts;
 use app\models\ContractsStates;
@@ -9,28 +8,18 @@ use app\models\Currency;
 /* @var $this yii\web\View */
 /* @var $searchModel app\models\ContractsSearch */
 /* @var $dataProvider yii\data\ActiveDataProvider */
-/* @var $gridId string */
 
 $renderer=$this;
-$showUsersInName=!DynaGridWidget::tableColumnIsVisible($gridId,'users',Contracts::$defaultColumns);
-$showPartnersInName=!DynaGridWidget::tableColumnIsVisible($gridId,'partners',Contracts::$defaultColumns);
-$showPayIdInName=!DynaGridWidget::tableColumnIsVisible($gridId,'pay_id',Contracts::$defaultColumns);
-$showDateInName=!DynaGridWidget::tableColumnIsVisible($gridId,'date',Contracts::$defaultColumns);
+// Состав подписи и фильтра определён один раз при поиске документов.
+$nameOptions=$searchModel->nameOptions??[];
 return [
 	'name'=>[
-		'value'=>function($data) use ($renderer,$showPartnersInName,$showUsersInName,$showPayIdInName,$showDateInName) {
-			/** @var $data Contracts */
+		'value'=>static function(Contracts $data) use ($renderer,$nameOptions) {
 			return $renderer->render('/contracts/item',[
 				'model'=>$data,
-				'name'=>$data->getSname(
-					$showDateInName,
-					true,
-					$showPartnersInName,
-					$showUsersInName,
-					$showPayIdInName
-				)
+				'name'=>$data->getSname(...$nameOptions),
 			]);
-		}
+		},
 	],
 	'pay_id',
 	'date'=>['value'=>function($data) {return $data->datePart;}],

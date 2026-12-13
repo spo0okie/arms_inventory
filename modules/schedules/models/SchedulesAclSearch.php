@@ -67,9 +67,7 @@ class SchedulesAclSearch extends Schedules
 				'acls.ip',
 				'acls.network',
 				'periods'
-			])
-		->where('acls.id')
-		->andWhere(['schedules.override_id'=>null]);
+			]);
 		
 		$filter = Schedules::find()
 			->select('DISTINCT(schedules.id)')
@@ -92,8 +90,8 @@ class SchedulesAclSearch extends Schedules
 			->where('acls.id')
 			->andWhere(['schedules.override_id'=>null]);
 
-        // add conditions that should always apply here
-
+		// Связь с ACL есть только в подзапросе. Его ограничения действуют и при ошибке ввода.
+		$query->andWhere(['in','schedules.id',$filter]);
         $this->load($params);
 		
 		$dataProvider = new ActiveDataProvider([
@@ -134,12 +132,6 @@ class SchedulesAclSearch extends Schedules
 			['or like', 'acls.comment', StringHelper::explode($this->resources,'|',true,true)],
 		]);
 		
-		if ($filter->where) {
-			//фильтруем запрос данных по ID из фильтра, который мы только что получили при помощи разных WHERE
-			$query->where('schedules.id in ('.$filter->createCommand()->rawSql.')');
-		}
-		
-		//$totalQuery=clone $query;
 		return $dataProvider;
     }
 }

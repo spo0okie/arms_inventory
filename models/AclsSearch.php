@@ -149,10 +149,8 @@ class AclsSearch extends Acls
 			$filter->andFilterWhere(QueryHelper::querySearchString('access_types.name', $this->access_types));
 		}
 
-		if ($filter->where) {
-			//фильтруем запрос данных по ID из фильтра, который мы только что получили при помощи разных WHERE
-			$query->andWhere($table.'.id in ('.$filter->createCommand()->rawSql.')');
-		}
+		// Передаём запрос вместе с параметрами. Пагинация применяется к основным записям.
+		if ($filter->where) $query->andWhere(['in',$table.'.id',$filter]);
 
         return $dataProvider;
     }

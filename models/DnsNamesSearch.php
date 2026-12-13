@@ -81,11 +81,8 @@ class DnsNamesSearch extends DnsNames
 				'TRIM(LEADING "." FROM CONCAT(IFNULL(dns_names.host,""),".",IFNULL(domains.fqdn,"")))',
 				$this->fqdn));
 
-		//если фильтруем, то делаем двухходовку в виде SUB-QUERY
-		if ($filter->where) {
-			$filterSubQuery = $filter->createCommand()->rawSql;
-			$query->where('dns_names.id in (' . $filterSubQuery . ')');
-		}
+		// Подзапрос отбирает ID без размножения строк основной таблицы.
+		if ($filter->where) $query->andWhere(['in','dns_names.id',$filter]);
 
 		return $dataProvider;
 	}

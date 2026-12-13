@@ -82,11 +82,8 @@ class AbsencesSearch extends Absences
 				static fn($token) => ['<=', 'absences.date_from', $token]))
 			->andFilterWhere(QueryHelper::querySearchString('IFNULL(users.Ename,"")', $this->objects));
 
-		//если фильтруем, то делаем двухходовку в виде SUB-QUERY
-		if ($filter->where) {
-			$filterSubQuery = $filter->createCommand()->rawSql;
-			$query->where('absences.id in (' . $filterSubQuery . ')');
-		}
+		// Подзапрос отбирает ID без размножения строк основной таблицы.
+		if ($filter->where) $query->andWhere(['in','absences.id',$filter]);
 
 		return $dataProvider;
 	}

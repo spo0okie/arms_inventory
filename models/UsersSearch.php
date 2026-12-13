@@ -117,10 +117,8 @@ class UsersSearch extends Users
 			->andFilterWhere(QueryHelper::querySearchString('partners.bname',$this->org_name))
 			->andFilterWhere(QueryHelper::querySearchString('org_struct.name',$this->orgStruct_name));
 		
-		if ($filter->where) {
-			//фильтруем запрос данных по ID из фильтра, который мы только что получили при помощи разных WHERE
-			$query->where(static::tableName().'.id in ('.$filter->createCommand()->rawSql.')');
-		}
+		// Передаём запрос вместе с параметрами. Пагинация применяется к основным записям.
+		if ($filter->where) $query->andWhere(['in',static::tableName().'.id',$filter]);
 		
 		// Yii выбирает имя параметра сортировки по id в момент установки sort.
 		$totalQuery=clone $query;

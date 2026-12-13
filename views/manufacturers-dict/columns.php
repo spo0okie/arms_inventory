@@ -10,6 +10,7 @@ return [
 	'serial'=>['class'=>SerialColumn::class,'order'=>DynaGridWidget::ORDER_FIX_LEFT],
 	'word'=>['attribute'=>'word'],
 	'manufacturers_id'=>[
+		'filterAttribute'=>'manufacturerName',
 		'format'=>'text','wrapMode'=>null,
 		'value'=>static fn(ManufacturersDict $entry)=>$entry->manufacturers?->name??'- missing -',
 	],

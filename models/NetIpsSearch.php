@@ -99,15 +99,9 @@ class NetIpsSearch extends NetIps
 			//.marker — жадная загрузка цветовых маркеров (issue #141)
 			->with(['network.netVlan.netDomain.marker','network.segment.marker','techs.state.marker','comps','users']);
         
-        //если фильтруем, то делаем двухходовку
-        if ($searchQuery->where) {
-        	//выбираем ID отфильтрованных IPs
-			$filterSubQuery=$searchQuery
-				->select('DISTINCT(net_ips.id)')
-				->createCommand()
-				->rawSql;
-			$dataQuery
-				->where('net_ips.id in ('.$filterSubQuery.')');
+		// Связанные объекты могут повторять IP, поэтому отбираем адреса по уникальным ID.
+		if ($searchQuery->where) {
+			$dataQuery->andWhere(['in','net_ips.id',$searchQuery->select('DISTINCT(net_ips.id)')]);
 		}
 		
 		$dataProvider->query=$dataQuery;

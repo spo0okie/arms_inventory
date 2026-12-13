@@ -158,6 +158,8 @@ class DynaGridWidget extends DynaGrid
 	 */
 	public static function fetchVisibleAttributes($model,$id,$default=null) {
 		$id=static::resolveGridId($model::class,$id);
+		// Только основной список наследует раскладку модели. У вкладки свой начальный набор.
+		if ($default===null && $id===static::resolveGridId($model::class)) $default=$model::$defaultColumns??null;
 		$visible=[];
 		foreach (array_keys($model->attributeData()) as $attr) {
 			if (static::tableColumnIsVisible($id,$attr,$default)) {
@@ -384,13 +386,17 @@ class DynaGridWidget extends DynaGrid
 		$data['format']??='raw';
 		$attribute=$data['modelAttribute']??$data['attribute'];
 		$model=$data['model']??$this->model;
-		
+
+		// Yii привязывает ввод к filterAttribute. Строка в filter заменяет поле готовым HTML.
+		$filter=$data['filter']??null;
+		$searchable=$filter!==false && !is_string($filter) && $this->filterModel instanceof \yii\base\Model
+			&& $this->filterModel->isAttributeActive($data['filterAttribute']??$data['attribute']);
 		$data['label']=AttributeHintWidget::widget([
 			'model'=>$model,
 			'attribute'=>$attribute,
 			'label'=>$data['label']??null,
 			'hint'=>$data['hint']??null,
-			'mode'=>$this->tableColumnIsSearchable($attribute)?'search':'grid',
+			'mode'=>$searchable?'search':'grid',
 		]);
 		$data['encodeLabel']=false;
 		
@@ -573,24 +579,4 @@ class DynaGridWidget extends DynaGrid
 		return true;
 	}
 	
-	/**
-	 * Проверяет, имеет ли атрибут фильтрационное поле ввода.
-	 *
-	 * @param string $attribute
-	 * @return bool
-	 */
-	protected function tableColumnIsSearchable(string $attribute): bool
-	{
-		if ($this->filterModel === null) {
-			return false;
-		}
-		
-		// filterModel должен быть экземпляром yii\base\Model
-		if (!$this->filterModel instanceof \yii\base\Model) {
-			return false;
-		}
-		
-		// атрибут должен считаться "активным" для фильтрации
-		return $this->filterModel->isAttributeActive($attribute);
-	}
 }

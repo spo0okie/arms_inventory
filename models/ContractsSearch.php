@@ -2,7 +2,6 @@
 
 namespace app\models;
 
-use app\components\DynaGridWidget;
 use app\helpers\QueryHelper;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
@@ -26,6 +25,9 @@ class ContractsSearch extends Contracts
 	public $total;
 	
 	public $deliveryStatus;
+
+	/** @var bool[] Именованные аргументы getSname() для текущей раскладки таблицы. */
+	public array $nameOptions=[];
 	
 	public function rules()
     {
@@ -45,11 +47,11 @@ class ContractsSearch extends Contracts
     }
 	
 	/**
-	 * Creates data provider instance with search query applied
+	 * Формирует поиск по документам и параметры составного имени для колонки.
 	 *
 	 * @param array $params
 	 *
-	 * @param null  $tableId
+	 * @param string[]|null $columns Видимые поля списка.
 	 * @return ActiveDataProvider
 	 */
     public function search($params,$columns=null)
@@ -67,61 +69,34 @@ class ContractsSearch extends Contracts
 	        'state.marker',
         ]);
 	
-		$showUsersInName=true;
-		$showPartnersInName=true;
-		$showPayIdInName=true;
-		$showDateInName=true;
-
-		if (is_array($columns)) {
-			$showUsersInName=in_array('users',$columns);
-			$showPartnersInName=in_array('partners',$columns);
-			$showPayIdInName=in_array('pay_id',$columns);
-			$showDateInName=in_array('date',$columns);
-		}
-	
-	
+		// В составное имя входят реквизиты, для которых нет отдельной видимой колонки.
+		$visible=array_flip($columns??Contracts::$defaultColumns);
+		$this->nameOptions=[
+			'date'=>!isset($visible['date']),
+			'payId'=>!isset($visible['pay_id']),
+			'partner'=>!isset($visible['partners']),
+			'user'=>!isset($visible['users']),
+		];
 		$this->load($params);
-        //if (!$this->validate()) {
-            // uncomment the following line if you do not want to return any records when validation fails
-            // $query->where('0=1');
-        //    return $dataProvider;
-        //}
-	
-		/*
-		 * В общем тут надо исповедаться, т.к. далее идет изврат, который не каждому будет по душе. Чтобы одновременно
-		 * использовать join для поиска, и при этом не ломать пагинацию, в которую изза джойна попадают дополнительные
-		 * строки, мы делаем так. Сначала делаем поиск по имени (которое включает в себя заджойненные таблицы) без
-		 * пагинации. Этим поиском мы находим все контракты с нужным именем/пользователем/контрагентом. А потом мы
-		 * ищем уже контракты у которых ID из найденного ранее набора.
-		 *
-		 * называется Subquery
-		 * SELECT * FROM sometable WHERE Location IN (SELECT DISTINCT Location FROM sometable LIMIT 2);
-		 */
-		
-		//как мы ищем контрагентов
+
+		// В сортировке участвуют только поля документа. Связи подключаются в подзапросе отбора.
 		$partnersExpression="ifnull(`partners`.`uname`,'".static::$noPartnerSuffix."'),' (', ifnull(`partners`.`bname`,'') , ')'";
-		
-		
-		//поисковый запрос в тексте повторяющем "шаблон вывода списка документов"
-		// дата - наименование - контрагент - комментарий
-		$nameExpression="concat(".
-			($showDateInName?"ifnull(`contracts`.`date`,'нет даты'),' - ',":'').
-			($showPayIdInName?"ifnull(`contracts`.`pay_id`,''),":'').
-			"`contracts`.`name`,' - ',".
-			($showPartnersInName?$partnersExpression.',':'').
-			($showUsersInName?"ifnull(`users`.`Ename`,''),":'').
-			"ifnull(`contracts`.`comment`,'')".
-			")";
-	
-		//для сортировки убираем все джойны, так как сортировка будет только по одной таблице!
-		$nameSort="concat(".
-			($showDateInName?"ifnull(`contracts`.`date`,'нет даты'),' - ',":'').
-			($showPayIdInName?"ifnull(`contracts`.`pay_id`,''),":'').
-			"`contracts`.`name`,' - ',".
-			"ifnull(`contracts`.`comment`,'')".
-			")";
-	
-	
+		$parts=$this->nameOptions;
+		// В подписи дата может быть интервалом. Комментарий доступен для поиска при любой раскладке.
+		$prefix=($parts['date']?"concat_ws(' - ',ifnull(contracts.date,'нет даты'),contracts.end_date),' - ',":'')
+			.($parts['payId']?"ifnull(contracts.pay_id,''),":'')
+			."contracts.name,' - ',";
+		$comment="ifnull(contracts.comment,'')";
+		$nameSort="concat($prefix$comment)";
+		// getPartnersNames() подставляет сотрудника только при отсутствии контрагента.
+		$participant='';
+		if ($parts['partner']) {
+			$person=$parts['user']?'users.Ename':"''";
+			$participant="case when partners.id is not null then concat($partnersExpression) "
+				."when users.id is not null then $person else '".static::$noPartnerSuffix."' end,";
+		}
+		$nameExpression="concat($prefix$participant$comment)";
+
 		$sort=[
 			'attributes'=>[
 				'date',
@@ -140,21 +115,19 @@ class ContractsSearch extends Contracts
 		];
 	
 	
-		//кусок запроса с джойнами которые идут у нас в имя и в контрагентов-пользователей
+		// Отбор по участникам не меняет число строк одного документа.
 		$joinSubQuery=Contracts::find()
 			->select('DISTINCT(contracts.id)')
-			->joinWith(['partners','users']);
+			->joinWith(['partners','users'],false);
 	
 		$joinSubQuery->andFilterWhere(QueryHelper::querySearchString($nameExpression,$this->name));
 		$joinSubQuery->andFilterWhere(QueryHelper::querySearchString("CONCAT($partnersExpression)",$this->partners));
 		$joinSubQuery->andFilterWhere(QueryHelper::querySearchString('users.Ename',$this->users));
-	
-	
-	
-	
+
 		$query
 			->andFilterWhere(['contracts.state_id'=>$this->state_id])
 			->andFilterWhere(QueryHelper::querySearchNumberOrDate('contracts.date',$this->date,[QueryHelper::class,'likeToken']))
+			->andFilterWhere(QueryHelper::querySearchNumberOrDate('contracts.total',$this->total))
 			->andFilterWhere(QueryHelper::querySearchString('contracts.pay_id',$this->pay_id));
 	    
 	    if (strlen($this->deliveryStatus??'')) {
@@ -162,14 +135,8 @@ class ContractsSearch extends Contracts
 			$query->andWhere($delivery.($this->deliveryStatus ? '>0' : '=0'));
 		}
 	    
-	    //если мы имеем какой-то фильтр внутри запроса с джойнами, то выполняем его и фильтруем основной запрос по ID
-	    if (!empty($joinSubQuery->where) )
-	    	$query->andWhere('contracts.id in ('.$joinSubQuery->createCommand()->rawSql.')');
-	    
-	    
-	    $query
-		    //->andFilterWhere(\app\helpers\QueryHelper::querySearchString($nameExpression,$this->fullname))
-		    ->andFilterWhere(QueryHelper::querySearchNumberOrDate('contracts.total',$this->total));
+		// Сохраняем условия основного запроса и добавляем отбор по участникам договора.
+		if ($joinSubQuery->where) $query->andWhere(['in','contracts.id',$joinSubQuery]);
 
 	    return new ActiveDataProvider([
 		    'query' => $query,

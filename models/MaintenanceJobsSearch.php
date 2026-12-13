@@ -105,17 +105,8 @@ class MaintenanceJobsSearch extends MaintenanceJobs
 				'IFNULL(schedules.description,"")',
 			],$this->schedules_id));
 	
-		//если фильтруем, то делаем двухходовку в виде SUB-QUERY
-		if ($filter->where) {
-			//выбираем ID отфильтрованных записей
-			$filterSubQuery=$filter
-				->createCommand()
-				->rawSql;
-			
-			//фильтруем запрос данных по этим ID
-			$query
-				->where('maintenance_jobs.id in ('.$filterSubQuery.')');
-		}
+		// Фильтр по связанным объектам дополняет установленное выше ограничение по архиву.
+		if ($filter->where) $query->andWhere(['in','maintenance_jobs.id',$filter]);
 		
         return $dataProvider;
     }

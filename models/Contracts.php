@@ -354,7 +354,7 @@ class Contracts extends ArmsModel implements NotifyRecipientsInterface
 					.'<li>Дату</li>'
 					.'<li>Контрагента</li>'
 					.'</ul>они указывается в отдельных полях',
-				'indexHint' => 'Можно искать по имени, дате, названию контрагента и комментарию к документу',
+				'indexHint' => 'Поиск по названию, комментарию и реквизитам, показанным в названии. Для реквизита в отдельной колонке используйте её фильтр.',
 				'join'=>['children','techs','materials','licItems','services','partners','users','successor',],
 				'typeClass'=>\app\types\StringType::class,
 			],

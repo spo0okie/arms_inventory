@@ -113,15 +113,8 @@ class SoftSearch extends Soft
             ->andFilterWhere(['or like', 'soft.comment', StringHelper::explode($this->comment,'|',true,true)])
             ->andFilterWhere(['or like', 'soft.items', StringHelper::explode($this->items,'|',true,true)]);
 		
-		if($filter->where) {
-			$filterSubQuery=$filter
-				->createCommand()
-				->rawSql;
-			
-			//фильтруем запрос данных по этим ID
-			$query
-				->where('soft.id in ('.$filterSubQuery.')');
-		}
+		// Состав списков ПО влияет на отбор, каждая программа занимает одну строку.
+		if ($filter->where) $query->andWhere(['in','soft.id',$filter]);
 
         return $dataProvider;
     }

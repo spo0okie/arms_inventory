@@ -5,7 +5,9 @@ namespace tests\unit\components;
 use app\components\DynaGridWidget;
 use app\components\ShowArchivedWidget;
 use app\helpers\ModelHelper;
+use app\helpers\QueryHelper;
 use app\helpers\StringHelper;
+use app\models\CompsSearch;
 use app\models\Currency;
 use app\models\Materials;
 use app\models\MaterialsUsages;
@@ -22,6 +24,25 @@ use yii\helpers\Url;
 /** Проверяет действия, раскладки и постраничные итоги общего списка. */
 class IndexGridTest extends Unit
 {
+	/** Подпись принадлежит колонке, доступность поиска определяется полем ввода. */
+	public function testFilterHints(): void
+	{
+		$model=new CompsSearch();
+		$grid=new DynaGridWidget(['id'=>'test-filter-hints','model'=>$model,'filterModel'=>$model]);
+		// В ячейке список сегментов, в фильтре выбирают один сегмент.
+		$columns=require Yii::getAlias('@app/views/comps/columns.php');
+		$segment=$columns['segments'];
+		$segment['filter']=[1=>'test'];
+		$label=html_entity_decode($grid->defaultColumn('segments',$segment)['label']);
+		$this->assertStringContainsString('Сегменты',$label);
+		$this->assertStringContainsString('Выберите сегмент',$label);
+		$this->assertStringNotContainsString('Можно делать сложные запросы',$label);
+		$hint=strip_tags(explode('<ul>',QueryHelper::$stringSearchHint)[0]);
+		$this->assertStringContainsString($hint,$grid->defaultColumn('name')['label']);
+		$this->assertStringNotContainsString($hint,$grid->defaultColumn('name',['filter'=>false])['label']);
+		$this->assertStringNotContainsString($hint,$grid->defaultColumn('name',['filterAttribute'=>'unavailable'])['label']);
+	}
+
 	/** Размер страницы провайдера задаёт номера строк, а действия используют ключи этих строк. */
 	public function testProviderPaginationAndFixedColumns(): void
 	{
@@ -282,6 +303,13 @@ class IndexGridTest extends Unit
 				if ($field===null) continue;
 				// Разбор раскладки обходит все имена модели, в том числе псевдонимы API с дефисом.
 				$tab=$index.'-tab';
+				if (!empty($class::$defaultColumns)) {
+					// Первое открытие списка и вкладка той же модели могут иметь разный набор полей.
+					DynaGridWidget::$visibleColumnsCache=[$id=>null,$tab=>null];
+					$initial=array_values(array_intersect(array_keys($model->attributeData()),$class::$defaultColumns));
+					$this->assertSame($initial,DynaGridWidget::fetchVisibleAttributes($model,$index),$class);
+					$this->assertSame([$field],DynaGridWidget::fetchVisibleAttributes($model,$tab,[$field]),$class);
+				}
 				DynaGridWidget::$visibleColumnsCache=[$index=>[],$tab=>[]];
 				DynaGridWidget::$visibleColumnsCache[$id]=[hash('crc32',$field)];
 				$this->assertSame([$field],DynaGridWidget::fetchVisibleAttributes($model,$index),$class);

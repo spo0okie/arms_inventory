@@ -184,10 +184,8 @@ class AcesSearch extends Aces
 			->andFilterWhere(QueryHelper::querySearchString('aces.name', $this->name))
 			->andFilterWhere(QueryHelper::querySearchString('access_types.name', $this->access_types));
 		
-		if ($filter->where) {
-			//фильтруем запрос данных по ID из фильтра, который мы только что получили при помощи разных WHERE
-			$query->where(static::tableName().'.id in ('.$filter->createCommand()->rawSql.')');
-		}
+		// Передаём запрос вместе с параметрами. Пагинация применяется к основным записям.
+		if ($filter->where) $query->andWhere(['in',static::tableName().'.id',$filter]);
 
         return $dataProvider;
     }

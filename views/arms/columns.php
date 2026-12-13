@@ -8,6 +8,10 @@ use yii\helpers\Html;
 $columns = require __DIR__.'/../techs/columns.php';
 
 $columns['phone'] = [
+	/** Загружаем аппараты и их типы только для видимой страницы АРМ с колонкой телефона. */
+	'preparePage' => static function (array $arms): void {
+		Techs::find()->findWith(['armTechs.model.type'],$arms);
+	},
 	/** Выводит ссылки на аппараты АРМ или внутренний номер сотрудника. */
 	'value' => static function (Techs $arm) {
 		$phones = $arm->voipPhones;

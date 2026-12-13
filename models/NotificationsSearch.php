@@ -85,11 +85,8 @@ class NotificationsSearch extends Notifications
 				'IFNULL(users.Email,"")',
 			], $this->objects));
 
-		//если фильтруем, то делаем двухходовку в виде SUB-QUERY
-		if ($filter->where) {
-			$filterSubQuery = $filter->createCommand()->rawSql;
-			$query->where('notifications.id in (' . $filterSubQuery . ')');
-		}
+		// Подзапрос отбирает ID без размножения строк основной таблицы.
+		if ($filter->where) $query->andWhere(['in','notifications.id',$filter]);
 
 		return $dataProvider;
 	}

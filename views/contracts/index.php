@@ -19,7 +19,6 @@ $filter= Html::tag('span','Отфильтровать:',['class'=>'btn']).
 	Html::a('УПД',['index','ContractsSearch[name]'=>'упд'],['class'=>'btn btn-default']).' // '.
 	Html::a('договоры',['index','ContractsSearch[name]'=>'договор'],['class'=>'btn btn-default']);
 
-$gridId='contracts-index';
 ?>
 <div class="contracts-index">
 
