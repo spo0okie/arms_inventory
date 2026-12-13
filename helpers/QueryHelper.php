@@ -39,6 +39,25 @@ class QueryHelper
 	}
 
 	/**
+	 * Описывает одиночные сортировки Yii с однозначным порядком строк на границах страниц.
+	 * @param array<string,string> $columns Атрибут грида => поле таблицы или SQL-выражение.
+	 * @param string $key Уникальный ключ строки с именем таблицы.
+	 * @return array Атрибуты для Sort с выключенным enableMultiSort.
+	 */
+	public static function stableSortAttributes(array $columns,string $key): array
+	{
+		$attributes=[];
+		foreach ($columns as $name=>$column) {
+			// Направление меняется у выбранного поля. Равные значения всегда упорядочены по ключу.
+			$attributes[$name]=[
+				'asc'=>[$column=>SORT_ASC]+[$key=>SORT_ASC],
+				'desc'=>[$column=>SORT_DESC]+[$key=>SORT_ASC],
+			];
+		}
+		return $attributes;
+	}
+
+	/**
 	 * Присоединяет к запросу страницы только связи выбранной сортировки.
 	 * Для коллекции вызывающий поиск должен обеспечить уникальность строк до LIMIT.
 	 * @param array<string,string|string[]> $relations Атрибут сортировки => путь связи Yii.

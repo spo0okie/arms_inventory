@@ -118,83 +118,35 @@ class TechsSearch extends Techs
 		$num='UCASE(CONCAT(IFNULL(techs.hostname,""), IFNULL(techs.num,"")))';
 
 		$sort=[
-			//'defaultOrder' => ['num'=>SORT_ASC],
-			'attributes'=>[
-				'num'=>[
-					'asc'=>[$num=>SORT_ASC],
-					'desc'=>[$num=>SORT_DESC],
-				],
-				'inv_num',
-				'sn',
-				'hostname',
-				'uid',
-				'inv_sn'=>[
-					'asc'=>[$mark=>SORT_ASC],
-					'desc'=>[$mark=>SORT_DESC],
-				],
-				
-				'user'=>[
-					'asc'=>['users.Ename'=>SORT_ASC],
-					'desc'=>['users.Ename'=>SORT_DESC],
-				],
-				'user_position'=>[
-					'asc'=>['users.doljnost'=>SORT_ASC],
-					'desc'=>['users.doljnost'=>SORT_DESC],
-				],
-				'user_dep'=>[
-					'asc'=>['org_struct.name'=>SORT_ASC],
-					'desc'=>['org_struct.name'=>SORT_DESC],
-				],
-
-				'departments_id'=>[
-					'asc'=>['departments.name'=>SORT_ASC],
-					'desc'=>['departments.name'=>SORT_DESC],
-				],
-				
-				'partners_id'=>[
-					'asc'=>['CONCAT(partners.uname,partners.bname)'=>SORT_ASC],
-					'desc'=>['CONCAT(partners.uname,partners.bname)'=>SORT_DESC],
-				],
-				
-				'state_id'=>[
-					'asc'=>['tech_states.name'=>SORT_ASC],
-					'desc'=>['tech_states.name'=>SORT_DESC],
-				],
-
-				'comp_id'=>[
-					'asc'=>['comps.name'=>SORT_ASC],
-					'desc'=>['comps.name'=>SORT_DESC],
-				],
-
-				'ip'=>[
-					'asc'=>['concat(comps.ip,techs.ip)'=>SORT_ASC],
-					'desc'=>['concat(comps.ip,techs.ip)'=>SORT_DESC],
-				],
-				'mac'=>[
-					'asc'=>['concat(comps.mac,techs.mac)'=>SORT_ASC],
-					'desc'=>['concat(comps.mac,techs.mac)'=>SORT_DESC],
-				],
-				
-				'model'=>[
-					'asc'=>['tech_models.name'=>SORT_ASC],
-					'desc'=>['tech_models.name'=>SORT_DESC],
-				],
-				
-				'place'=>[
-					'asc'=>['getplacepath(techs.places_id)'=>SORT_ASC],
-					'desc'=>['getplacepath(techs.places_id)'=>SORT_DESC],
-				],
-				
-				'comment',
-			]
+			'defaultOrder'=>['num'=>SORT_ASC],
+			'attributes'=>QueryHelper::stableSortAttributes([
+				'num'=>$num,
+				'inv_num'=>'techs.inv_num',
+				'sn'=>'techs.sn',
+				'hostname'=>'techs.hostname',
+				'uid'=>'techs.uid',
+				'inv_sn'=>$mark,
+				'user'=>'users.Ename',
+				'user_position'=>'users.doljnost',
+				'user_dep'=>'org_struct.name',
+				'departments_id'=>'departments.name',
+				'partners_id'=>'CONCAT(partners.uname,partners.bname)',
+				'state_id'=>'tech_states.name',
+				// Как и в ячейке «ОС», используем только основную ОС из techs.comp_id.
+				'comp_id'=>'comps.name',
+				'ip'=>'concat(comps.ip,techs.ip)',
+				'mac'=>'concat(comps.mac,techs.mac)',
+				'model'=>'tech_models.name',
+				'place'=>'getplacepath(techs.places_id)',
+				'comment'=>'techs.comment',
+			],'techs.id'),
 		];
-	
-	
+
 		if ($this->validate()) $this->applyFilters($query,$num,$mark);
 		$total=(clone $query)->count('distinct(techs.id)');
-		// getComps() задаёт прежний порядок по ОС. Он нужен только странице, не счётчику.
+		// Несколько IP одной ОС могут совпасть с фильтром. Оборудование занимает одну строку.
 		$provider=new ActiveDataProvider([
-			'query'=>$query->joinWith(['comps'],false)->groupBy('techs.id'),
+			'query'=>$query->groupBy('techs.id'),
 			'totalCount'=>$total,
 			'pagination'=>['pageSize'=>100],
 			'sort'=>$sort,

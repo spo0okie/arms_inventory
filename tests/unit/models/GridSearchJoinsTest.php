@@ -113,28 +113,60 @@ class GridSearchJoinsTest extends Unit
 		return $source->createCommand()->queryColumn();
 	}
 
-	/** Несколько услуг и документов не размножают оборудование. Порядок по ОС сохраняется. */
+	/** ОС, услуги и документы загружаются целиком, не размножая оборудование и не меняя порядок по num. */
 	public function testTechCollections(): void
 	{
+		$prefix='T'.substr(uniqid(),-5).'-';
 		$links=[
+			'hostname'=>null,
 			'services_ids'=>[$this->createRow(Services::class)->id,$this->createRow(Services::class)->id],
 			'contracts_ids'=>[$this->createRow(Contracts::class)->id,$this->createRow(Contracts::class)->id],
 		];
-		$one=$this->createRow(Techs::class,$links);
-		$two=$this->createRow(Techs::class,$links);
-		$this->createRow(Comps::class,['arm_id'=>$one->id,'name'=>uniqid('zzz'),'ignore_hw'=>0]);
-		$this->createRow(Comps::class,['arm_id'=>$two->id,'name'=>uniqid('aaa'),'ignore_hw'=>0]);
-		$search=new TechsSearch(['ids'=>[$one->id,$two->id]]);
-		$p=$search->search([]);
+		$one=$this->createRow(Techs::class,['num'=>$prefix.'2']+$links);
+		$two=$this->createRow(Techs::class,['num'=>$prefix.'1']+$links);
+		$this->createRow(Comps::class,['arm_id'=>$one->id,'name'=>uniqid('mmm'),'ignore_hw'=>0]);
+		$main=$this->createRow(Comps::class,['arm_id'=>$two->id,'name'=>uniqid('zzz'),'ignore_hw'=>0]);
+		$other=$this->createRow(Comps::class,['arm_id'=>$two->id,'name'=>uniqid('bbb'),'ignore_hw'=>0]);
+		$vm=$this->createRow(Comps::class,['arm_id'=>$two->id,'name'=>uniqid('aaa'),'ignore_hw'=>1]);
+		$ids=[$one->id,$two->id];
+		$p=(new TechsSearch(['ids'=>$ids]))->search([]);
 		$this->assertSame(2,$p->totalCount);
+		$this->assertSame(['num'=>SORT_ASC],$p->sort->getAttributeOrders());
 		$this->assertEquals([$two->id,$one->id],$p->getKeys());
-		$this->assertSame(0,$this->queryCount(function () use ($p) {
+		$this->assertSame(0,$this->queryCount(function () use ($p,$main,$other,$vm) {
+			// В самой коллекции физические ОС по-прежнему идут по имени перед виртуальными.
+			$this->assertEquals([$other->id,$main->id,$vm->id],array_column($p->models[0]->comps,'id'));
+			$this->assertEquals($main->id,$p->models[0]->comp->id);
 			foreach ($p->models as $tech) {
 				$this->assertCount(2,$tech->contracts);
 				$this->assertCount(2,$tech->services);
 			}
 		}));
-		$this->assertEquals([$two->id,$one->id],$this->rawIds($p->query));
+		$this->assertEqualsCanonicalizing($ids,$this->rawIds($p->query));
+
+		// В колонке ОС показывается основная ОС. У второй записи это zzz, хотя список начинается с bbb.
+		foreach (['comp_id'=>$ids,'-comp_id'=>array_reverse($ids),'-num'=>$ids] as $sort=>$expected) {
+			Yii::$app->request->setQueryParams(['sort'=>$sort]);
+			$p=(new TechsSearch(['ids'=>$ids]))->search([]);
+			$this->assertEquals($expected,$p->getKeys(),$sort);
+			$this->assertEqualsCanonicalizing($ids,$this->rawIds($p->query));
+		}
+	}
+
+	/** При совпадении значений выбранной колонки порядок страниц определяет ID оборудования. */
+	public function testTechSortPages(): void
+	{
+		$ids=[];
+		for ($i=0;$i<2;$i++) $ids[]=$this->createRow(Techs::class,['inv_num'=>'same'])->id;
+		Yii::$app->request->setQueryParams(['sort'=>'-inv_num']);
+		$p=(new TechsSearch(['ids'=>$ids]))->search([]);
+		$this->assertSame(['techs.inv_num'=>SORT_DESC,'techs.id'=>SORT_ASC],$p->sort->getOrders());
+		$p->pagination->pageSize=1;
+		foreach ($ids as $page=>$id) {
+			$p->pagination->setPage($page);
+			$p->refresh();
+			$this->assertEquals([$id],$p->getKeys());
+		}
 	}
 
 	/** Обе программы и оба сервиса загружаются полностью даже при фильтре по одному из них. */
@@ -156,6 +188,44 @@ class GridSearchJoinsTest extends Unit
 			}));
 		}
 		$this->assertEquals([$comp->id],$this->rawIds($query));
+	}
+
+	/** По возрастанию сравниваем первые имена сервисов ОС, по убыванию — последние. */
+	public function testComputerServiceOrder(): void
+	{
+		$token=uniqid();
+		$a=$this->createRow(Services::class,['name'=>'A'.$token]);
+		$m=$this->createRow(Services::class,['name'=>'M'.$token]);
+		$n=$this->createRow(Services::class,['name'=>'N'.$token]);
+		$z=$this->createRow(Services::class,['name'=>'Z'.$token]);
+		$middle=$this->createRow(Comps::class,['archived'=>0,'services_ids'=>[$m->id]]);
+		$both=$this->createRow(Comps::class,['archived'=>0,'services_ids'=>[$z->id,$a->id]]);
+		$twin=$this->createRow(Comps::class,['archived'=>0,'services_ids'=>[$m->id]]);
+		$next=$this->createRow(Comps::class,['archived'=>0,'services_ids'=>[$n->id]]);
+		$empty=$this->createRow(Comps::class,['archived'=>0,'services_ids'=>[]]);
+		$ids=[$middle->id,$both->id,$twin->id,$next->id,$empty->id];
+		$sorted=[$both->id,$middle->id,$twin->id];
+		$plain=(new CompsSearch(['ids'=>$ids]))->search([]);
+		$this->assertStringNotContainsString('comps_in_services',$plain->query->createCommand()->rawSql);
+
+		// В обоих направлениях пара A/Z опережает M. У двух ОС с M порядок задаёт ID.
+		foreach (['services_ids'=>$z->name,'-services_ids'=>$a->name] as $sort=>$match) {
+			Yii::$app->request->setQueryParams(['sort'=>$sort]);
+			$p=(new CompsSearch(['ids'=>$ids]))->search([]);
+			$this->assertSame(5,$p->totalCount);
+			$expected=$sort==='services_ids'
+				? [$empty->id,...$sorted,$next->id]
+				: [$both->id,$next->id,$middle->id,$twin->id,$empty->id];
+			$this->assertEquals($expected,$p->getKeys(),$sort);
+			$this->assertEqualsCanonicalizing($ids,$this->rawIds($p->query));
+
+			// Фильтр совпадает только с противоположным краем A/Z. В ячейке остаются оба сервиса.
+			$search=new CompsSearch(['ids'=>$ids]);
+			$p=$search->search([$search->formName()=>['services_ids'=>$match.'|'.$m->name]]);
+			$this->assertSame(3,$p->totalCount);
+			$this->assertEquals($sorted,$p->getKeys(),$sort);
+			$this->assertEqualsCanonicalizing([$a->id,$z->id],array_column($p->models[0]->services,'id'));
+		}
 	}
 
 	/** Чтение пустых фильтров ОС не должно запрашивать справочник ПО через поведение связей. */

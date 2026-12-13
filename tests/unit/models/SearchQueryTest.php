@@ -151,7 +151,11 @@ class SearchQueryTest extends Unit
 			if ($order!==null) $sort->params=[$sort->sortParam=>$order];
 			$query->addOrderBy($sort->getOrders(true));
 		}
+		// В prepare() Yii разворачивает joinWith() и может перенести orderBy() связи в запрос страницы.
+		// Сравниваем только внешний порядок, включая явно заданные поиском ключи и их направления.
+		$expectedOrder=$query->orderBy;
 		$query->limit(0)->createCommand()->queryAll();
+		$this->assertSame($expectedOrder,$query->orderBy,'Связь изменила ORDER BY страницы');
 
 		// Вторая ссылка на ту же таблицу даёт совпадение всех имён без изменения схемы и данных.
 		// Так выявляем неуточнённые поля ещё до появления первого JOIN в простом справочнике.

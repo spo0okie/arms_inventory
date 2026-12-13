@@ -216,45 +216,22 @@ class CompsSearch extends Comps
 				'soft','softHits','netIps.network.segment.marker',
 			]);
 
-        // add conditions that should always apply here
 		$sort=[
-			'attributes'=>[
-				//'num',
-				'ip',
-				'mac',
-				'os',
-				'name',
-				'raw_version',
-				'arm_id'=>[
-					'asc'=>['CONCAT(ifnull(techs.num,""),ifnull(platforms.name,""))'=>SORT_ASC],
-					'desc'=>['CONCAT(ifnull(techs.num,""),ifnull(platforms.name,""))'=>SORT_DESC],
-				],
-				'services_ids'=>[
-					'asc'=>['services.name'=>SORT_ASC],
-					'desc'=>['services.name'=>SORT_DESC],
-				],
-				'comp_ip'=>[
-					'asc'=>['comps.ip'=>SORT_ASC],
-					'desc'=>['comps.ip'=>SORT_DESC],
-				],
-				'user_id'=>[
-					'asc'=>['users.Ename'=>SORT_ASC],
-					'desc'=>['users.Ename'=>SORT_DESC],
-				],
-				'departments_id'=>[
-					'asc'=>['org_struct.name'=>SORT_ASC],
-					'desc'=>['org_struct.name'=>SORT_DESC],
-				],
-				'user_position'=>[
-					'asc'=>['users.doljnost'=>SORT_ASC],
-					'desc'=>['users.doljnost'=>SORT_DESC],
-				],
-				'places_id'=>[
-					'asc'=>['getplacepath(techs.places_id)'=>SORT_ASC],
-					'desc'=>['getplacepath(techs.places_id)'=>SORT_DESC],
-				],
-				'updated_at'
-			]
+			'attributes'=>QueryHelper::stableSortAttributes([
+				'ip'=>'comps.ip',
+				'mac'=>'comps.mac',
+				'os'=>'comps.os',
+				'name'=>'comps.name',
+				'raw_version'=>'comps.raw_version',
+				'arm_id'=>'CONCAT(ifnull(techs.num,""),ifnull(platforms.name,""))',
+				'services_ids'=>'service_order.sort_name',
+				'comp_ip'=>'comps.ip',
+				'user_id'=>'users.Ename',
+				'departments_id'=>'org_struct.name',
+				'user_position'=>'users.doljnost',
+				'places_id'=>'getplacepath(techs.places_id)',
+				'updated_at'=>'comps.updated_at',
+			],'comps.id'),
 		];
 
 		$this->load($params);
@@ -273,9 +250,20 @@ class CompsSearch extends Comps
 			'pagination'=>['pageSize'=>Yii::$app->request->get('per-page',100)],
 			'sort'=>$sort,
 		]);
-		// ORDER BY видит только связи основной выборки. GROUP BY оставляет одну ОС при нескольких сервисах.
+		// Фильтр может совпасть с одним сервисом. Ключ сортировки берём из всей коллекции ОС.
+		$direction=$provider->sort->getAttributeOrder('services_ids');
+		if ($direction!==null) {
+			$names=(new Query())->select([
+				'comps_in_services.comps_id',
+				'sort_name'=>$direction===SORT_ASC ? 'MIN(services.name)' : 'MAX(services.name)',
+			])->from('comps_in_services')
+				->innerJoin('services','services.id = comps_in_services.services_id')
+				->groupBy('comps_in_services.comps_id');
+			// Один ключ на ОС. LEFT JOIN сохраняет и ОС без сервисов.
+			$query->leftJoin(['service_order'=>$names],'service_order.comps_id = comps.id');
+		}
 		QueryHelper::joinForSort($provider,[
-			'arm_id'=>['arm','platform'],'services_ids'=>'services','places_id'=>'arm',
+			'arm_id'=>['arm','platform'],'places_id'=>'arm',
 			'user_id'=>'arm.user','user_position'=>'arm.user','departments_id'=>'arm.user.orgStruct',
 		]);
 		return $provider;
