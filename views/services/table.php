@@ -14,11 +14,15 @@ $columns??=Services::$defaultColumns;
 
 // У GridView фиксированные колонки. Берём расчёты из общего списка только для выбранных итогов.
 $serviceColumns=require __DIR__.'/columns.php';
+$rows=$dataProvider->getModels();
 
 //формируем список столбцов для рендера
 $render_columns=[];
 foreach ($columns as $column) {
-	
+	// У обычного GridView нет этапа preparePage. Связи нужны уже при расчёте итогов.
+	if (reset($rows) instanceof Services && isset($serviceColumns[$column]['preparePage'])) {
+		$serviceColumns[$column]['preparePage']($rows);
+	}
 	switch ($column) {
 		case 'name':
 			$render_columns[] = [
@@ -73,7 +77,7 @@ foreach ($columns as $column) {
 					) : null;
 				},
 				'contentOptions' => ['class' => $column . '_col'],
-				'footer'=>$serviceColumns[$column]['footer']($dataProvider->getModels()),
+				'footer'=>$serviceColumns[$column]['footer']($rows),
 			];
 			break;
 		
@@ -94,7 +98,7 @@ foreach ($columns as $column) {
 			];
 			if ($column==='compsAndTechs') {
 				$config['header']='Оборуд./ПК';
-				$config['footer']=$serviceColumns[$column]['footer']($dataProvider->getModels());
+				$config['footer']=$serviceColumns[$column]['footer']($rows);
 			}
 			$render_columns[]=$config;
 			break;

@@ -180,6 +180,8 @@ class MaintenanceJobs extends ArmsModel
 			'responsible' => ['Ответственный','Кто отвечает за это регламентное обслуживание','typeClass'=>\app\types\LinkType::class],
             'schedules_id' => [
 				'Расписание',
+				// Даже при наличии готового описания выбор шаблона ссылки зависит от ACL.
+				'join'=>'schedule.acls',
 				'hint'=>'Расписание когда производятся регламентные операции',
 				'placeholder'=>'Без расписания',
 				'is_inheritable'=>true,

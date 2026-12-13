@@ -13,6 +13,7 @@ use app\models\base\traits\AttributeAnnotationModelTrait;
 use app\models\base\traits\AttributeDataModelTrait;
 use app\models\base\traits\AttributeLinksModelTrait;
 use app\models\base\traits\ExternalDataModelTrait;
+use app\models\base\traits\GridRelationsTrait;
 use app\models\base\traits\ValidationGenerationTrait;
 use DateTime;
 use DateTimeZone;
@@ -55,6 +56,7 @@ use yii\web\View;
 class ArmsModel extends ActiveRecord
 {
 	use ExternalDataModelTrait,
+		GridRelationsTrait,
 		AttributeDataModelTrait,
 		AttributeLinksModelTrait,
 		AttributeAnnotationModelTrait,

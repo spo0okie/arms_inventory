@@ -38,76 +38,46 @@ class MaintenanceJobsSearch extends MaintenanceJobs
         return Model::scenarios();
     }
 
-    /**
-     * Creates data provider instance with search query applied
-     *
-     * @param array $params
-     *
-     * @return ActiveDataProvider
-     */
-    public function search($params)
-    {
-    	//Запрос для данных (БЕЗ JOIN чтобы не ломалась пагинация)
-		$query = MaintenanceJobs::find()
-			->with([
-				'schedule',
-				'comps',
-				'techs',
-				'services'
-			]);
-        
-        //запрос для фильтра (с JOIN чтобы нормально можно было фильтровать по связанным объектам)
-		$filter=MaintenanceJobs::find()
-			->select('DISTINCT(maintenance_jobs.id)')
-			->joinWith([
-				'schedule',
-				'comps',
-				'techs',
-				'services'
-			]);
+	/** Выбирает строки списка или ветви. Данные для ячеек готовятся по видимым колонкам. */
+	public function search($params)
+	{
+		$query=MaintenanceJobs::find();
+		// Сохраняем ограничения вкладки при ошибке в пользовательских фильтрах.
+		if ($this->ids!==null) $query->andWhere(['in','maintenance_jobs.id',$this->ids]);
+		if (!$this->archived) $query->andWhere(['not',['maintenance_jobs.archived'=>1]]);
 
+		$provider=new ActiveDataProvider([
+			'query'=>$query,
+			'pagination'=>$this->disablePagination ? false : ['pageSize'=>Yii::$app->request->get('per-page',100)],
+		]);
+		$this->load($params);
+		if (!$this->validate()) return $provider;
 
-        $dataProvider = new ActiveDataProvider([
-            'query' => $query,
-			'pagination' => $this->disablePagination?false:
-				['pageSize' => Yii::$app->request->get('per-page',100),],
-        ]);
+		$query->andFilterWhere(['like','maintenance_jobs.name',$this->name])
+			->andFilterWhere(['like','maintenance_jobs.description',$this->description])
+			->andFilterWhere(['like','maintenance_jobs.links',$this->links]);
 
-        $this->load($params);
-
-        if (!$this->validate()) {
-            // uncomment the following line if you do not want to return any records when validation fails
-            // $query->where('0=1');
-            return $dataProvider;
-        }
-        
-        // наполняем фильтр всякими WHERE
-		$filter->andFilterWhere([
-			'maintenance_jobs.id' => $this->ids,
-            'maintenance_jobs.schedules_id' => $this->schedules_id,
-        ]);
-	
-		if (!$this->archived) {
-			$query->andWhere(['not',['maintenance_jobs.archived'=>1]]);
+		// Несколько совпадений по объектам не должны размножать строки перед пагинацией.
+		if ($this->objects!==null && $this->objects!=='') {
+			$filter=MaintenanceJobs::find()->select('maintenance_jobs.id')
+				->joinWith($this->getAttributeJoins('objects'),false)
+				->andFilterWhere(QueryHelper::querySearchString(['AND/OR',
+					'IFNULL(comps.name,"")',
+					'IFNULL(techs.num,"")',
+					'IFNULL(techs.hostname,"")',
+					'IFNULL(services.name,"")',
+				],$this->objects));
+			$query->andWhere(['in','maintenance_jobs.id',$filter]);
 		}
-	
-		$filter->andFilterWhere(['like', 'maintenance_jobs.name', $this->name])
-            ->andFilterWhere(['like', 'maintenance_jobs.description', $this->description])
-            ->andFilterWhere(['like', 'maintenance_jobs.links', $this->links])
-            ->andFilterWhere(QueryHelper::querySearchString(['AND/OR',
-				'IFNULL(comps.name,"")',
-				'IFNULL(techs.num,"")',
-				'IFNULL(techs.hostname,"")',
-				'IFNULL(services.name,"")'
-			], $this->objects))
-            ->andFilterWhere(QueryHelper::querySearchString(['AND/OR',
+		// ID относится к прямому назначению, текст колонки — к расписанию с учётом наследования.
+		$query->andFilterWhere(['maintenance_jobs.schedules_id'=>$this->schedules_id]);
+		if ($this->schedule!==null && $this->schedule!=='') {
+			$condition=QueryHelper::querySearchString(['AND/OR',
 				'IFNULL(schedules.name,"")',
 				'IFNULL(schedules.description,"")',
-			],$this->schedules_id));
-	
-		// Фильтр по связанным объектам дополняет установленное выше ограничение по архиву.
-		if ($filter->where) $query->andWhere(['in','maintenance_jobs.id',$filter]);
-		
-        return $dataProvider;
-    }
+			],$this->schedule);
+			$query->andWhere(['in','maintenance_jobs.id',MaintenanceJobs::inheritedLinkIds('schedule',$condition)]);
+		}
+		return $provider;
+	}
 }

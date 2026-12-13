@@ -1,6 +1,6 @@
 <?php
 
-use yii\helpers\Html;
+use app\helpers\ModelHelper;
 
 /* @var $this yii\web\View */
 /* @var $model app\models\Services */
@@ -18,9 +18,10 @@ if (is_object($model)) {
 		$jobTitle=$model->is_end_user?
 			\app\models\Services::$user_job_title:
 			\app\models\Services::$tech_job_title;
-		if ($model->loaderCount('orgInets') ?? count($model->orgInets))
+		// В таблице связи могут быть уже загружены для площадок. В остальных случаях используем общий счётчик.
+		if (ModelHelper::relationCount($model,'orgInets'))
 			$icon='<span class="fas fa-network-wired service-icon" title="'.$jobTitle.'"></span>';
-		elseif ($model->loaderCount('orgPhones') ?? count($model->orgPhones))
+		elseif (ModelHelper::relationCount($model,'orgPhones'))
 			$icon='<span class="fas fa-phone-alt service-icon" title="'.$jobTitle.'"></span>';
 		else $icon=$model->is_end_user?
 			'<span class="fas fa-broom service-icon" title="'.\app\models\Services::$user_job_title.'"></span>':

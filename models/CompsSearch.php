@@ -104,17 +104,10 @@ class CompsSearch extends Comps
 	/** Выбирает ОС сервисов, для которых выбранный сегмент является ближайшим по иерархии. */
 	private static function compsByServiceSegment(int $segmentId): Query
 	{
-		$assigned = (new Query())->select('services.id')->from('services')
-			->innerJoin('segments', 'segments.id = services.segment_id')->where(['segments.id' => $segmentId]);
-		$inherited = (new Query())->select('child.id')->from(['child' => 'services'])
-			->innerJoin('segment_services', 'segment_services.id = child.parent_id')
-			// Как в segmentRecursive, устаревшая ссылка на удалённый сегмент не прерывает наследование.
-			->leftJoin('segments', 'segments.id = child.segment_id')->where(['segments.id' => null]);
-
-		// Собственный сегмент прерывает наследование. UNION защищает от повторного обхода.
+		// Граница наследования совпадает с подготовкой сегментов в Comps::loadSegments().
+		$services=Services::inheritedLinkIds('segment',['segments.id'=>$segmentId]);
 		return (new Query())->select('comps_in_services.comps_id')->from('comps_in_services')
-			->innerJoin('segment_services', 'segment_services.id = comps_in_services.services_id')
-			->withQuery($assigned->union($inherited), 'segment_services', true);
+			->where(['in','comps_in_services.services_id',$services]);
 	}
 
 	/** Сначала проверяет все условия на одной версии, затем отбирает ОС до пагинации. */

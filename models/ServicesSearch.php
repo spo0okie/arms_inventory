@@ -65,128 +65,83 @@ class ServicesSearch extends Services
         return Model::scenarios();
     }
 
-    /**
-     * Creates data provider instance with search query applied
-     *
-     * @param array $params
-     *
-     * @return ActiveDataProvider
-     */
-    public function search($params)
-    {
-        $query = Services::find()
-			->joinWith([
-			//->with([
-				'acls',
-				//.marker — жадная загрузка цветовых маркеров (issue #141)
-				'segment.marker',
-				'orgPhones',
-				//'children', - берем из кэша (cacheAllItems)
-				'depends',
-				'place',
-				'comps',
-				'arms.state.marker',
-				'techs.state.marker',
-				'arms.place',
-				'techs.place',
-				'armPlaces',
-				'techPlaces',
-				'responsible',
-				'infrastructureResponsible',
-				'supportSchedule',
-				'providingSchedule',
-				'orgPhones.place',
-				'orgInets.place',
-				'contracts',
-				'support',
-				'infrastructureSupport',
-				'maintenanceReqs',
-				'tags'
-			])
-			->join('LEFT JOIN','segments','segments.id=getServiceSegment(services.id)');
-		
-		if (!$this->parent_id) {
-			$query->andWhere(['services.parent_id'=>null]);
+	/** Выбирает сервисы для списка и дерева. Связи для вывода готовят видимые колонки. */
+	public function search($params)
+	{
+		$query=Services::find();
+		// Границы вкладки и положение переключателей действуют и при ошибке ввода.
+		if ($this->ids!==null) $query->andWhere(['in','services.id',$this->ids]);
+		if (!$this->parent_id) $query->andWhere(['services.parent_id'=>null]);
+		if (!$this->archived) $query->andWhere(['services.archived'=>0]);
+
+		$provider=new ActiveDataProvider([
+			'query'=>$query,
+			'pagination'=>false,
+			'sort'=>['defaultOrder'=>['name'=>SORT_ASC,'id'=>SORT_ASC]],
+		]);
+		$this->load($params);
+		if (!$this->validate()) return $provider;
+
+		if ($this->segment!==null && $this->segment!=='') {
+			// Фильтр сегмента учитывает значение, унаследованное от родителя.
+			$query->leftJoin('segments','segments.id=getServiceSegment(services.id)')
+				->andFilterWhere(QueryHelper::querySearchString('segments.name',$this->segment));
+		}
+		foreach (['providingSchedule'=>'providing_schedule.name','supportSchedule'=>'support_schedule.name'] as $field=>$column) {
+			if ($this->$field===null || $this->$field==='') continue;
+			$query->joinWith($field,false)->andFilterWhere(QueryHelper::querySearchString($column,$this->$field));
 		}
 
-		if (!$this->archived) {
-			$query->andWhere(['services.archived'=>0]);
-		}
-	
-
-        $this->load($params);
-
-        if (!$this->validate()) {
-            // uncomment the following line if you do not want to return any records when validation fails
-            // $query->where('0=1');
-            return new ActiveDataProvider([
-				'query' => $query,
-				//'totalCount' => $query->count('distinct(services.id)'),
-				'pagination' => false,
-				'sort'=> ['defaultOrder' => ['name'=>SORT_ASC]]
-			]);
-        }
-        
-        if ($this->directlySupported) {
-        	$query->andWhere([
-        		'or',
-				['not',['services.responsible_id'=>null]],
-				['not',['users_in_services.id'=>null]],
-			]);
-		}
-
-        // Ограничения относятся к самому сервису, даже когда присоединены его зависимости.
-        $query->andFilterWhere([
-			'services.id' => $this->ids,
+		$query->andFilterWhere([
 			'services.segment_id' => $this->segment_id,
 			'services.is_end_user' => $this->is_end_user,
 			'services.responsible_id' => $this->responsible_id,
 			'services.providing_schedule_id' => $this->providing_schedule_id,
 			'services.support_schedule_id' => $this->support_schedule_id,
-        ]);
-        
-        $query
+		]);
+		$query
 			->andFilterWhere(['or',
 				QueryHelper::querySearchString('services.name', $this->name),
 				QueryHelper::querySearchString('services.search_text',$this->name),
 				QueryHelper::querySearchString( 'services.description', $this->name),
 			])
 			->andFilterWhere(QueryHelper::querySearchNumberOrDate('services.weight', $this->weight))
-			->andFilterWhere(QueryHelper::querySearchString('segments.name', $this->segment))
-			->andFilterWhere(QueryHelper::querySearchString('comps.name', $this->comps))
-			->andFilterWhere(QueryHelper::querySearchString(['AND/OR','techs.num','techs.hostname'],$this->techs))
-			->andFilterWhere(QueryHelper::querySearchString(['AND/OR','comps.name','techs.num','techs.hostname'], $this->compsAndTechs))
-			->andFilterWhere(QueryHelper::querySearchString('providing_schedule.name', $this->providingSchedule))
-			->andFilterWhere(QueryHelper::querySearchString('support_schedule.name', $this->supportSchedule))
-			->andFilterWhere(QueryHelper::querySearchString('tags.name',$this->tags))
 			->andFilterWhere(QueryHelper::querySearchNumberOrDate('services.updated_at',$this->updated_at))
-	        ->andFilterWhere([
-	        	'or',
-					QueryHelper::querySearchString('getplacepath(places_in_svc_arms.id)', $this->sites),
-					QueryHelper::querySearchString('getplacepath(places_in_svc_techs.id)', $this->sites)
-	        ])
-            ->andFilterWhere(QueryHelper::querySearchString('services.notebook', $this->notebook))
-			->andFilterWhere(QueryHelper::querySearchString(['or',
-				'responsible.Ename',
-				'support.Ename',
-				'infrastructure_responsible.Ename',
-				'infrastructure_support.Ename',
-			], $this->responsible));
-	
-		if (is_array($this->responsible_ids)) {
-			$query->andWhere([
-				'or',
-				['responsible.id'=> $this->responsible_ids],
-				['support.id'=> $this->responsible_ids]
-			]);
-		
+			->andFilterWhere(QueryHelper::querySearchString('services.notebook',$this->notebook));
+
+		// Условия одной коллекции проверяем вместе. Несколько совпадений дают один сервис в выдаче и COUNT.
+		$matches=Services::find()->select('services.id');
+		$filters=[
+			'comps'=>'comps.name',
+			'techs'=>['AND/OR','techs.num','techs.hostname'],
+			'compsAndTechs'=>['AND/OR','comps.name','techs.num','techs.hostname'],
+			'tags'=>'tags.name',
+			'responsible'=>['or','responsible.Ename','support.Ename','infrastructure_responsible.Ename','infrastructure_support.Ename'],
+		];
+		foreach ($filters as $field=>$columns) {
+			if ($this->$field===null || $this->$field==='') continue;
+			$matches->joinWith($this->getAttributeJoins($field) ?: [$field],false)
+				->andFilterWhere(QueryHelper::querySearchString($columns,$this->$field));
 		}
-		/**/
-		return new ActiveDataProvider([
-			'query' => $query,
-			//'totalCount' => (clone $query)->count('distinct(services.id)'),
-			'pagination' => false,
-			'sort'=> ['defaultOrder' => ['name'=>SORT_ASC]]
-		]);
-    }
+		if ($this->sites!==null && $this->sites!=='') {
+			$matches->joinWith(['armPlaces','techPlaces'],false)->andFilterWhere(['or',
+				QueryHelper::querySearchString('getplacepath(places_in_svc_arms.id)',$this->sites),
+				QueryHelper::querySearchString('getplacepath(places_in_svc_techs.id)',$this->sites),
+			]);
+		}
+		if ($this->directlySupported) {
+			$matches->joinWith('support',false)->andWhere(['or',
+				['not',['services.responsible_id'=>null]],
+				['not',['users_in_services.id'=>null]],
+			]);
+		}
+		if (is_array($this->responsible_ids)) {
+			$matches->joinWith(['responsible','support'],false)->andWhere(['or',
+				['responsible.id'=>$this->responsible_ids],
+				['support.id'=>$this->responsible_ids],
+			]);
+		}
+		if ($matches->where) $query->andWhere(['in','services.id',$matches]);
+		return $provider;
+	}
 }

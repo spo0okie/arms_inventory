@@ -352,57 +352,43 @@ class ServicesController extends ArmsBaseController
 	 */
 	public function actionIndex()
 	{
-		
-		$searchModel = new ServicesSearch();
-		
-		//признак того, что свойства ниже указаны явно (не равны значениям по умолчанию)
-		$direct_parent=Yii::$app->request->get('showChildren','unset')!='unset';
-		//$direct_archived=Yii::$app->request->get('showArchived','unset')!='unset';
-		
-		$searchModel->parent_id=Yii::$app->request->get('showChildren',false);
-		$searchModel->archived=Yii::$app->request->get('showArchived',false);
-		
-		$dataProvider = $searchModel->search(Yii::$app->request->queryParams);
-		if (!$dataProvider->totalCount) {
-			//допустим с нашими параметрами ничего не нашлось
-			if (!$direct_parent && !$searchModel->parent_id) {
-				//если дочерние неявно отключены, то смотрим что будет вместе с ними
-				$switchParent=clone $searchModel;
-				$switchParent->parent_id=!$switchParent->parent_id;
-				$switchParentData=$switchParent->search(Yii::$app->request->queryParams);
-				$switchParentCount=$switchParentData->totalCount;
-				if ($switchParentCount) {
-					//если есть дочерние, то заменяем текущий поиск на поиск с дочерними
-					//и устанавливаем количество записей без дочерних как альтернативное
-					$switchParentCount=$dataProvider->totalCount;
-					$searchModel=$switchParent;
-					$dataProvider=$switchParentData;
-				}
+		return $this->renderIndex(false);
+	}
+
+	/** Список и дерево используют общие фильтры. Для переключателей достаточно подсчёта в SQL. */
+	private function renderIndex(bool $tree)
+	{
+		$params=Yii::$app->request->queryParams;
+		$searchModel=new ServicesSearch([
+			'parent_id'=>$tree || ($params['showChildren']??false),
+			'archived'=>$params['showArchived']??false,
+		]);
+		$dataProvider=$searchModel->search($params);
+		$switchParentCount=null;
+		if (!$tree) {
+			$other=clone $searchModel;
+			$other->parent_id=!$searchModel->parent_id;
+			$withOtherParents=$other->search($params);
+			$switchParentCount=(int)$withOtherParents->query->count();
+			// Если пользователь не задал режим явно и нашлись только дети, сразу показываем их.
+			if (!isset($params['showChildren']) && $switchParentCount && !$dataProvider->totalCount) {
+				$searchModel=$other;
+				$dataProvider=$withOtherParents;
+				$switchParentCount=0;
 			}
 		}
-		
-		//ищем тоже самое но с дочерними в противоположном положении
-		if (!isset($switchParentCount)) {
-			$switchParent=clone $searchModel;
-			$switchParent->parent_id=!$switchParent->parent_id;
-			$switchParentCount=$switchParent->search(Yii::$app->request->queryParams)->totalCount;
+
+		$other=clone $searchModel;
+		$other->archived=!$searchModel->archived;
+		$query=$other->search($params)->query;
+		if ($tree) {
+			// Как и treeProvider, не считаем строки, до которых нельзя дойти от корня.
+			$query=Services::treeIds(source:$query);
+			$dataProvider=ArrayHelper::treeProvider($dataProvider);
 		}
-		
-		//ищем тоже самое но с дочерними в противоположном положении
-		$switchArchived=clone $searchModel;
-		$switchArchived->archived=!$switchArchived->archived;
-		$switchArchivedCount=$switchArchived->search(Yii::$app->request->queryParams)->totalCount;
-		
-		$this->view->params['layout-container'] = 'container-fluid';
-		
-		Services::cacheAllItems();
-		
-		return $this->render('index', [
-			'searchModel' => $searchModel,
-			'dataProvider' => $dataProvider,
-			'switchParentCount' => $switchParentCount,
-			'switchArchivedCount' => $switchArchivedCount,
-		]);
+		$switchArchivedCount=(int)$query->count();
+		$this->view->params['layout-container']='container-fluid';
+		return $this->render('index',compact('tree','searchModel','dataProvider','switchParentCount','switchArchivedCount'));
 	}
 	
 	/**
@@ -418,12 +404,14 @@ class ServicesController extends ArmsBaseController
 	 */
 	public function actionIndexByUsers(array $disabled_ids=[])
 	{
-		Services::cacheAllItems();
 		$searchModel = new ServicesSearch();
 		$searchModel->directlySupported=true;
 		$searchModel->parent_id=true;  //в т.ч. дочерние
 		$searchModel->archived=false; //должен отсутствовать
 		$dataProvider = $searchModel->search(Yii::$app->request->queryParams);
+		// В матрице используются только ответственный и команда поддержки сервиса.
+		$rows=Services::loadGridParents($dataProvider->getModels());
+		foreach (['responsible','support'] as $field) Services::loadRelatedModels($rows,$field);
 		$this->view->params['layout-container'] = 'container-fluid';
 		
 
@@ -461,24 +449,7 @@ class ServicesController extends ArmsBaseController
 	 */
 	public function actionIndexTree()
 	{
-		Services::cacheAllItems();
-		$searchModel = new ServicesSearch();
-		$searchModel->parent_id=true;  //в т.ч. дочерние
-
-		// Счётчик для переключателя архива использует тот же фильтр.
-		$switchArchived=clone $searchModel;
-		$switchArchived->archived=!$switchArchived->archived;
-		$switchArchivedCount=$switchArchived->search(Yii::$app->request->queryParams)->totalCount;
-
-		$dataProvider=$searchModel->search(Yii::$app->request->queryParams);
-		$this->view->params['layout-container'] = 'container-fluid';
-		
-		return $this->render('index', [
-			'tree'=>true,
-			'searchModel'=>$searchModel,
-			'dataProvider'=>ArrayHelper::treeProvider($dataProvider),
-			'switchArchivedCount' => $switchArchivedCount,
-		]);
+		return $this->renderIndex(true);
 	}
 	
 		
@@ -680,16 +651,13 @@ class ServicesController extends ArmsBaseController
 		/** @var Services $model */
 		$model=$this->findModel($id);
 		
-		// получаем всех детей
-		$children=$model->getChildrenRecursive();
-		
-		$searchModel = new ServicesSearch();
-		$searchModel->parent_id=true;  //в т.ч. дочерние
-		$searchModel->ids=array_merge(ArrayHelper::getArrayField($children,'id'),[$id]);  //только эти
-		$searchModel->archived=Yii::$app->request->get('showArchived',false);
-		
-		
-		$dataProvider = $searchModel->search(Yii::$app->request->queryParams);
+		// Выбираем ветвь вместе с корнем, не запрашивая children по одному узлу.
+		$searchModel=new ServicesSearch([
+			'parent_id'=>true,
+			'ids'=>Services::treeIds([$model->id]),
+			'archived'=>Yii::$app->request->get('showArchived',false),
+		]);
+		$dataProvider=$searchModel->search(Yii::$app->request->queryParams);
 		
 		$tree=ArrayHelper::treeProvider($dataProvider,$model->parent_id);
 		Yii::$app->response->headers->set('X-Pagination-Total-Count',$tree->totalCount);

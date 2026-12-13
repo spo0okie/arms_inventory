@@ -39,15 +39,14 @@ class MaintenanceJobsController extends ArmsBaseController
 	 */
 	public function actionIndexTree()
 	{
-		MaintenanceJobs::cacheAllItems();
-		$searchModel=new MaintenanceJobsSearch();
-		
-		// Счётчик для переключателя архива использует тот же фильтр.
+		$params=Yii::$app->request->queryParams;
+		$searchModel=new MaintenanceJobsSearch(['archived'=>$params['showArchived']??false,'disablePagination'=>true]);
+		// В альтернативном дереве тоже учитываем только достижимые от корня строки.
 		$switchArchived=clone $searchModel;
 		$switchArchived->archived=!$switchArchived->archived;
-		$switchArchivedCount=$switchArchived->search(Yii::$app->request->queryParams)->totalCount;
+		$switchArchivedCount=(int)MaintenanceJobs::treeIds(source:$switchArchived->search($params)->query)->count();
 
-		$dataProvider=$searchModel->search(Yii::$app->request->queryParams);
+		$dataProvider=$searchModel->search($params);
 		return $this->render('/layouts/index', [
 			'searchModel' => $searchModel,
 			'dataProvider' => ArrayHelper::treeProvider($dataProvider),
@@ -110,11 +109,12 @@ class MaintenanceJobsController extends ArmsBaseController
 		/** @var MaintenanceJobs $model */
 		$model=$this->findModel($id);
 		
-		// получаем всех детей
-		$children=$model->getChildrenRecursive();
-		
-		$searchModel=new MaintenanceJobsSearch();
-		$searchModel->ids=array_merge(ArrayHelper::getArrayField($children,'id'),[$id]);
+		// Подзапрос включает корень и все уровни ветви без поштучной загрузки детей.
+		$searchModel=new MaintenanceJobsSearch([
+			'ids'=>MaintenanceJobs::treeIds([$model->id]),
+			'archived'=>Yii::$app->request->get('showArchived',false),
+			'disablePagination'=>true,
+		]);
 		$dataProvider=$searchModel->search(Yii::$app->request->queryParams);
 
 		return $this->renderAjax('/layouts/children-tree',[

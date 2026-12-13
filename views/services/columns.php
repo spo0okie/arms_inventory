@@ -5,7 +5,6 @@ use app\components\ModelFieldWidget;
 use app\components\TableTreePrefixWidget;
 use app\components\TextFieldWidget;
 use app\components\UrlListWidget;
-use app\models\Places;
 use app\models\Services;
 
 use app\components\widgets\page\ModelWidget;
@@ -21,19 +20,19 @@ $renderTotal=static function(array $items,string $unit): string {
 	return 'На странице<br>'.$content;
 };
 
-//формируем список столбцов для рендера
-return [
+return Services::withGridRelations([
 	// Родитель уже показан выше только для вложенных строк дерева.
 	'name'=>TableTreePrefixWidget::nameColumn(
 		static fn(Services $service)=>ModelWidget::widget(['model'=>$service,'options'=>[
 			'noDelete'=>true,'icon'=>true,'crop_parent'=>(bool)$service->treeDepth,
 		]]),
 		connectChildren:true
-	),
+	)+['preparePage'=>[Services::class,'loadGridParents']],
 	'segment' => [
 		'value' => function ($data) {return ModelWidget::widget(['model'=>$data->segmentRecursive]);},
 	],
 	'description' => [
+		'preparePage'=>[Services::class,'loadGridParents'],
 		'value' => function ($data) {
 			$descr=TextFieldWidget::widget(['model'=>$data,'field'=>'descriptionRecursive','outerClass'=>'mb-0']);
 			$urls=UrlListWidget::Widget(['list'=>$data->links]);
@@ -73,6 +72,7 @@ return [
 		},
 	],
 	'arms' => [
+		'preparePage'=>[Services::class,'loadGridArms'],
 		'value' => function ($data) {
 			$output = [];
 			if (is_array($data->arms)) foreach ($data->arms as $arm)
@@ -117,8 +117,7 @@ return [
 		//'contentOptions'=>['class'=>'d-flex flex-row']
 	],
 	'sites'=> [
-		// Для площадок нужны цепочки помещений всего поддерева. Читаем справочник один раз при показе колонки.
-		'preparePage'=>static fn()=>Places::cacheAllItems(),
+		'preparePage'=>[Services::class,'loadGridSites'],
 		'value' => function ($data) {
 			$output = [];
 			if (is_array($data->sitesRecursive)) foreach ($data->sitesRecursive as $site)
@@ -149,6 +148,6 @@ return [
 	'weight',
 	'tags',
 	'updated_at'
-];
+]);
 
 

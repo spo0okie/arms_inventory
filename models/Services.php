@@ -505,6 +505,8 @@ class Services extends ArmsModel
 			],
 			'providing_schedule_id' => [
 	        	'Время предоставления',
+				// Расписание выбирает шаблон ссылки по наличию ACL.
+				'join'=>'providingSchedule.acls',
 				'hint' => 'Расписание, когда сервисом могут воспользоваться пользователи или другие сервисы',
 				'is_inheritable'=>true,
 				'placeholder' => 'Расписание отсутствует',
@@ -521,6 +523,7 @@ class Services extends ArmsModel
 			],
 			'segment_id' => [
 				'Сегмент ИТ',
+				'join'=>'segment.marker',
 				'hint' => 'Сегмент ИТ инфраструктуры к которому относится этот сервис',
 				'is_inheritable'=>true,
 				'placeholder' => 'Сегмент инфраструктуры не объявлен',
@@ -577,6 +580,7 @@ class Services extends ArmsModel
 			],
 	        'support_schedule_id' => [
 	        	'Время поддержки',
+				'join'=>'supportSchedule.acls',
 				'hint' => 'Расписание, когда нужно реагировать на сбои в работе сервиса',
 				'is_inheritable'=>true,
 				'placeholder' => 'Расписание отсутствует',
@@ -722,6 +726,38 @@ class Services extends ArmsModel
 		);
 		return $this->hasMany(Services::class, ['parent_id' => 'id'])
 			->from(['service_children'=>self::tableName()]);
+	}
+
+	/** Собирает АРМ из ОС страницы. Обычный via('comps') повторно читает и заменяет уже загруженные ОС. */
+	public static function loadGridArms(array $rows): void
+	{
+		$rows=array_filter($rows,static fn(self $item)=>!$item->isRelationPopulated('arms'));
+		self::loadRelatedModels($rows,'comps.arm');
+		foreach ($rows as $item) {
+			// Несколько ОС на одном АРМ дают одну ссылку, независимо от порядка ОС.
+			$arms=[];
+			foreach ($item->comps as $comp) {
+				if ($comp->arm) $arms[$comp->arm->id]=$comp->arm;
+			}
+			ksort($arms,SORT_NUMERIC);
+			$item->populateRelation('arms',array_values($arms));
+		}
+	}
+
+	/** Собирает площадки по полным ветвям, включая скрытых фильтром и архивных потомков. */
+	public static function loadGridSites(array $rows): void
+	{
+		Places::cacheAllItems();
+		$items=array_column($rows,null,'id');
+		$ids=array_keys($items);
+		$items+=self::find()->where(['id'=>self::treeIds($ids)])->andWhere(['not in','id',$ids])->indexBy('id')->all();
+		// Порядок связи children не должен зависеть от сортировки строк грида.
+		ksort($items,SORT_NUMERIC);
+		$children=[];
+		foreach ($items as $item) $children[$item->parent_id][]=$item;
+		foreach ($items as $item) $item->populateRelation('children',$children[$item->id]??[]);
+		self::loadGridArms($items);
+		foreach (['techs','orgPhones','orgInets'] as $path) self::loadRelatedModels($items,$path);
 	}
 
 	/**

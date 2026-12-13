@@ -6,12 +6,14 @@
 use app\components\ListObjectsWidget;
 use app\components\gridColumns\ExpandableCardColumn;
 use app\components\TableTreePrefixWidget;
+use app\models\MaintenanceJobs;
 use app\modules\schedules\models\Schedules;
 
 if(!isset($static_view))$static_view=false;
 $renderer = $this;
 
-return [
+// Связи расписания и объектов готовим только после применения раскладки.
+return MaintenanceJobs::withGridRelations([
 	'name'=>TableTreePrefixWidget::nameColumn(
 		fn($job)=>$job->renderItem($this,['noDelete'=>true])
 	)+['options'=>['modal'=>true]],
@@ -44,4 +46,4 @@ return [
 			return ListObjectsWidget::inline($output,['static_view'=>false],'<br />');
 		},
 	],
-];
+]);

@@ -790,8 +790,7 @@ class Comps extends ArmsModel
 	{
 		$services = self::loadRelatedModels($comps, 'services');
 		$ips = self::loadRelatedModels($comps, 'netIps');
-		$networks = self::loadRelatedModels($ips, 'network');
-		self::loadRelatedModels(self::loadRelatedModels($networks, 'segment'), 'marker');
+		self::loadRelatedModels($ips,'network.segment.marker');
 		$targets = [];
 		foreach ($comps as $comp) {
 			$targets['comps_id'][$comp->id][] = $comp;
@@ -799,48 +798,10 @@ class Comps extends ArmsModel
 				$targets['ips_id'][$ip->id][] = $comp;
 			}
 		}
-		self::loadServiceSegments($services);
+		// Для колонки ОС достаточно первого назначенного сегмента каждой ветви.
+		$ancestors=Services::loadGridParents($services,'segment');
+		self::loadRelatedModels($ancestors,'segment.marker');
 		self::loadForwards($comps, $ips, $targets);
-	}
-
-	/** Собирает связанные модели, догружая только отсутствующие связи одним пакетом. */
-	private static function loadRelatedModels(array $models, string $relation): array
-	{
-		$missing = array_filter($models, static fn($model) => !$model->isRelationPopulated($relation));
-		if ($missing) {
-			$first = reset($missing);
-			$first::find()->findWith([$relation], $missing);
-		}
-		$related = [];
-		foreach ($models as $model) {
-			$value = $model->$relation;
-			foreach (is_array($value) ? $value : [$value] as $item) {
-				if ($item !== null) $related[spl_object_id($item)] = $item;
-			}
-		}
-		return $related;
-	}
-
-	/** Загружает родителей по уровням до ближайшего назначенного сегмента. */
-	private static function loadServiceSegments(array $services): void
-	{
-		$known = [];
-		foreach ($services as $service) $known[$service->id] = $service;
-		while ($services) {
-			self::loadRelatedModels(self::loadRelatedModels($services, 'segment'), 'marker');
-			$parentIds = [];
-			foreach ($services as $service) {
-				if (!$service->segment && $service->parent_id && !isset($known[$service->parent_id]))
-					$parentIds[$service->parent_id] = $service->parent_id;
-			}
-			$parents = $parentIds ? Services::find()->where(['id' => $parentIds])->indexBy('id')->all() : [];
-			$known += $parents;
-			foreach ($services as $service) {
-				if (!$service->segment && $service->parent_id != $service->id)
-					$service->populateRelation('parentService', $known[$service->parent_id] ?? null);
-			}
-			$services = $parents;
-		}
 	}
 
 	/** Заполняет forwardsIn для ОС и для каждого достижимого адреса, включая пустые списки. */
