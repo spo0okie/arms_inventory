@@ -88,7 +88,11 @@ class SoftVersionTagRuleController extends ArmsBaseController
 		if ($rule->load($post) && $rule->save()) {
 			return $this->defaultReturn($returnUrl, [$rule]);
 		}
-		return $this->defaultRender('update', ['model'=>$rule, 'returnUrl'=>$returnUrl]);
+		// У правила нет отдельной карточки. Удаление из формы сохраняет проверенный контекст возврата.
+		return $this->defaultRender('update', [
+			'model'=>$rule, 'returnUrl'=>$returnUrl,
+			'deleteUrl'=>['/soft-version-tag-rule/delete','id'=>$id,'softId'=>$softId,'tagId'=>$tagId],
+		]);
 	}
 
 	/** Удаляет правило со всеми привязками и возвращает в исходный список. */

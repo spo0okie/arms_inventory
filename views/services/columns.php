@@ -24,7 +24,7 @@ return Services::withGridRelations([
 	// Родитель уже показан выше только для вложенных строк дерева.
 	'name'=>TableTreePrefixWidget::nameColumn(
 		static fn(Services $service)=>ModelWidget::widget(['model'=>$service,'options'=>[
-			'noDelete'=>true,'icon'=>true,'crop_parent'=>(bool)$service->treeDepth,
+			'icon'=>true,'crop_parent'=>(bool)$service->treeDepth,
 		]]),
 		connectChildren:true
 	)+['preparePage'=>[Services::class,'loadGridParents']],

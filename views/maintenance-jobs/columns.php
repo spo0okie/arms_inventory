@@ -15,7 +15,7 @@ $renderer = $this;
 // Связи расписания и объектов готовим только после применения раскладки.
 return MaintenanceJobs::withGridRelations([
 	'name'=>TableTreePrefixWidget::nameColumn(
-		fn($job)=>$job->renderItem($this,['noDelete'=>true])
+		fn($job)=>$job->renderItem($this)
 	)+['options'=>['modal'=>true]],
 	'descriptionRecursive',
 	'schedule'=>[

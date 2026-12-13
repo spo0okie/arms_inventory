@@ -20,7 +20,7 @@ return [
 		'value'=>static fn(NetIps $ip)=>ListObjectsWidget::grid(
 			array_merge($ip->comps,$ip->techs,$ip->users),
 			static fn($model)=>$model instanceof Users
-				? ['static_view'=>false,'short'=>true,'noDelete'=>true]
+				? ['static_view'=>false,'short'=>true]
 				: ['static_view'=>false]
 		),
 	],

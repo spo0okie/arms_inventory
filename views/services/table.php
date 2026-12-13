@@ -30,7 +30,8 @@ foreach ($columns as $column) {
 				//'header' => 'Инв. номер',
 				'format' => 'raw',
 				'value' => static function ($data) {
-					return ModelWidget::widget(['model'=>$data,'options'=>['crop_site'=>true]]);
+					// Обычный GridView выводит услугу вне DynaGridWidget.
+					return ModelWidget::widget(['model'=>$data,'options'=>['crop_site'=>true,'noDelete'=>true]]);
 				},
 				'contentOptions' => ['class' => $column . '_col']
 			];

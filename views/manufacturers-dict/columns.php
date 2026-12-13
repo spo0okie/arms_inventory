@@ -14,5 +14,5 @@ return [
 		'format'=>'text','wrapMode'=>null,
 		'value'=>static fn(ManufacturersDict $entry)=>$entry->manufacturers?->name??'- missing -',
 	],
-	'actions'=>['class'=>ActionColumn::class,'order'=>DynaGridWidget::ORDER_FIX_RIGHT],
+	'actions'=>['class'=>ActionColumn::class,'template'=>'{view} {update}','order'=>DynaGridWidget::ORDER_FIX_RIGHT],
 ];

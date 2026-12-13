@@ -308,7 +308,8 @@ class DynaGridWidget extends DynaGrid
 		}
 		
 		
-		parent::run();
+		// Единое правило для всех колонок, включая связанные объекты в шаблонах item.
+		LinkObjectWidget::withoutDelete(fn()=>parent::run());
 		
 	}
 	

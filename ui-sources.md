@@ -246,6 +246,21 @@ ID основного грида по умолчанию — `{model-id}-index`.
 используйте `ItemColumn`, который выбирает `item.php` по модели строки и сохраняет
 её оформление. Пример с маркерами есть в [колонках сегментов](views/segments/columns.php).
 
+**Действия в ячейке.** По [стандарту](standards.md#удаление-объектов-в-гридах)
+объект удаляют из карточки или редактора. [DynaGridWidget](components/DynaGridWidget.php)
+вызывает [LinkObjectWidget::withoutDelete()](components/LinkObjectWidget.php) один раз
+на весь грид. В колонках сохраняйте обычные ссылки и карандаш, дублировать `noDelete`
+в каждом вызове `renderItem()` не нужно. Если нужны только ссылки, используйте
+`static_view` в шаблонах, которые его поддерживают.
+
+В обычном GridView передайте `'noDelete'=>true` до конечного виджета, как в
+[таблице сервисов](views/services/table.php) и её [шаблоне ссылки](views/services/item.php).
+Для нескольких вложенных шаблонов можно обернуть рендер в `LinkObjectWidget::withoutDelete()`.
+Прямой вызов `DeleteObjectWidget` и стандартный шаблон Yii `ActionColumn` обходят
+этот механизм. Перечисляйте [доступные действия](views/manufacturers-dict/columns.php)
+явно. [Тест](tests/unit/components/GridDeleteTest.php) отслеживает создание виджета,
+включая случай, когда проверка связей оставила ячейку без значка.
+
 [Реестр представлений и способов вывода](docs/dev/table-views.md) охватывает также
 таблицы в карточках, модуле расписаний, компонентах и шаблонах генератора.
 В [аудите SQL](docs/dev/table-sql.md) собраны замеры по экранам, примеры

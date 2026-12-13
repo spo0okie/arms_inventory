@@ -1,6 +1,5 @@
 <?php
 
-use app\components\DeleteObjectWidget;
 use app\components\UpdateObjectWidget;
 use app\models\SoftVersionTagRule;
 use yii\helpers\Html;
@@ -35,11 +34,9 @@ return [
 			'model'=>$rule,
 			'url'=>['/soft-version-tag-rule/update','id'=>$rule->id] + $context,
 			'options'=>['aria-label'=>'Редактировать правило'],
-		]).' '.DeleteObjectWidget::widget([
-			'model'=>$rule,
-			'url'=>['/soft-version-tag-rule/delete','id'=>$rule->id] + $context,
-			'options'=>['aria-label'=>'Удалить правило'],
-			'confirmMessage'=>'Удалить правило тегирования для всех связанных продуктов?',
+		]).' '.\app\components\HistoryWidget::widget([
+			'model'=>$rule, 'prefix'=>'', 'showUser'=>false, 'showDate'=>false,
+			'iconOptions'=>['title'=>'История правила'],
 		]),
 	],
 ];

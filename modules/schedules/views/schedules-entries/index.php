@@ -33,7 +33,8 @@ $this->title = 'Schedules Days';
             'comment',
             //'created_at',
 
-            ['class' => 'yii\grid\ActionColumn'],
+            // У отдельного интервала нет действия view. Удаление доступно в редакторе расписания.
+            ['class' => 'yii\grid\ActionColumn', 'template' => '{update}'],
         ],
     ]); ?>
 

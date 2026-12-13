@@ -46,7 +46,7 @@ return [
 	'name'=>[
 		'preparePage'=>static fn($rows)=>Schedules::loadRelatedModels($rows,'acls'),
 		'value'=>function($data) use ($renderer) {
-			return $data->renderItem($renderer,['static_view'=>false,'noDelete'=>true]);
+			return $data->renderItem($renderer,['static_view'=>false]);
 		}
 	],
 	'accessPeriods'=>[

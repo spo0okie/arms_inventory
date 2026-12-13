@@ -9,9 +9,23 @@ use yii\helpers\Html;
 use app\helpers\StringHelper;
 use yii\helpers\Url;
 
+/** Ссылка на объект с доступными в текущем представлении действиями. */
 class LinkObjectWidget extends Widget
 {
+	private static bool $deleteDisabled=false;
 
+	/** Отключает удаление во всех ссылках фрагмента, включая вложенные item и списки. */
+	public static function withoutDelete(callable $render): mixed
+	{
+		// Восстанавливаем режим внешнего грида или карточки даже при ошибке рендера.
+		$previous=self::$deleteDisabled;
+		self::$deleteDisabled=true;
+		try {
+			return $render();
+		} finally {
+			self::$deleteDisabled=$previous;
+		}
+	}
 
 	public $updateHint=null;
 	public $deleteHint=null;
@@ -29,14 +43,7 @@ class LinkObjectWidget extends Widget
 	public $noPjax=true;
 
 	public $static=false;
-	/**
-	 * @var bool не рисовать корзину/замочек удаления (и не считать обратные ссылки для них).
-	 * Конвенция: в item-вью списковых контекстов передавать true - удаление обычно
-	 * делается со страницы объекта, а не из чужого списка.
-	 * Цена ошибки невелика: nonDeletableReverseLinks() считает ссылки кэшированными
-	 * GROUP BY-запросами (один на класс+связь за весь запрос, см. ArmsModel::loaderCount),
-	 * но true в списках все равно предпочтителен - и по UX, и по запросам.
-	 */
+	/** @var bool Пропустить проверку обратных связей и удаление у отдельной ссылки. */
 	public $noDelete=false;
 	public $noUpdate=false;
 	public $noSpaces=false;	//убирать пробелы перед редактированием и корзиной (в monospace выглядит стремно)
@@ -136,7 +143,9 @@ class LinkObjectWidget extends Widget
 			$this->updateUrl=Url::to(['//'.$this->controller.'/update','id'=>$id]);
 		}
 
-		if (!isset($this->deleteUrl) && $this->controller && $id) {
+		// Проверка связей начинается уже в DeleteObjectWidget::init().
+		if (self::$deleteDisabled) $this->noDelete=true;
+		if (!$this->noDelete && !isset($this->deleteUrl) && $this->controller && $id) {
 			$this->deleteUrl=Url::to(['//'.$this->controller.'/delete','id'=>$id]);
 		}
 

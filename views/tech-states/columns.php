@@ -1,6 +1,6 @@
 <?php
 
-use app\components\LinkObjectWidget;
+use app\components\UpdateObjectWidget;
 use app\models\TechStates;
 use yii\helpers\Html;
 
@@ -13,8 +13,8 @@ $flag=static fn(TechStates $state,$key,$index,$column)=>Html::checkbox(null,(boo
 return [
 	'code'=>['attribute'=>'code'],
 	'name'=>[
-		'value'=>fn(TechStates $state)=>$state->renderItem($this).LinkObjectWidget::widget([
-			'model'=>$state,'name'=>false,'modal'=>true,'hideUndeletable'=>false,
+		'value'=>fn(TechStates $state)=>$state->renderItem($this).' '.UpdateObjectWidget::widget([
+			'model'=>$state,'modal'=>true,'options'=>['data'=>['pjax'=>0]],
 		]),
 	],
 	'archived'=>['value'=>$flag],
