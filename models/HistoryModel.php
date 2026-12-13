@@ -4,7 +4,10 @@ namespace app\models;
 
 use app\helpers\ArrayHelper;
 use app\models\base\ArmsModel;
+use app\models\base\HistoryReader;
+use app\types\StringType;
 use yii\db\ActiveRecord;
+use yii\db\Expression;
 
 /**
  * This is the model class for table "arms".
@@ -21,6 +24,9 @@ use yii\db\ActiveRecord;
  */
 class HistoryModel extends ArmsModel
 {
+	/** @var HistoryReader|null Только для вывода страницы. Запись журнала не использует этот кэш. */
+	public ?HistoryReader $journalReader=null;
+
 	/**
 	 * @var string[] Изменение каких полей журнала не считать изменением записи
 	 * (если изменения ограничиваются этими полями, то запись не обновляется)
@@ -121,7 +127,16 @@ class HistoryModel extends ArmsModel
 		try {
 			return parent::getAttributeTypeClass($attribute);
 		} catch (\Throwable $e) {
-			return $this->masterInstance->getAttributeTypeClass($attribute);
+			try {
+				return $this->masterInstance->getAttributeTypeClass($attribute);
+			} catch (\Exception $error) {
+				// После удаления связи её ID ещё может храниться в журнале. Показываем исходный текст.
+				if ($this->hasAttribute($attribute) && preg_match('/_ids?$/',$attribute)
+					&& !$this->attributeIsLink($attribute) && !$this->getAttributeData($attribute)) {
+					return new StringType();
+				}
+				throw $error;
+			}
 		}
 	}
 
@@ -160,6 +175,49 @@ class HistoryModel extends ArmsModel
 			->orderBy(['id'=>SORT_DESC])
 			->limit(1)
 			->one();
+	}
+
+	/**
+	 * Пакетный аналог findOnTimestamp для видимой колонки.
+	 * @param array $requests [момент => [ID объекта => ID объекта]]
+	 * @return array [момент => [ID объекта => версия]]
+	 */
+	public static function findOnTimestamps(array $requests): array
+	{
+		// Без даты нет подходящей версии. Для одиночной ссылки достаточно штатного поиска.
+		unset($requests['']);
+		if (!$requests) return [];
+		if (count($requests)===1 && count(reset($requests))===1) {
+			$date=array_key_first($requests);
+			$id=array_key_first($requests[$date]);
+			$record=static::findOnTimestamp($id,$date);
+			return $record ? [$date=>[$id=>$record]] : [];
+		}
+		// Последнюю запись определяет ID, в том числе при совпадении времени двух изменений.
+		// На каждую дату передаём только запрошенные ID. Сами снимки читаем один раз.
+		$query=null;
+		$dates=array_keys($requests);
+		foreach ($dates as $index=>$date) {
+			$part=static::find()->select(['version'=>'MAX(id)'])
+				->where(['master_id'=>$requests[$date]])
+				->andWhere(['<=','updated_at',$date])
+				->groupBy('master_id');
+			// Для единственной даты получаем нужные версии сразу, без второго обращения к БД.
+			if (count($dates)===1) {
+				return [$date=>static::find()->where(['id'=>$part])->indexBy('master_id')->all()];
+			}
+			$part->addSelect(['master_id','moment'=>new Expression((string)$index)]);
+			if ($query===null) $query=$part;
+			else $query->union($part,true);
+		}
+		$matches=$query->asArray()->all();
+		if (!$matches) return [];
+		$records=static::find()->where(['id'=>array_unique(array_column($matches,'version'))])->indexBy('id')->all();
+		$result=[];
+		foreach ($matches as $match) {
+			$result[$dates[$match['moment']]][$match['master_id']]=$records[$match['version']]??null;
+		}
+		return $result;
 	}
 	
 	/**
@@ -268,9 +326,10 @@ class HistoryModel extends ArmsModel
 	 */
 	public function fetchLinkIds($attr){
 		$ids=[];
-		if (!isset($this->$attr)||!strlen($this->$attr)) return $ids;
-		foreach (explode(',',$this->$attr) as $id)
-			$ids[]=(int)$id;
+		// Запятые без ID не обозначают объект. Сохраняем порядок и повторы реальных ссылок.
+		foreach (explode(',',(string)($this->$attr??'')) as $id) {
+			if (trim($id)!=='') $ids[]=(int)$id;
+		}
 		return $ids;
 	}
 	
@@ -298,6 +357,8 @@ class HistoryModel extends ArmsModel
 					->one()
 				:null;
 		}
+		// Последняя карточка может обращаться к версии за границей страницы.
+		if ($this->previousRecord && $this->journalReader) $this->previousRecord->journalReader=$this->journalReader;
 		return $this->previousRecord;
 	}
 
@@ -412,9 +473,20 @@ class HistoryModel extends ArmsModel
 	 * @return ActiveRecord|null
 	 */
 	public function fetchLinkOnRecordDate(string $attr,$id) {
-		/** @var ArmsModel $class */
+		if ($id===null || trim((string)$id)==='') return null;
+		return $this->fetchLinksOnRecordDate($attr,[(int)$id])[0];
+	}
+
+	/**
+	 * В карточке передаются только добавленные или удалённые ID.
+	 * @return (ArmsModel|null)[] Пропуски сохраняются для показа номера удалённого объекта.
+	 */
+	public function fetchLinksOnRecordDate(string $attr,array $ids): array
+	{
 		$class=$this->attributeLinkClass($attr);
-		return $class::fetchJournalRecord($id,$this->updated_at);
+		if ($this->journalReader) return $this->journalReader->links($class,$ids,$this->updated_at);
+		// Вне страницы журнала нет общего состояния между вызовами.
+		return array_map(fn($id)=>$class::fetchJournalRecord($id,$this->updated_at),$ids);
 	}
 
 	/**
@@ -548,6 +620,7 @@ class HistoryModel extends ArmsModel
 	 */
 	public function getUpdatedByUser() {
 		if (!$this->updated_by) return null;
+		if ($this->journalReader) return $this->journalReader->author($this->updated_by);
 		return Users::find()
 			->where(['Login'=>$this->updated_by])
 			->one();
@@ -605,22 +678,10 @@ class HistoryModel extends ArmsModel
 	 * @return ActiveRecord[]|ActiveRecord
 	 */
 	public function fetchLinks(string $attr){
-		/** @var ArmsModel $class */
-		$class=$this->attributeLinkClass($attr);
-		
-		//вариант со ссылкой на один объект
-		if (substr($attr,strlen($attr)-3)=='_id') {
-			return $class::fetchJournalRecord($this->$attr,$this->updated_at);
-		}
-		
-		//иначе грузим пачку
-		$models=[];
-		foreach (explode(',',$this->$attr??'') as $id) {
-			if (is_object($model=$class::fetchJournalRecord($id,$this->updated_at))) {
-				$models[]=$model;
-			}
-		};
-		return $models;
+		if (str_ends_with($attr,'_id')) return $this->fetchLinkOnRecordDate($attr,$this->$attr);
+
+		$links=$this->fetchLinksOnRecordDate($attr,$this->fetchLinkIds($attr));
+		return array_values(array_filter($links));
 	}
 	
 	/**

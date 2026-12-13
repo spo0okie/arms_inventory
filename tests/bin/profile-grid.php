@@ -92,7 +92,8 @@ foreach ($logger->messages as [$sql, $level, $category, , $trace]) {
         $schema++;
         continue;
     }
-    if (!preg_match('~^\s*(SELECT|WITH)\b~i', $sql)) continue;
+    // Yii оборачивает части UNION в скобки. Весь пакет считается одним обращением к БД.
+    if (!preg_match('~^[\s(]*(SELECT|WITH)\b~i', $sql)) continue;
     // Учитываем точные повторы с параметрами, в отчёт значения и сам SQL не попадают.
     $unique[hash('sha256', $sql)] = true;
     $maxJoins = max($maxJoins, preg_match_all('~\bJOIN\b~i', $sql));

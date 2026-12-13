@@ -23,11 +23,9 @@ $empty='<span class="text-muted">(пусто)</span>';
 //элементы множества: ссылки рендерим объектами в состоянии на дату записи $record, прочее - текстом
 $renderSetItems=static function(HistoryModel $record,string $attr,array $items) {
 	if ($record->attributeIsLink($attr)) {
-		$objects=[];
-		foreach ($items as $id) {
-			//объект не нашёлся ни в оперативной таблице, ни в журнале - показываем хотя бы ID
-			$objects[]=is_object($object=$record->fetchLinkOnRecordDate($attr,$id))?$object:'#'.$id;
-		}
+		// Загружаем только разницу. Для отсутствующего объекта показываем хотя бы ID.
+		$objects=$record->fetchLinksOnRecordDate($attr,$items);
+		foreach ($items as $index=>$id) $objects[$index]??='#'.$id;
 		$items=$objects;
 	}
 	return ListObjectsWidget::widget([

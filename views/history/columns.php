@@ -2,6 +2,7 @@
 
 use app\helpers\ArrayHelper;
 use app\models\HistoryModel;
+use app\models\base\HistoryReader;
 use app\components\ListObjectsWidget;
 use yii\data\ActiveDataProvider;
 use yii\web\View;
@@ -14,6 +15,8 @@ use app\components\widgets\page\ModelWidget;
 
 $renderer=$this;
 $columns=[];
+// Один читатель на раскладку, в том числе для ссылок во вложенных шаблонах.
+$reader=new HistoryReader();
 
 
 $attributes=$instance->attributes();
@@ -40,7 +43,8 @@ if ($columnsMode=='changed') {
 	$changed=[];
 	if (in_array('updated_at',$attributes)) $changed[]='updated_at';
 	if (in_array('updated_by',$attributes)) $changed[]='updated_by';
-	$firstId=min(ArrayHelper::getArrayField($dataProvider->models,'id'));
+	// Пустой журнал сохраняет служебные колонки, исключать первую запись пока не нужно.
+	$firstId=$dataProvider->models ? min(ArrayHelper::getArrayField($dataProvider->models,'id')) : null;
 	foreach ($attributes as $attribute) {
 		if (!in_array($attribute,$changed)) {
 			foreach ($dataProvider->models as $model) if ($model->id != $firstId) {
@@ -69,6 +73,7 @@ if (in_array('updated_at',$attributes)) {
 if (in_array('updated_by',$attributes)) {
 	$columns['updated_by']=[
 		'label'=>'Автор',
+		'preparePage'=>[$reader,'prepare'],
 		'value'=>function($data) use($renderer) {
 			/** @var HistoryModel $data */
 			if (is_object($user=$data->getUpdatedByUser())) {
@@ -98,6 +103,7 @@ foreach ($attributes as $attribute) {
 	};
 	
 	if ($instance->attributeIsLink($attribute)) {
+		$columns[$attribute]['preparePage']=static fn(array $rows)=>$reader->prepare($rows,$attribute);
 		$columns[$attribute]['value']=function($data) use($attribute) {
 			$models=$data->fetchLinks($attribute);
 			if (!is_array($models)) $models=[$models];

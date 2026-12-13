@@ -3,6 +3,7 @@
 use app\components\DynaGridWidget;
 use app\helpers\StringHelper;
 use app\models\base\ArmsModel;
+use app\models\base\HistoryReader;
 use app\models\HistoryModel;
 use yii\data\ActiveDataProvider;
 use yii\helpers\Html;
@@ -63,6 +64,8 @@ if ($viewMode=='table') {
 
 /** @var HistoryModel[] $models записи журнала страницы (id DESC - новые сверху) */
 $models=array_values($dataProvider->models);
+// В карточках читаем только ссылки фактически изменённых полей.
+(new HistoryReader())->prepare($models);
 
 //предыдущая запись каждой карточки - следующая в выборке;
 //последней на странице достанется ленивый запрос в getPreviousRecord()
