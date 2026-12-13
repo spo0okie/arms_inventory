@@ -59,16 +59,14 @@ class MarkersSearch extends Markers
 		}
 
 		$query->andFilterWhere([
-			'id' => $this->id,
-			'archived' => $this->archived,
-			'border_style' => $this->border_style,
+			'markers.id' => $this->id,
+			'markers.archived' => $this->archived,
+			'markers.border_style' => $this->border_style,
 		]);
 
-		$query->andFilterWhere(['like', 'name', $this->name])
-			->andFilterWhere(['like', 'color', $this->color])
-			->andFilterWhere(['like', 'text_color', $this->text_color])
-			->andFilterWhere(['like', 'border_color', $this->border_color])
-			->andFilterWhere(['like', 'comment', $this->comment]);
+		foreach (['name','color','text_color','border_color','comment'] as $field) {
+			$query->andFilterWhere(['like',$this->getAttributeFilter($field),$this->$field]);
+		}
 
 		return $dataProvider;
 	}

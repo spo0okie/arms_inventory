@@ -84,7 +84,7 @@ class MaintenanceJobsSearch extends MaintenanceJobs
         // наполняем фильтр всякими WHERE
 		$filter->andFilterWhere([
 			'maintenance_jobs.id' => $this->ids,
-            'schedules_id' => $this->schedules_id,
+            'maintenance_jobs.schedules_id' => $this->schedules_id,
         ]);
 	
 		if (!$this->archived) {

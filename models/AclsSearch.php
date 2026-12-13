@@ -71,10 +71,8 @@ class AclsSearch extends Acls
 
         $sort=[
 			'defaultOrder' => ['id'=>SORT_ASC],
-			'attributes'=>[
-				'id',
-				'name',
-			]
+			// У ACL нет поля name, имена ресурсов выводятся из разных связанных моделей.
+			'attributes'=>['id']
 		];
 
         $this->load($params);
@@ -93,11 +91,11 @@ class AclsSearch extends Acls
         // grid filtering conditions
         $query->andFilterWhere([
             $table.'.id' => $this->id,
-            'schedules_id' => $this->schedules_id,
-            'services_id' => $this->services_id,
-            'ips_id' => $this->ips_id,
-            'comps_id' => $this->comps_id,
-            'techs_id' => $this->techs_id,
+            $table.'.schedules_id' => $this->schedules_id,
+            $table.'.services_id' => $this->services_id,
+            $table.'.ips_id' => $this->ips_id,
+            $table.'.comps_id' => $this->comps_id,
+            $table.'.techs_id' => $this->techs_id,
         ]);
 
         $query->andFilterWhere(['like', $table.'.comment', $this->comment])

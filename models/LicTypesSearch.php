@@ -56,16 +56,10 @@ class LicTypesSearch extends LicTypes
             return $dataProvider;
         }
 
-        // grid filtering conditions
-        $query->andFilterWhere([
-            'id' => $this->id,
-            //'created_at' => $this->created_at,
-        ]);
-
-        $query->andFilterWhere(['or like', 'name', 	\app\helpers\StringHelper::explode($this->name,'|',true,true)])
-            ->andFilterWhere(['or like', 'descr', 	\app\helpers\StringHelper::explode($this->descr,'|',true,true)])
-            ->andFilterWhere(['or like', 'comment',	\app\helpers\StringHelper::explode($this->comment,'|',true,true)])
-            ->andFilterWhere(['or like', 'links', 	\app\helpers\StringHelper::explode($this->links,'|',true,true)]);
+        $query->andFilterWhere(['lic_types.id'=>$this->id]);
+        foreach (['name','descr','comment','links'] as $field) {
+            $query->andFilterWhere(['or like',$this->getAttributeFilter($field),\app\helpers\StringHelper::explode($this->$field,'|',true,true)]);
+        }
 
         return $dataProvider;
     }

@@ -1,29 +1,16 @@
 <?php
 
-/**
- * Это рендер списка типов материалов
- */
-
-
-/* @var $this yii\web\View */
-
-use app\components\TextFieldWidget;
+use app\components\gridColumns\DefaultColumn;
+use app\models\MaterialsTypes;
 use yii\helpers\Html;
 
-$renderer = $this;
-
 return [
+	// В списке нужна ссылка на карточку, а item.php категории выводит статичное имя.
 	'name' => [
-		'value' => function ($data) {
-			return Html::a($data->name,['materials-types/view','id'=>$data->id]);
-		},
-	
+		'value' => static fn(MaterialsTypes $model) => Html::a(Html::encode($model->name),['materials-types/view','id'=>$model->id]),
 	],
-	'comment' => [
-		'value' => function ($data) {
-			return TextFieldWidget::widget(['model'=>$data,'field'=>'comment']);
-		},
-	],
+	// Именованная колонка остаётся перед счётчиками при нормализации ключей DynaGrid.
+	'comment' => ['class'=>DefaultColumn::class],
 	'count' => [
 		'value' => 'count',
 		'contentOptions'=>[

@@ -1,22 +1,11 @@
 <?php
 
-/* @var $this yii\web\View */
-/* @var $dataProvider yii\data\ActiveDataProvider */
-
-
+use app\components\gridColumns\ItemColumn;
 use yii\helpers\Html;
 
-
-if(!isset($static_view))$static_view=false;
-$renderer = $this;
-
 return [
-	//'id' /* ??? */,
-	'name'=>[
-		'value'=>function($data) use ($renderer){
-			return $renderer->render('item',['model'=>$data]);
-		},
-	],
+	// ItemColumn находит item.php сегмента по модели даже из общего index.
+	'name'=>['class'=>ItemColumn::class],
 	'description'=>['format' =>'text'],
 	'services_count'=>[
 		'label'=>'Сервисы',
@@ -30,9 +19,4 @@ return [
 			return Html::a(count($data->networks),['segments/view','id'=>$data->id,'tab'=>'networks']);
 		}
 	],
-	//'code' /* ??? */,
-	//'history'=>['format' =>'text'],
-	//'archived' /* ??? */,
-	//'links' /* ??? */,
-		
 ];

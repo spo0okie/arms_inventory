@@ -21,7 +21,8 @@ class MaterialsUsagesSearch extends MaterialsUsages
 	
 	private static $placeCode='getplacepath(materials.places_id)';
 	private static $materialCode='CONCAT(materials_types.name, ":", materials.model)';
-	private static $toCode='CONCAT(ifnull(arms.num,""), " " ,ifnull(techs.num,"") , " ",materials_usages.comment)';
+	// Сортировка и фильтр получателя используют номер оборудования и комментарий расхода.
+	private static $toCode='CONCAT(ifnull(techs.num,""), " ",materials_usages.comment)';
 
     /**
      * {@inheritdoc}
@@ -98,9 +99,9 @@ class MaterialsUsagesSearch extends MaterialsUsages
 
         // grid filtering conditions
         $query->andFilterWhere([
-            'id' => $this->id,
-            'materials_id' => $this->materials_id,
-            'techs_id' => $this->techs_id,
+            'materials_usages.id' => $this->id,
+            'materials_usages.materials_id' => $this->materials_id,
+            'materials_usages.techs_id' => $this->techs_id,
         ]);
 
         $query
@@ -108,10 +109,10 @@ class MaterialsUsagesSearch extends MaterialsUsages
 				'or like','getplacepath(places.id)', StringHelper::explode($this->place,'|',true,true)
 			])->andFilterWhere([
 				'or like',
-				'CONCAT(materials_types.name, ":", materials.model)', StringHelper::explode($this->material,'|',true,true)
+				static::$materialCode, StringHelper::explode($this->material,'|',true,true)
 			])->andFilterWhere([
 				'or like',
-				'CONCAT(ifnull(techs.num,"") , " ",materials_usages.comment)', StringHelper::explode($this->to,'|',true,true)
+				static::$toCode, StringHelper::explode($this->to,'|',true,true)
 			])->andFilterWhere(QueryHelper::querySearchNumberOrDate('materials_usages.date',$this->date,
 				static fn($token,$column) => ['like',$column,trim($token)]));
 

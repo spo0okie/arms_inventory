@@ -85,8 +85,14 @@ class CrudGeneratorTest extends Unit
 		$search->archived=true;
 		$this->assertFalse($search->isAttributeSafe('archived'));
 		$this->assertSame(3,$search->search([])->totalCount);
+		$search->archived=false;
 		$params=[$search->formName()=>['parent_id'=>1,'name'=>'hil']];
-		$this->assertSame('Child',$search->search($params)->getModels()[0]->name);
+		$provider=$search->search($params);
+		// В присоединённом источнике те же имена. Фильтры и архив относятся к основной записи.
+		$other=(new Query())->select(new Expression("99 AS id, 'Other' AS name, 99 AS parent_id, 1 AS archived"));
+		$provider->query->leftJoin(['other'=>$other],'1=1');
+		$this->assertSame(1,$provider->getTotalCount());
+		$this->assertSame('Child',$provider->getModels()[0]->name);
 		$this->assertSame(0,$search->search([$search->formName()=>['name'=>'Missing']])->totalCount);
 	}
 }
@@ -127,7 +133,7 @@ class CrudGridRecord extends ArmsModel
 		$rows=(new Query())->select(new Expression("1 AS id, 'Parent' AS name, NULL AS parent_id, 0 AS archived"))
 			->union((new Query())->select(new Expression("2, 'Child', 1, NULL")),true)
 			->union((new Query())->select(new Expression("3, 'Retired', 1, 1")),true);
-		return parent::find()->from(['records'=>$rows])->orderBy(['id'=>SORT_ASC]);
+		return parent::find()->from([static::tableName()=>$rows])->orderBy([static::tableName().'.id'=>SORT_ASC]);
 	}
 }
 

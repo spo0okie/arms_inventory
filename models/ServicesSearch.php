@@ -135,15 +135,14 @@ class ServicesSearch extends Services
 			]);
 		}
 
-        // grid filtering conditions
+        // Ограничения относятся к самому сервису, даже когда присоединены его зависимости.
         $query->andFilterWhere([
-			//'services.id' => $this->id,
 			'services.id' => $this->ids,
 			'services.segment_id' => $this->segment_id,
-			'is_end_user' => $this->is_end_user,
-	        'responsible_id' => $this->responsible_id,
-	        'providing_schedule_id' => $this->providing_schedule_id,
-	        'support_schedule_id' => $this->support_schedule_id,
+			'services.is_end_user' => $this->is_end_user,
+			'services.responsible_id' => $this->responsible_id,
+			'services.providing_schedule_id' => $this->providing_schedule_id,
+			'services.support_schedule_id' => $this->support_schedule_id,
         ]);
         
         $query
@@ -166,7 +165,7 @@ class ServicesSearch extends Services
 					QueryHelper::querySearchString('getplacepath(places_in_svc_arms.id)', $this->sites),
 					QueryHelper::querySearchString('getplacepath(places_in_svc_techs.id)', $this->sites)
 	        ])
-            ->andFilterWhere(QueryHelper::querySearchString( 'notebook', $this->notebook))
+            ->andFilterWhere(QueryHelper::querySearchString('services.notebook', $this->notebook))
 			->andFilterWhere(QueryHelper::querySearchString(['or',
 				'responsible.Ename',
 				'support.Ename',

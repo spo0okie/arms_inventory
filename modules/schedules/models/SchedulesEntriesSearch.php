@@ -41,8 +41,8 @@ class SchedulesEntriesSearch extends SchedulesEntries
     public function search($params)
     {
         $query = SchedulesEntries::find()->where(['or',
-			['not',['in', 'date', ['1','2','3','4','5','6','7','def']]],
-			['date'=>null]
+			['not',['in', 'schedules_entries.date', ['1','2','3','4','5','6','7','def']]],
+			['schedules_entries.date'=>null]
 		]);
 
         // add conditions that should always apply here
@@ -60,16 +60,16 @@ class SchedulesEntriesSearch extends SchedulesEntries
         
         // grid filtering conditions
         $query->andFilterWhere([
-            'id' => $this->id,
-            'schedule_id' => $this->schedule_id,
+            'schedules_entries.id' => $this->id,
+            'schedules_entries.schedule_id' => $this->schedule_id,
         ]);
 
         $query->andFilterWhere(['or',
-				['like', 'date', $this->date],
-				['like', 'date_end', $this->date]
+				['like', 'schedules_entries.date', $this->date],
+				['like', 'schedules_entries.date_end', $this->date]
 			])
-            ->andFilterWhere(QueryHelper::querySearchString('schedule',$this->schedule))
-            ->andFilterWhere(QueryHelper::querySearchString('comment',$this->comment));
+            ->andFilterWhere(QueryHelper::querySearchString('schedules_entries.schedule',$this->schedule))
+            ->andFilterWhere(QueryHelper::querySearchString('schedules_entries.comment',$this->comment));
 
         return $dataProvider;
     }

@@ -65,20 +65,19 @@ class LoginJournalSearch extends LoginJournal
             return $dataProvider;
         }
 
-        // grid filtering conditions
-        $query->andFilterWhere(['type' => $this->type,]);
-		$query->andFilterWhere(QueryHelper::querySearchNumberOrDate('time',$this->time));
-		$query->andFilterWhere(QueryHelper::querySearchNumberOrDate('calc_time',$this->calc_time));
-		$query->andFilterWhere(QueryHelper::querySearchNumberOrDate('end_time',$this->end_time));
+		$query->andFilterWhere(['login_journal.type'=>$this->type]);
+		foreach (['time','calc_time','end_time'] as $field) {
+			$query->andFilterWhere(QueryHelper::querySearchNumberOrDate($this->getAttributeFilter($field),$this->$field));
+		}
 		//тип окончания; особое значение фильтра — «открыта»: сессия службы без окончания
 		if ((string)$this->end_type === (string)static::FILTER_OPEN) {
 			$query->andWhere(['not',['login_journal.session_uid'=>null]])
 				->andWhere(['login_journal.end_time'=>null]);
 		} else {
-			$query->andFilterWhere(['end_type'=>$this->end_type]);
+			$query->andFilterWhere(['login_journal.end_type'=>$this->end_type]);
 		}
-		$query->andFilterWhere(QueryHelper::querySearchString('comp_name',$this->comp_name));
-		$query->andFilterWhere(QueryHelper::querySearchString('user_login',$this->user_login));
+		$query->andFilterWhere(QueryHelper::querySearchString('login_journal.comp_name',$this->comp_name));
+		$query->andFilterWhere(QueryHelper::querySearchString('login_journal.user_login',$this->user_login));
 		$query->andFilterWhere(QueryHelper::querySearchString('users.Ename',$this->users_id));
 		$query->andFilterWhere(QueryHelper::querySearchString('comps.name',$this->comps_id));
 		

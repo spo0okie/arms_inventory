@@ -58,17 +58,17 @@ class MaintenanceReqsSearch extends MaintenanceReqs
 
         // grid filtering conditions
         $query->andFilterWhere([
-            'id' => $this->id,
-            'spread_comps' => $this->spread_comps,
-            'spread_techs' => $this->spread_techs,
-            'updated_by' => $this->updated_by,
+            'maintenance_reqs.id' => $this->id,
+            'maintenance_reqs.spread_comps' => $this->spread_comps,
+            'maintenance_reqs.spread_techs' => $this->spread_techs,
+            'maintenance_reqs.updated_by' => $this->updated_by,
         ]);
-        $query->andFilterWhere(QueryHelper::valuePresenceCondition('updated_at', $this->updated_at)
-            ?? ['updated_at' => $this->updated_at]);
+        $query->andFilterWhere(QueryHelper::valuePresenceCondition('maintenance_reqs.updated_at', $this->updated_at)
+            ?? ['maintenance_reqs.updated_at' => $this->updated_at]);
 
-        $query->andFilterWhere(['like', 'name', $this->name])
-            ->andFilterWhere(['like', 'description', $this->description])
-            ->andFilterWhere(['like', 'links', $this->links]);
+        foreach (['name','description','links'] as $field) {
+            $query->andFilterWhere(['like',$this->getAttributeFilter($field),$this->$field]);
+        }
 
         return $dataProvider;
     }

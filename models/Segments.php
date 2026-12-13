@@ -30,6 +30,8 @@ class Segments extends ArmsModel
 
 	static $titles='Сегменты инфраструктуры';
 	static $title='Сегмент инфраструктуры';
+	/** Подсказка кнопки создания в общем списке. */
+	public static $addButtonHint='Добавить новый элемент';
 
 	public static function modelDescription(): string
 	{

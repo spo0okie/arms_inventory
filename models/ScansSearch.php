@@ -59,7 +59,7 @@ class ScansSearch extends Scans
 
         // grid filtering conditions
         $query->andFilterWhere([
-            'id' => $this->id,
+            'scans.id' => $this->id,
         ]);
 
 

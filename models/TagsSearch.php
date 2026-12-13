@@ -64,22 +64,21 @@ class TagsSearch extends Tags
 
         // Фильтрация по точным значениям
         $query->andFilterWhere([
-            'id' => $this->id,
-            'usage_count' => $this->usage_count,
-            'archived' => $this->archived,
-            'inheritable' => $this->inheritable,
+            'tags.id' => $this->id,
+            'tags.usage_count' => $this->usage_count,
+            'tags.archived' => $this->archived,
+            'tags.inheritable' => $this->inheritable,
         ]);
 
         // Фильтрация по частичному совпадению
-        $query->andFilterWhere(['like', 'name', $this->name])
-            ->andFilterWhere(['like', 'slug', $this->slug])
-            ->andFilterWhere(['like', 'color', $this->color])
-            ->andFilterWhere(['like', 'description', $this->description])
-            ->andFilterWhere(['like', 'updated_by', $this->updated_by]);
+        foreach (['name','slug','color','description','updated_by'] as $field) {
+            $query->andFilterWhere(['like',$this->getAttributeFilter($field),$this->$field]);
+        }
 
         // Обычная дата по-прежнему задаёт нижнюю границу.
-        foreach (['created_at', 'updated_at'] as $column) {
-            $value = $this->$column;
+        foreach (['created_at', 'updated_at'] as $field) {
+            $column = $this->getAttributeFilter($field);
+            $value = $this->$field;
             if (!empty($value)) {
                 $query->andFilterWhere(QueryHelper::valuePresenceCondition($column, $value)
                     ?? ['>=', $column, $value]);

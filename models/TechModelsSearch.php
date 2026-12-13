@@ -54,6 +54,12 @@ class TechModelsSearch extends TechModels
 	        'pagination' => ['pageSize' => 100,],
         ]);
 
+		// Сортировка по имени заменяет направление внутри типа по тому же ключу orderBy().
+		$dataProvider->getSort()->attributes['name']=[
+			'asc'=>['tech_models.name'=>SORT_ASC],
+			'desc'=>['tech_models.name'=>SORT_DESC],
+		];
+
         $this->load($params);
 
         if (!$this->validate()) {
@@ -65,11 +71,11 @@ class TechModelsSearch extends TechModels
 
         $query->andFilterWhere(['or like', 'concat(`manufacturers`.`name`," ",`tech_models`.`name`)', \app\helpers\StringHelper::explode($this->name,'|',true,true)])
 	        ->andFilterWhere(['or like', '`tech_types`.`name`', \app\helpers\StringHelper::explode($this->type,'|',true,true)])
-            ->andFilterWhere(['or like', 'comment', \app\helpers\StringHelper::explode($this->comment,'|',true,true)]);
+            ->andFilterWhere(['or like', 'tech_models.comment', \app\helpers\StringHelper::explode($this->comment,'|',true,true)]);
 
         $query->orderBy([
 	        '`tech_types`.`name`'=>SORT_ASC,
-	        'name'=>SORT_ASC,
+	        'tech_models.name'=>SORT_ASC,
         ]);
         
         return $dataProvider;

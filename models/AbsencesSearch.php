@@ -80,9 +80,7 @@ class AbsencesSearch extends Absences
 				static fn($token) => ['>=', 'absences.date_to', $token]))
 			->andFilterWhere(QueryHelper::querySearchNumberOrDate('absences.date_to',$this->date_to,
 				static fn($token) => ['<=', 'absences.date_from', $token]))
-			->andFilterWhere(QueryHelper::querySearchString(['AND/OR',
-				'IFNULL(users.Ename,"")',
-			], $this->objects));
+			->andFilterWhere(QueryHelper::querySearchString('IFNULL(users.Ename,"")', $this->objects));
 
 		//если фильтруем, то делаем двухходовку в виде SUB-QUERY
 		if ($filter->where) {

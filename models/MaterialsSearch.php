@@ -104,10 +104,10 @@ class MaterialsSearch extends Materials
             return $dataProvider;
         }
 
-        // grid filtering conditions
+        // moved — та же таблица материалов, но для дочерних перемещений.
         $query->andFilterWhere([
-            'id' => $this->id,
-            'parent_id' => $this->parent_id,
+            'materials.id' => $this->id,
+            'materials.parent_id' => $this->parent_id,
             'materials.type_id' => $this->type_id,
             'materials.places_id' => $this->places_id,
         ]);

@@ -59,13 +59,13 @@ class LicKeysSearch extends LicKeys
             return $dataProvider;
         }
 
-        // grid filtering conditions
+        // ID ключа и ID закупки принадлежат разным таблицам.
         $query->andFilterWhere([
-            'id' => $this->id,
-            'lic_items_id' => $this->lic_items_id,
+            'lic_keys.id' => $this->id,
+            'lic_keys.lic_items_id' => $this->lic_items_id,
         ]);
 
-        $query->andFilterWhere(['or like', 'key_text', \app\helpers\StringHelper::explode($this->key_text,'|',true,true)])
+        $query->andFilterWhere(['or like', 'lic_keys.key_text', \app\helpers\StringHelper::explode($this->key_text,'|',true,true)])
 	        ->andFilterWhere(['or like', 'CONCAT(`lic_groups`.`descr`," / ",`lic_items`.`descr`)', \app\helpers\StringHelper::explode($this->lic_item,'|',true,true)])
             ->andFilterWhere(['or like', '`lic_keys`.`comment`', \app\helpers\StringHelper::explode($this->comment,'|',true,true)]);
 

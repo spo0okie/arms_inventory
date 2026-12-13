@@ -2,6 +2,7 @@
 
 namespace app\models;
 
+use app\helpers\QueryHelper;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
 use app\helpers\StringHelper;
@@ -56,8 +57,8 @@ class NetIpsSearch extends NetIps
 				//'defaultOrder' => ['domains_id'=>SORT_ASC],
 				'attributes'=>[
 					'text_addr'=>[
-						'asc'=>['addr'=>SORT_ASC],
-						'desc'=>['addr'=>SORT_DESC],
+						'asc'=>['net_ips.addr'=>SORT_ASC],
+						'desc'=>['net_ips.addr'=>SORT_DESC],
 					],
 					'network'=>[
 						'asc'=>['networks.addr'=>SORT_ASC],
@@ -110,6 +111,7 @@ class NetIpsSearch extends NetIps
 		}
 		
 		$dataProvider->query=$dataQuery;
+		QueryHelper::joinForSort($dataProvider,['network'=>'network','vlan'=>'network.netVlan']);
         return $dataProvider;
     }
 }

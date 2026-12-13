@@ -60,19 +60,21 @@ class LicItemsSearch extends LicItems
 
         // grid filtering conditions
         $query->andFilterWhere([
-            'id' => $this->id,
-            'lic_group_id' => $this->lic_group_id,
-            'count' => $this->count,
+            'lic_items.id' => $this->id,
+            'lic_items.lic_group_id' => $this->lic_group_id,
+            'lic_items.count' => $this->count,
         ]);
 
         // Для обычной даты сохраняем точное совпадение.
-        foreach (['active_from', 'active_to', 'created_at'] as $column) {
-            $value = $this->$column;
+        foreach (['active_from', 'active_to', 'created_at'] as $field) {
+            $column = $this->getAttributeFilter($field);
+            $value = $this->$field;
             $query->andFilterWhere(QueryHelper::valuePresenceCondition($column, $value) ?? [$column => $value]);
         }
 
-        $query->andFilterWhere(['or like', 'descr', \app\helpers\StringHelper::explode($this->descr,'|',true,true)])
-			->andFilterWhere(['or like', 'comment', \app\helpers\StringHelper::explode($this->comment,'|',true,true)]);
+        foreach (['descr','comment'] as $field) {
+            $query->andFilterWhere(['or like',$this->getAttributeFilter($field),\app\helpers\StringHelper::explode($this->$field,'|',true,true)]);
+        }
 
         return $dataProvider;
     }

@@ -4,11 +4,26 @@
 namespace app\helpers;
 
 
+use yii\data\ActiveDataProvider;
 use yii\db\Expression;
 use yii\helpers\StringHelper;
 
+/** Условия фильтрации, разбор поисковых выражений и связи для сортировки списков. */
 class QueryHelper
 {
+	/**
+	 * Присоединяет к запросу страницы только одиночные связи выбранной сортировки.
+	 * @param array<string,string> $relations Атрибут сортировки => путь связи Yii.
+	 */
+	public static function joinForSort(ActiveDataProvider $provider, array $relations): void
+	{
+		$sort=$provider->getSort();
+		if (!$sort) return;
+		// В подзапросе отбора и в with() могут быть те же связи, но ORDER BY их не видит.
+		$joins=array_intersect_key($relations,$sort->getAttributeOrders());
+		if ($joins) $provider->query->joinWith(array_values($joins),false);
+	}
+
 	public static $stringSearchHint='Можно делать сложные запросы, используя служебные знаки:'.
 	'<ul>'.
 	'<li><strong>|</strong> (вертикальная черта) - ИЛИ</li>'.

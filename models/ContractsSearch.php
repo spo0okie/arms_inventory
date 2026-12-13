@@ -158,10 +158,8 @@ class ContractsSearch extends Contracts
 			->andFilterWhere(QueryHelper::querySearchString('contracts.pay_id',$this->pay_id));
 	    
 	    if (strlen($this->deliveryStatus??'')) {
-			if ($this->deliveryStatus)
-				$query->andWhere('ifnull(techs_delivery,0) + ifnull(materials_delivery,0) + ifnull(lics_delivery,0)>0');
-			if (!$this->deliveryStatus)
-				$query->andWhere('ifnull(techs_delivery,0) + ifnull(materials_delivery,0) + ifnull(lics_delivery,0)=0');
+			$delivery='ifnull(contracts.techs_delivery,0) + ifnull(contracts.materials_delivery,0) + ifnull(contracts.lics_delivery,0)';
+			$query->andWhere($delivery.($this->deliveryStatus ? '>0' : '=0'));
 		}
 	    
 	    //если мы имеем какой-то фильтр внутри запроса с джойнами, то выполняем его и фильтруем основной запрос по ID
@@ -171,7 +169,7 @@ class ContractsSearch extends Contracts
 	    
 	    $query
 		    //->andFilterWhere(\app\helpers\QueryHelper::querySearchString($nameExpression,$this->fullname))
-		    ->andFilterWhere(QueryHelper::querySearchNumberOrDate('total',$this->total));
+		    ->andFilterWhere(QueryHelper::querySearchNumberOrDate('contracts.total',$this->total));
 
 	    return new ActiveDataProvider([
 		    'query' => $query,

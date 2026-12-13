@@ -59,11 +59,11 @@ class ManufacturersDictSearch extends ManufacturersDict
 
         // grid filtering conditions
         $query->andFilterWhere([
-            'id' => $this->id,
-            'manufacturers_id' => $this->manufacturers_id,
+            'manufacturers_dict.id' => $this->id,
+            'manufacturers_dict.manufacturers_id' => $this->manufacturers_id,
         ]);
 
-        $query->andFilterWhere(['or like', 'word', \app\helpers\StringHelper::explode($this->word,'|',true,true)]);
+        $query->andFilterWhere(['or like', 'manufacturers_dict.word', \app\helpers\StringHelper::explode($this->word,'|',true,true)]);
 
         return $dataProvider;
     }

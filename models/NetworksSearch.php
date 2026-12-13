@@ -60,8 +60,8 @@ class NetworksSearch extends Networks
 				//'defaultOrder' => ['domains_id'=>SORT_ASC],
 				'attributes'=>[
 					'name'=>[
-						'asc'=>['addr'=>SORT_ASC],
-						'desc'=>['addr'=>SORT_DESC],
+						'asc'=>['networks.addr'=>SORT_ASC],
+						'desc'=>['networks.addr'=>SORT_DESC],
 					],
 					'domain'=>[
 						'asc'=>['net_domains.name'=>SORT_ASC],

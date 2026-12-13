@@ -76,10 +76,10 @@ class DnsNamesSearch extends DnsNames
 			->andFilterWhere(['like', 'dns_names.ip', $this->ip])
 			->andFilterWhere(['like', 'dns_names.comment', $this->comment])
 			->andFilterWhere(['like', 'dns_names.updated_by', $this->updated_by])
-			->andFilterWhere(QueryHelper::querySearchString(['AND/OR',
+			->andFilterWhere(QueryHelper::querySearchString(
 				//полное имя: у apex host пустой — CONCAT даст ".zone", поэтому склеиваем через TRIM
 				'TRIM(LEADING "." FROM CONCAT(IFNULL(dns_names.host,""),".",IFNULL(domains.fqdn,"")))',
-			], $this->fqdn));
+				$this->fqdn));
 
 		//если фильтруем, то делаем двухходовку в виде SUB-QUERY
 		if ($filter->where) {

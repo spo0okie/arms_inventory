@@ -87,8 +87,8 @@ class SoftSearch extends Soft
 		}
 		// Считаем только выбранный показатель и учитываем каждую существующую ОС один раз.
 		foreach (array_intersect_key($countTables, $sort->getAttributeOrders()) as $attribute => $table) {
-			$counts = (new Query())->select(['soft_id', 'total'=>'COUNT(DISTINCT comps.id)'])
-				->from($table)->innerJoin('comps', "comps.id = $table.comp_id")->groupBy('soft_id');
+			$counts = (new Query())->select(["$table.soft_id", 'total'=>'COUNT(DISTINCT comps.id)'])
+				->from($table)->innerJoin('comps', "comps.id = $table.comp_id")->groupBy("$table.soft_id");
 			$query->select(['soft.*', $attribute=>'COALESCE(totals.total, 0)'])
 				->leftJoin(['totals'=>$counts], 'totals.soft_id = soft.id');
 		}

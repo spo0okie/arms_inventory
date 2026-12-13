@@ -87,7 +87,7 @@ class CompsSearch extends Comps
 			foreach (['ips_in_comps' => ['comps_id', $compIds], 'ips_in_techs' => ['techs_id', $techIds]] as $table => [$field, $ids]) {
 				if (!$ids) continue;
 				$ips = (new Query())->select('net_ips.id')->from($table)
-					->innerJoin('net_ips', "net_ips.id = $table.ips_id")->where([$field => $ids])->column();
+					->innerJoin('net_ips', "net_ips.id = $table.ips_id")->where(["$table.$field" => $ids])->column();
 				foreach ($ips as $id) $nextIps[$id] = $id;
 			}
 			// Общий участок цепочки и цикл продолжаем только при появлении нового адреса.
@@ -112,7 +112,7 @@ class CompsSearch extends Comps
 			->leftJoin('segments', 'segments.id = child.segment_id')->where(['segments.id' => null]);
 
 		// Собственный сегмент прерывает наследование. UNION защищает от повторного обхода.
-		return (new Query())->select('comps_id')->from('comps_in_services')
+		return (new Query())->select('comps_in_services.comps_id')->from('comps_in_services')
 			->innerJoin('segment_services', 'segment_services.id = comps_in_services.services_id')
 			->withQuery($assigned->union($inherited), 'segment_services', true);
 	}
@@ -134,8 +134,9 @@ class CompsSearch extends Comps
 		}
 		$exact = trim((string)$this->installedVersion);
 		$matched = [];
-		$rows = (new Query())->from('soft_hits')->innerJoin('comps','comps.id = soft_hits.comp_id')->select(['comp_id','hits','os'])
-			->where(['soft_id'=>$this->linkedSoft_ids])->andWhere(['not',['hits'=>null]])->all();
+		$rows = (new Query())->from('soft_hits')->innerJoin('comps','comps.id = soft_hits.comp_id')
+			->select(['soft_hits.comp_id','soft_hits.hits','comps.os'])
+			->where(['soft_hits.soft_id'=>$this->linkedSoft_ids])->andWhere(['not',['soft_hits.hits'=>null]])->all();
 		foreach ($rows as $row) {
 			$data = json_decode($row['hits'], true);
 			$id = $row['comp_id'];
@@ -263,8 +264,8 @@ class CompsSearch extends Comps
 					'desc'=>['users.doljnost'=>SORT_DESC],
 				],
 				'places_id'=>[
-					'asc'=>['getplacepath(arms.places_id)'=>SORT_ASC],
-					'desc'=>['getplacepath(arms.places_id)'=>SORT_DESC],
+					'asc'=>['getplacepath(techs.places_id)'=>SORT_ASC],
+					'desc'=>['getplacepath(techs.places_id)'=>SORT_DESC],
 				],
 				'updated_at'
 			]
@@ -295,7 +296,7 @@ class CompsSearch extends Comps
 			->andFilterWhere(['comps.id'=>$this->ids])
 			->andFilterWhere(['tech_states.id'=>$this->arm_state])
 			->andFilterWhere(QueryHelper::querySearchString('concat(IFNULL(domains.name,""),"\\\\",comps.name,IFNULL(sandboxes.suffix,""))', $this->name))
-            ->andFilterWhere(QueryHelper::querySearchString('raw_version', $this->raw_version))
+            ->andFilterWhere(QueryHelper::querySearchString('comps.raw_version', $this->raw_version))
 			->andFilterWhere(QueryHelper::querySearchString('comps.ip', $this->ip))
             ->andFilterWhere(QueryHelper::querySearchString([
             	'AND/OR',
@@ -319,11 +320,11 @@ class CompsSearch extends Comps
 			))
 			->andFilterWhere(QueryHelper::querySearchString('getplacepath({{places}}.id)', $this->places_id))
 			->andFilterWhere(['or',
-				QueryHelper::querySearchString('os', $this->os),
-				QueryHelper::querySearchString('raw_soft', $this->os),
-				QueryHelper::querySearchString('raw_hw', $this->os),
+				QueryHelper::querySearchString('comps.os', $this->os),
+				QueryHelper::querySearchString('comps.raw_soft', $this->os),
+				QueryHelper::querySearchString('comps.raw_hw', $this->os),
 			])
-			->andFilterWhere(QueryHelper::querySearchString('raw_hw', $this->raw_hw))
+			->andFilterWhere(QueryHelper::querySearchString('comps.raw_hw', $this->raw_hw))
 			->andFilterWhere(QueryHelper::querySearchNumberOrDate('comps.updated_at',$this->updated_at))
 			->andFilterWhere(['soft.id'=>$this->soft_ids])
 			->andFilterWhere(['comps.ignore_hw'=>$this->ignore_hw])
@@ -349,11 +350,14 @@ class CompsSearch extends Comps
 		if (trim((string)$this->responsibleName) !== '') $this->filterResponsible($query);
 		$totalQuery=clone $query;
 
-		return new ActiveDataProvider([
+		$provider=new ActiveDataProvider([
 			'query' => $query->groupBy('comps.id'),
 			'totalCount' => $totalQuery->count('distinct(comps.id)'),
 			'pagination' => ['pageSize' => Yii::$app->request->get('per-page',100),],
 			'sort'=> $sort,
 		]);
+		// Подразделение берём у того же сотрудника АРМ, что и должность.
+		QueryHelper::joinForSort($provider,['departments_id'=>'arm.user.orgStruct']);
+		return $provider;
 	}
 }

@@ -57,15 +57,9 @@ class ManufacturersSearch extends Manufacturers
             return $dataProvider;
         }
 
-        // grid filtering conditions
-        //$query->andFilterWhere([
-//            'id' => $this->id,
-//            'created_at' => $this->created_at,
-//        ]);
-
-        $query->andFilterWhere(['or like', 'name', \app\helpers\StringHelper::explode($this->name,'|',true,true)])
-            ->andFilterWhere(['or like', 'full_name', \app\helpers\StringHelper::explode($this->full_name,'|',true,true)])
-            ->andFilterWhere(['or like', 'comment', \app\helpers\StringHelper::explode($this->comment,'|',true,true)]);
+        foreach (['name','full_name','comment'] as $field) {
+            $query->andFilterWhere(['or like',$this->getAttributeFilter($field),\app\helpers\StringHelper::explode($this->$field,'|',true,true)]);
+        }
 
         return $dataProvider;
     }

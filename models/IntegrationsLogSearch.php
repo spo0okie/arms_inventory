@@ -48,14 +48,12 @@ class IntegrationsLogSearch extends IntegrationsLog
 		}
 
 		$query->andFilterWhere(['integrations_log.id' => $this->id]);
-		$query->andFilterWhere(['object_id' => $this->object_id]);
-		$query->andFilterWhere(['result' => $this->result]);
-		$query->andFilterWhere(QueryHelper::querySearchString('provider', $this->provider));
-		$query->andFilterWhere(QueryHelper::querySearchString('action', $this->action));
-		$query->andFilterWhere(QueryHelper::querySearchString('integrations_log.class', $this->class));
-		$query->andFilterWhere(QueryHelper::querySearchString('ext_login', $this->ext_login));
-		$query->andFilterWhere(QueryHelper::querySearchString('message', $this->message));
-		$query->andFilterWhere(QueryHelper::querySearchNumberOrDate('created_at', $this->created_at));
+		$query->andFilterWhere(['integrations_log.object_id' => $this->object_id]);
+		$query->andFilterWhere(['integrations_log.result' => $this->result]);
+		foreach (['provider','action','class','ext_login','message'] as $field) {
+			$query->andFilterWhere(QueryHelper::querySearchString($this->getAttributeFilter($field),$this->$field));
+		}
+		$query->andFilterWhere(QueryHelper::querySearchNumberOrDate('integrations_log.created_at', $this->created_at));
 		//users_id как поле фильтра переиспользуем под поиск по имени инициатора
 		$query->andFilterWhere(QueryHelper::querySearchString('users.Ename', $this->users_id));
 

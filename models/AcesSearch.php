@@ -95,13 +95,18 @@ class AcesSearch extends Aces
 				$filter->where('0=1');
 		}
 
-        // grid filtering conditions
+		// Вкладки и URL задают фильтры независимо от видимых колонок и режима архива.
+		foreach (['subjects','resource','access_types'] as $field) {
+			if (strlen((string)$this->$field)) $filter->joinWith($this->getAttributeJoins($field),false);
+		}
+		if ($this->services_subject_ids!==null) $filter->joinWith(['services'],false);
+
 		$filter->andFilterWhere([
-            'id' => $this->id,
+            'aces.id' => $this->id,
 			'services_subjects.id' => $this->services_subject_ids,
         ]);
-		$filter->andFilterWhere(QueryHelper::valuePresenceCondition('updated_at', $this->updated_at)
-			?? ['updated_at' => $this->updated_at]);
+		$filter->andFilterWhere(QueryHelper::valuePresenceCondition('aces.updated_at', $this->updated_at)
+			?? ['aces.updated_at' => $this->updated_at]);
 
 		//доступ к сервису: ACL на сам сервис и (если задано) записи на его узлы/адреса,
 		//вписывающиеся в стандартные доступы сервиса — подзапросами, по ИЛИ

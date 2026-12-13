@@ -6,9 +6,7 @@ use app\helpers\QueryHelper;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
 
-/**
- * MaterialsTypesSearch represents the model behind the search form of `app\models\MaterialsTypes`.
- */
+/** Фильтры списка категорий материалов. */
 class MaterialsTypesSearch extends MaterialsTypes
 {
     /**
@@ -31,60 +29,22 @@ class MaterialsTypesSearch extends MaterialsTypes
         return Model::scenarios();
     }
 
-    /**
-     * Creates data provider instance with search query applied
-     *
-     * @param array $params
-     * @return ActiveDataProvider
-     */
-    public function search($params)
-    {
-		$query = MaterialsTypes::find()
-			->with([
-				'materials.usages',
-				'materials.children'
-			]);
+	/** Отбирает категории и загружает материалы для расчёта количества и остатка. */
+	public function search($params): ActiveDataProvider
+	{
+		$query=MaterialsTypes::find()->with(['materials.usages','materials.children']);
+		$dataProvider=new ActiveDataProvider([
+			'query'=>$query,
+			'sort'=>['defaultOrder'=>['name'=>SORT_ASC]],
+		]);
 
-		$filter = MaterialsTypes::find()
-			->select('DISTINCT(materials_types.id)')
-			->joinWith([
-				'materials.usages'
-			]);
-	
-	
-		// add conditions that should always apply here
+		$this->load($params);
+		if (!$this->validate()) return $dataProvider;
 
-        $dataProvider = new ActiveDataProvider([
-            'query' => $query,
-			'sort' => [
-				'defaultOrder'=>['name'=>SORT_ASC]
-			],
-        ]);
-
-        $this->load($params);
-
-        if (!$this->validate()) {
-            // uncomment the following line if you do not want to return any records when validation fails
-            // $query->where('0=1');
-            return $dataProvider;
-        }
-        
-        $filter->andFilterWhere(QueryHelper::querySearchString( 'code', $this->code))
-            ->andFilterWhere(QueryHelper::querySearchString('name', $this->name))
-            ->andFilterWhere(QueryHelper::querySearchString('units', $this->units))
-            ->andFilterWhere(QueryHelper::querySearchString('comment', $this->comment))
-            ;
-	
-		if ($filter->where) {
-			//выбираем ID отфильтрованных записей
-			$filterSubQuery=$filter
-				->createCommand()
-				->rawSql;
-		
-			//фильтруем запрос данных по этим ID
-			$query
-				->where('materials_types.id in ('.$filterSubQuery.')');
+		// Все фильтры относятся к категории. У материалов и расходов есть свои поля comment.
+		foreach (['code','name','units','comment'] as $field) {
+			$query->andFilterWhere(QueryHelper::querySearchString($this->getAttributeFilter($field),$this->$field));
 		}
-        return $dataProvider;
-    }
+		return $dataProvider;
+	}
 }

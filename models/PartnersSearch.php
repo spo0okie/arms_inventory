@@ -48,16 +48,18 @@ class PartnersSearch extends Partners
     public function search($params)
     {
         $query = Partners::find();
+		// В фильтре и обеих сортировках используется одна и та же пара ИНН/КПП.
+		$innKpp='CONCAT(IFNULL(partners.inn,""),"/",IFNULL(partners.kpp,""))';
 
         $sort = [
 			'attributes'=>[
 				'sname'=>[
-					'asc'=>['CONCAT(IFNULL(uname,""),IFNULL(bname,""))'=>SORT_ASC],
-					'desc'=>['CONCAT(uname,bname)'=>SORT_DESC],
+					'asc'=>['CONCAT(IFNULL(partners.uname,""),IFNULL(partners.bname,""))'=>SORT_ASC],
+					'desc'=>['CONCAT(partners.uname,partners.bname)'=>SORT_DESC],
 				],
 				'inn_kpp'=>[
-					'asc'=>['CONCAT(IFNULL(inn,""),"/",IFNULL(kpp,""))'=>SORT_ASC],
-					'desc'=>['CONCAT(IFNULL(inn,""),"/",IFNULL(kpp,""))'=>SORT_DESC],
+					'asc'=>[$innKpp=>SORT_ASC],
+					'desc'=>[$innKpp=>SORT_DESC],
 				],
 			],
 		];
@@ -77,15 +79,15 @@ class PartnersSearch extends Partners
 
         // grid filtering conditions
         $query->andFilterWhere([
-            'id' => $this->id,
+            'partners.id' => $this->id,
         ]);
 
         $query
-			->andFilterWhere(['or like', 'CONCAT(IFNULL(inn,""),"/",IFNULL(kpp,""))', StringHelper::explode($this->inn_kpp,'|',true,true)])
-			->andFilterWhere(['or like', 'CONCAT(IFNULL(uname,""),IFNULL(bname,""),IFNULL(alias,""))', StringHelper::explode($this->sname,'|',true,true)])
-			->andFilterWhere(['or like', 'comment', StringHelper::explode($this->comment,'|',true,true)])
-			->andFilterWhere(['or like', 'cabinet_url', StringHelper::explode($this->cabinet_url,'|',true,true)])
-			->andFilterWhere(['or like', 'support_tel', StringHelper::explode($this->support_tel,'|',true,true)]);
+			->andFilterWhere(['or like', $innKpp, StringHelper::explode($this->inn_kpp,'|',true,true)])
+			->andFilterWhere(['or like', 'CONCAT(IFNULL(partners.uname,""),IFNULL(partners.bname,""),IFNULL(partners.alias,""))', StringHelper::explode($this->sname,'|',true,true)])
+			->andFilterWhere(['or like', 'partners.comment', StringHelper::explode($this->comment,'|',true,true)])
+			->andFilterWhere(['or like', 'partners.cabinet_url', StringHelper::explode($this->cabinet_url,'|',true,true)])
+			->andFilterWhere(['or like', 'partners.support_tel', StringHelper::explode($this->support_tel,'|',true,true)]);
 
         return $dataProvider;
     }

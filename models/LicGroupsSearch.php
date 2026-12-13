@@ -52,6 +52,12 @@ class LicGroupsSearch extends LicGroups
             'query' => $query,
         ]);
 
+		// Ключ должен совпасть с orderBy(), иначе Yii добавит DESC после исходного ASC.
+		$dataProvider->getSort()->attributes['descr']=[
+			'asc'=>['lic_groups.descr'=>SORT_ASC],
+			'desc'=>['lic_groups.descr'=>SORT_DESC],
+		];
+
         $this->load($params);
 
         if (!$this->validate()) {
@@ -70,7 +76,7 @@ class LicGroupsSearch extends LicGroups
         $query->andFilterWhere(['or like', 'lic_groups.descr', \app\helpers\StringHelper::explode($this->descr,'|',true,true)])
 			->andFilterWhere(['or like', 'lic_groups.comment', \app\helpers\StringHelper::explode($this->comment,'|',true,true)])
 			->andFilterWhere(['soft.id'=>$this->soft_ids])
-			->orderBy('descr');
+			->orderBy('lic_groups.descr');
 
         return $dataProvider;
     }

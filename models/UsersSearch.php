@@ -95,15 +95,20 @@ class UsersSearch extends Users
 				->andWhere(static::notResignedCondition());
 		}
 		
+		// Скрытие колонки не должно убирать связь, по которой продолжается поиск из URL.
+		$orgRelations=['org_name'=>'org','orgStruct_name'=>'orgStruct'];
+		foreach ($orgRelations+['Phone'=>'techs'] as $field=>$relation) {
+			if (strlen((string)$this->$field)) $filter->joinWith([$relation],false);
+		}
 		$filter
 			->andFilterWhere(['users.Orgeh'=>$this->Orgeh])
 			->andFilterWhere(['users.org_id'=>$this->org_id])
-	        ->andFilterWhere(QueryHelper::querySearchString('employee_id',$this->employee_id))
-			->andFilterWhere(QueryHelper::querySearchString('Doljnost',$this->Doljnost))
-			->andFilterWhere(QueryHelper::querySearchString('Ename',$this->Ename))
-			->andFilterWhere(QueryHelper::querySearchString('Ename',$this->shortName))
-            ->andFilterWhere(QueryHelper::querySearchString('Login',$this->Login))
-            ->andFilterWhere(QueryHelper::querySearchString('Email',$this->Email))
+			->andFilterWhere(QueryHelper::querySearchString('users.employee_id',$this->employee_id))
+			->andFilterWhere(QueryHelper::querySearchString('users.Doljnost',$this->Doljnost))
+			->andFilterWhere(QueryHelper::querySearchString('users.Ename',$this->Ename))
+			->andFilterWhere(QueryHelper::querySearchString('users.Ename',$this->shortName))
+			->andFilterWhere(QueryHelper::querySearchString('users.Login',$this->Login))
+			->andFilterWhere(QueryHelper::querySearchString('users.Email',$this->Email))
 			->andFilterWhere(QueryHelper::querySearchString(['OR','users.Phone','techs.comment'], $this->Phone))
 			->andFilterWhere(PhoneHelper::searchCondition(['users.Mobile','users.private_phone'], $this->Mobile))
 			->andFilterWhere(QueryHelper::querySearchString('partners.bname',$this->org_name))
@@ -114,12 +119,14 @@ class UsersSearch extends Users
 			$query->where(static::tableName().'.id in ('.$filter->createCommand()->rawSql.')');
 		}
 		
+		// Передаём сортировку в конструктор, чтобы Yii сохранил параметр URL sort.
 		$totalQuery=clone $query;
-	
-		return new ActiveDataProvider([
-			'query' => $query->groupBy('users.id'),
-			'totalCount' => $totalQuery->count('distinct(users.id)'),
-			'sort'=> $sort,
-        ]);
+		$dataProvider=new ActiveDataProvider([
+			'query'=>$query->groupBy('users.id'),
+			'totalCount'=>$totalQuery->count('distinct(users.id)'),
+			'sort'=>$sort,
+		]);
+		QueryHelper::joinForSort($dataProvider,$orgRelations);
+		return $dataProvider;
     }
 }
