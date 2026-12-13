@@ -523,6 +523,28 @@ class Contracts extends ArmsModel implements NotifyRecipientsInterface
 			->orderBy(['date'=>SORT_DESC]);
 	}
 
+	/** Готовит для расчёта задолженности версии договоров, дочерние документы и их реквизиты. */
+	public static function loadGridPayments(array $contracts): void
+	{
+		// В услуге может быть указана поздняя версия. Расчёт начинается с первой.
+		static::loadGridParents(array_filter($contracts,static fn($doc)=>$doc->is_successor));
+		$level=[];
+		foreach ($contracts as $contract) {
+			$root=$contract->firstPredecessor;
+			$level[$root->id]=$root;
+		}
+		// Две связи различаются фильтром is_successor и сортировкой. Сохраняем обе связи Yii.
+		$payments=$contracts;
+		while ($level) {
+			$children=static::loadRelatedModels($level,'children');
+			$payments+=$children;
+			$level=$children+static::loadRelatedModels($level,'successors');
+		}
+		$payments=array_filter($payments,static fn($doc)=>$doc->total);
+		static::loadRelatedModels($payments,'state');
+		static::loadRelatedModels(array_filter($payments,static fn($doc)=>$doc->isUnpaid),'currency');
+	}
+
 	/**
 	 * Ищет всех наследников
 	 * @return Contracts[]

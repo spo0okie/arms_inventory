@@ -9,6 +9,7 @@ use app\components\widgets\page\ModelWidget;
 use app\helpers\QueryHelper;
 use app\models\Comps;
 use app\models\CompsSearch;
+use app\models\LoginJournal;
 use app\models\Segments;
 use app\models\Techs;
 use yii\helpers\Html;
@@ -133,8 +134,8 @@ return [
 		'value'=>function ($data) {return $data->getExternalItem(['VMWare.UUID']);},
 	],
 	//кто работает на ОС сейчас и работал недавно — то же, что блок «Входы пользователей» в карточке.
-	//Колонка по умолчанию скрыта: это запрос на каждую строку
 	'lastThreeLogins' => [
+		'preparePage'=>[LoginJournal::class,'loadLastThreeLogins'],
 		'value' => function ($data) use ($renderer) {
 			$items=[];
 			foreach ($data->lastThreeLogins as $logon)

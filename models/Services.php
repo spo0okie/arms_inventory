@@ -748,14 +748,7 @@ class Services extends ArmsModel
 	public static function loadGridSites(array $rows): void
 	{
 		Places::cacheAllItems();
-		$items=array_column($rows,null,'id');
-		$ids=array_keys($items);
-		$items+=self::find()->where(['id'=>self::treeIds($ids)])->andWhere(['not in','id',$ids])->indexBy('id')->all();
-		// Порядок связи children не должен зависеть от сортировки строк грида.
-		ksort($items,SORT_NUMERIC);
-		$children=[];
-		foreach ($items as $item) $children[$item->parent_id][]=$item;
-		foreach ($items as $item) $item->populateRelation('children',$children[$item->id]??[]);
+		$items=self::loadGridBranches($rows);
 		self::loadGridArms($items);
 		foreach (['techs','orgPhones','orgInets'] as $path) self::loadRelatedModels($items,$path);
 	}

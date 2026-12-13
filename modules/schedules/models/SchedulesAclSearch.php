@@ -51,23 +51,8 @@ class SchedulesAclSearch extends Schedules
      */
     public function search($params,$columns=null)
     {
-		$query = Schedules::find()
-			->with([
-				'acls.aces.comps',
-				'acls.aces.users.org',
-				'acls.aces.users.orgStruct',
-				'acls.aces.netIps',
-				'acls.aces.networks',
-				'acls.aces.accessTypes',
-				'acls.aces.services',
-				'acls.comp',
-				'acls.tech',
-				'acls.service.orgInets',
-				'acls.service.orgPhones',
-				'acls.ip',
-				'acls.network',
-				'periods'
-			]);
+		// Графы субъектов и ресурсов нужны только видимым колонкам после пагинации.
+		$query = Schedules::find();
 		
 		$filter = Schedules::find()
 			->select('DISTINCT(schedules.id)')

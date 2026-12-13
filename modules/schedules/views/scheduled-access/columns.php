@@ -1,6 +1,8 @@
 <?php
 
 use app\components\ModelFieldWidget;
+use app\models\Aces;
+use app\models\Acls;
 use app\modules\schedules\models\Schedules;
 use yii\helpers\Html;
 
@@ -13,6 +15,7 @@ $renderer=$this;
 return [
 	//Субъекты
 	'objects'=>[
+		'preparePage'=>static fn($rows)=>Aces::loadGridSubjects(Schedules::loadRelatedModels($rows,'acls.aces')),
 		'value'=>function($data) use ($renderer) {
 			$aces=$data->aces;
 			return ModelFieldWidget::widget([
@@ -27,6 +30,7 @@ return [
 		}
 	],
 	'resources'=>[
+		'preparePage'=>static fn($rows)=>Acls::loadGridResources(Schedules::loadRelatedModels($rows,'acls')),
 		'value'=>function($data) use ($renderer) {
 			return ModelFieldWidget::widget([
 				'models'=>$data->acls,
@@ -40,43 +44,47 @@ return [
 		}
 	],
 	'name'=>[
+		'preparePage'=>static fn($rows)=>Schedules::loadRelatedModels($rows,'acls'),
 		'value'=>function($data) use ($renderer) {
 			return $data->renderItem($renderer,['static_view'=>false,'noDelete'=>true]);
 		}
 	],
 	'accessPeriods'=>[
+		'preparePage'=>static fn($rows)=>Schedules::loadRelatedModels($rows,'periods'),
 		'value'=>function($data) use ($renderer) {
 			/**
 			 * @var $data Schedules
 			 */
 			$output=[];
-			if (is_array($periods=$data->findPeriods(null,null)) && count($periods))
-				foreach ($periods as $period) {
-					$output[]=Html::tag(
-						'span',
-						str_replace(' ','&nbsp;',$period->periodSchedule),
-						[
-							'title'=>Yii::$app->formatter->asNtext($period->comment),
-							'class'=>"text-nowrap p-1 ".($period->is_work?"bg-success":"bg-danger")
-						]
-					);
-				}
+			foreach ($data->periods as $period) {
+				$output[]=Html::tag(
+					'span',
+					str_replace(' ','&nbsp;',$period->periodSchedule),
+					[
+						'title'=>Yii::$app->formatter->asNtext($period->comment),
+						'class'=>"text-nowrap p-1 ".($period->is_work?"bg-success":"bg-danger")
+					]
+				);
+			}
 			return implode('<br />',$output);
 		},
 		'contentOptions'=>function ($data) {
 			/**
 			 * @var $data Schedules
 			 */
-			$working=$data->isWorkTime( date('Y-m-d'),date('H:i:s'));
+			// compiled_json уже выбран вместе со строкой этой страницы.
+			$working=$data->isWorkTime(date('Y-m-d'),date('H:i:s'),refresh:false);
 			return [
 				'class'=>$working?'bg-green-striped border-2':'bg-red-striped border-2',
 			];
 		}
 	],
 	'acePartners'=>[
+		'preparePage'=>static fn($rows)=>Schedules::loadRelatedModels($rows,'acls.aces.users.org'),
 		'contentOptions'=>['glue'=>'<br>',]
 	],
 	'aclSegments'=>[
+		'preparePage'=>static fn($rows)=>Acls::loadGridSegments(Schedules::loadRelatedModels($rows,'acls')),
 		'value'=>function($data) use ($renderer) {
 			return ModelFieldWidget::widget([
 				'model'=>$data,
@@ -88,6 +96,7 @@ return [
 		}
 	],
 	'aceDepartments'=>[
+		'preparePage'=>static fn($rows)=>Schedules::loadRelatedModels($rows,'acls.aces.users.orgStruct'),
 		'contentOptions'=>['glue'=>'<br>',]
 	],
 	/*
@@ -106,6 +115,7 @@ return [
 		}
 	],*/
 	'accessTypes'=>[
+		'preparePage'=>static fn($rows)=>Schedules::loadRelatedModels($rows,'acls.aces.accessTypes'),
 		'value'=>function($data) use ($renderer) {
 			/**
 			 * @var $data Schedules

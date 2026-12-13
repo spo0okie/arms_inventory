@@ -41,6 +41,7 @@ use yii\helpers\Html;
  * @property int[]	$prev_aces_ids предыдущие хопы транзита
  * @property Aces[]	$nextAces
  * @property Aces[]	$prevAces
+ * @property-read Aces[][] $accessRoutes Маршруты с одиночным хопом при отсутствии транзита.
  */
 class Aces extends ArmsModel
 {
@@ -682,7 +683,7 @@ class Aces extends ArmsModel
 	{
 		if ($this->isNewRecord) return '';
 		$lines=[];
-		foreach (static::routesOrSelf([$this])[$this->id]??[] as $hops) {
+		foreach ($this->accessRoutes as $hops) {
 			$first=reset($hops);
 			$names=[];
 			//sname: у адреса-субъекта name — подпись резервирования (обычно пусто)
@@ -694,13 +695,73 @@ class Aces extends ArmsModel
 		return implode("\n",$lines);
 	}
 
+	/** Субъекты нужны и для пометки архивных записей, даже когда видна только колонка имени. */
+	public static function loadGridSubjects(array $aces,bool $withIps=false): void
+	{
+		foreach (['users','comps','services','netIps.network.segment.marker','networks.segment.marker','segments.marker'] as $path)
+			static::loadRelatedModels($aces,$path);
+		// В самой колонке субъектов адреса нужны и без раскрытия узлов сервисов.
+		if ($withIps) {
+			$hosts=static::loadRelatedModels($aces,'users')+static::loadRelatedModels($aces,'comps');
+			static::loadRelatedModels($hosts,'netIps.network.segment.marker');
+		}
+	}
+
+	/** Узлы субъектов включают сервисы из сегментов и их дочерние ветви. */
+	public static function loadGridSubjectNodes(array $aces): void
+	{
+		static::loadGridSubjects($aces);
+		Acls::loadGridNodes(
+			static::loadRelatedModels($aces,'segments'),static::loadRelatedModels($aces,'services'),
+			static::loadRelatedModels($aces,'users')+static::loadRelatedModels($aces,'comps')
+		);
+	}
+
+	/** Архивность строки зависит от ресурса, срока действия ACL и всех субъектов. */
+	public static function loadGridNames(array $aces): void
+	{
+		static::loadGridSubjects($aces);
+		$acls=static::loadRelatedModels($aces,'acl');
+		Acls::loadGridResources($acls);
+		static::loadRelatedModels($acls,'schedule.entries');
+	}
+
+	/** Одна сборка маршрутов на страницу. Для проверки стыков нужны узлы только у соседних хопов. */
+	public static function loadGridRoutes(array $aces): void
+	{
+		$routes=static::routesOrSelf($aces);
+		$hops=$prev=$next=[];
+		foreach ($aces as $ace) {
+			$ace->populateRelation('accessRoutes',$routes[$ace->id]);
+			foreach ($routes[$ace->id] as $route) {
+				foreach ($route as $i=>$hop) {
+					$hops[$hop->id]=$hop;
+					if ($i) $next[$hop->id]=$hop;
+					if (isset($route[$i+1])) $prev[$hop->id]=$hop;
+				}
+			}
+		}
+		static::loadGridNames($hops);
+		static::loadRelatedModels($hops,'accessTypes');
+		static::loadGridSubjectNodes($next);
+		$acls=static::loadRelatedModels($prev,'acl');
+		Acls::loadGridResourceNodes($acls);
+		foreach (['ip.comps','ip.techs'] as $path) static::loadRelatedModels($acls,$path);
+	}
+
+	/** Вне таблицы сохраняется одиночный расчёт маршрутов с тем же правилом для одного хопа. */
+	public function getAccessRoutes(): array
+	{
+		return static::routesOrSelf([$this])[$this->id]??[];
+	}
+
 	/** Связи, нужные рендеру маршрутов (views/aces/routes.php) */
 	const ROUTES_WITH=['acl.comp.netIps','acl.tech.netIps','acl.service','acl.ip.comps','acl.ip.techs',
 		'acl.network','accessTypes','users','comps','services','netIps','networks','segments'];
 
 	/**
 	 * Маршруты через набор записей одной пачкой: [id записи => [маршрут => Aces[]]].
-	 * Все записи всех маршрутов грузятся одним запросом.
+	 * Недостающие записи всех маршрутов грузятся одним запросом, связи — по уровням.
 	 * @param Aces[] $aces
 	 * @return array
 	 */
@@ -713,7 +774,11 @@ class Aces extends ArmsModel
 			foreach ($routeIds[$ace->id] as $route) foreach ($route as $id) $allIds[$id]=$id;
 		}
 		if (!count($allIds)) return [];
-		$loaded=static::find()->where(['aces.id'=>array_values($allIds)])->with(static::ROUTES_WITH)->indexBy('id')->all();
+		// Уже выбранные хопы сохраняют подготовленные связи. Догружаем соседей за границами страницы.
+		$loaded=array_intersect_key(array_column($aces,null,'id'),$allIds);
+		$missing=array_diff_key($allIds,$loaded);
+		if ($missing) $loaded+=static::find()->where(['aces.id'=>array_values($missing)])->indexBy('id')->all();
+		foreach (static::ROUTES_WITH as $path) static::loadRelatedModels($loaded,$path);
 		$result=[];
 		foreach ($routeIds as $aceId=>$routes) {
 			foreach ($routes as $route) {

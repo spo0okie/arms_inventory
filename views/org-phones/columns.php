@@ -1,8 +1,9 @@
 <?php
 
 use app\components\gridColumns\ItemColumn;
+use app\models\OrgPhones;
 
-return [
+return OrgPhones::withGridRelations([
 	// Номер открывает услугу и сохраняет действия редактирования в модальном окне.
 	'fullNum'=>['class'=>ItemColumn::class,'options'=>['static_view'=>false]],
 	'comment',
@@ -11,4 +12,4 @@ return [
 	'account',
 	'cost',
 	'charge',
-];
+]);

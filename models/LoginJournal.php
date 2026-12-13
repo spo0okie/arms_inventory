@@ -8,6 +8,7 @@ use app\types\DatetimeType;
 use DateTime;
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
+use yii\db\Expression;
 use yii\db\Query;
 
 /**
@@ -547,7 +548,7 @@ class LoginJournal extends ArmsModel
 	 */
 	public static function fetchForComp(int $compId, int $min=3): array
 	{
-		return static::fetchOpenAndRecent('comps_id', $compId, 'users_id', $min);
+		return static::fetchOpenAndRecent([$compId],true,$min)[$compId];
 	}
 
 	/**
@@ -559,42 +560,66 @@ class LoginJournal extends ArmsModel
 	 */
 	public static function fetchForUser(int $userId, int $min=3): array
 	{
-		return static::fetchOpenAndRecent('users_id', $userId, 'comps_id', $min);
+		return static::fetchOpenAndRecent([$userId],false,$min)[$userId];
 	}
 
 	/**
-	 * @param string $ownerAttr чьи входы показываем (comps_id | users_id)
-	 * @param int    $ownerId
-	 * @param string $otherAttr вторая сторона входа: по ней завершённые входы берутся без повторов
-	 * @param int    $min
-	 * @return static[]
+	 * Готовит колонку однородной страницы ОС или сотрудников.
+	 * Полный журнал при этом остаётся отдельной связью.
+	 * @param Comps[]|Users[] $rows
 	 */
-	protected static function fetchOpenAndRecent(string $ownerAttr, int $ownerId, string $otherAttr, int $min): array
+	public static function loadLastThreeLogins(array $rows): void
 	{
-		$open=static::findOpen()
-			->andWhere([$ownerAttr=>$ownerId])
-			->orderBy(['calc_time'=>SORT_DESC,'id'=>SORT_DESC])
-			->all();
-		if (count($open)>=$min) return $open;
+		if (!$rows) return;
+		$byComp=reset($rows) instanceof Comps;
+		$groups=static::fetchOpenAndRecent(array_column($rows,'id'),$byComp);
+		$entries=[];
+		foreach ($rows as $row) {
+			// Запоминаем и пустой результат, иначе геттер карточки повторит запросы.
+			$row->populateRelation('lastThreeLogins',$groups[$row->id]);
+			foreach ($groups[$row->id] as $entry) {
+				$entry->populateRelation($byComp?'comp':'user',$row);
+				$entries[$entry->id]=$entry;
+			}
+		}
+		static::loadRelatedModels($entries,$byComp?'user':'comp');
+	}
 
-		//с кем (где) сессия открыта сейчас — того в завершённых не повторяем
+	/**
+	 * Для карточки и таблицы правила отбора одинаковы. Сначала все открытые сеансы,
+	 * затем последние входы других участников до минимума для каждого владельца.
+	 * @return static[][] Входы по ID владельца блока.
+	 */
+	private static function fetchOpenAndRecent(array $ids,bool $byComp,int $min=3): array
+	{
+		[$owner,$other]=$byComp ? ['comps_id','users_id'] : ['users_id','comps_id'];
+		$groups=array_fill_keys($ids,[]);
 		$shown=[];
-		foreach ($open as $rec) if ($rec->$otherAttr) $shown[]=$rec->$otherAttr;
+		$open=static::findOpen()->andWhere([$owner=>$ids])
+			->orderBy(['calc_time'=>SORT_DESC,'id'=>SORT_DESC])->all();
+		foreach ($open as $entry) {
+			$groups[$entry->$owner][]=$entry;
+			if ($entry->$other) $shown[$entry->$owner][$entry->$other]=true;
+		}
 
-		$ids=(new Query())
-			->select(['id'=>'MAX(id)'])
+		$missing=array_keys(array_filter($groups,static fn($items)=>count($items)<$min));
+		if (!$missing) return $groups;
+
+		// Внутри каждой пары берём последнюю запись по ID, включая входы старых скриптов.
+		// Достаточно первых $min пар: каждая исключённая пара уже заняла хотя бы одно место выше.
+		$recent=(new Query())
+			->select(['id'=>'MAX(id)','pos'=>new Expression("ROW_NUMBER() OVER (PARTITION BY $owner ORDER BY MAX(id) DESC)")])
 			->from(static::tableName())
-			->where([$ownerAttr=>$ownerId])
-			->andWhere(['not',[$otherAttr=>null]])
+			->where([$owner=>$missing])
+			->andWhere(['not',[$other=>null]])
 			->andWhere(['or',['session_uid'=>null],['not',['end_time'=>null]]])
-			->andFilterWhere(['not in',$otherAttr,$shown])
-			->groupBy($otherAttr)
-			->orderBy(['MAX(id)'=>SORT_DESC])
-			->limit($min-count($open))
-			->column();
-		if (!count($ids)) return $open;
-
-		return array_merge($open, static::find()->where(['id'=>$ids])->orderBy(['id'=>SORT_DESC])->all());
+			->groupBy([$owner,$other]);
+		$latest=(new Query())->select('id')->from(['recent'=>$recent])->where(['<=','pos',$min]);
+		foreach (static::find()->where(['id'=>$latest])->orderBy(['id'=>SORT_DESC])->all() as $entry) {
+			$id=$entry->$owner;
+			if (count($groups[$id])<$min && !isset($shown[$id][$entry->$other])) $groups[$id][]=$entry;
+		}
+		return $groups;
 	}
 
 	/**

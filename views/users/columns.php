@@ -4,6 +4,7 @@ use app\components\gridColumns\ItemColumn;
 use app\components\ListObjectsWidget;
 use app\components\widgets\page\ModelWidget;
 use app\models\Users;
+use app\models\LoginJournal;
 
 /* @var $this yii\web\View */
 
@@ -43,8 +44,8 @@ return [
 			['static_view'=>true]
 		),
 	],
-	// Как в блоке «Входы на ПК». По умолчанию скрыто из-за запроса на каждую строку.
 	'lastThreeLogins'=>[
+		'preparePage'=>[LoginJournal::class,'loadLastThreeLogins'],
 		'value'=>function(Users $user) {
 			$items=[];
 			foreach ($user->lastThreeLogins as $logon)

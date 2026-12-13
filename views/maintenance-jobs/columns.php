@@ -19,6 +19,10 @@ return MaintenanceJobs::withGridRelations([
 	)+['options'=>['modal'=>true]],
 	'descriptionRecursive',
 	'schedule'=>[
+		'preparePage'=>static function(array $rows): void {
+			$jobs=MaintenanceJobs::loadGridParents($rows,'schedule');
+			Schedules::loadGridDescriptions(MaintenanceJobs::loadRelatedModels($jobs,'schedule'));
+		},
 		'value'=>function($data) use ($renderer){
 			/** @var Schedules $schedule */
 			if (is_object($schedule=$data->scheduleRecursive)) {

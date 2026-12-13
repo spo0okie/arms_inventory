@@ -2,9 +2,11 @@
 
 namespace tests\unit\models;
 
+use app\generation\ModelFactory;
 use app\models\Comps;
 use app\models\LoginJournal;
 use app\models\Users;
+use app\tests\_support\GridQueryCountTrait;
 use Codeception\Test\Unit;
 use Yii;
 
@@ -18,6 +20,7 @@ use Yii;
  */
 class LoginJournalBlocksTest extends Unit
 {
+	use GridQueryCountTrait;
 	/** @var \UnitTester */
 	protected $tester;
 
@@ -145,6 +148,74 @@ class LoginJournalBlocksTest extends Unit
 			$this->ids(LoginJournal::fetchForUser($this->users[0]))
 		);
 		$this->assertSame($this->ids([$open, $recent, $old]), $this->ids($this->userModel(0)->lastThreeLogins));
+	}
+
+	/** Одинаковые участники у разных владельцев, повторный вход, две открытые сессии и пустая строка. */
+	public function testGridGroupsLoginsPerOwner(): void
+	{
+		$old=$this->logon(0,1,600);
+		$this->logon(0,2,400);
+		$new=$this->logon(0,2,800,['end'=>200]);
+		$this->logon(0,0,500);
+		$a=$this->logon(0,0,300,['open'=>true]);
+		$b=$this->logon(1,0,200,['open'=>true]);
+		$c=$this->logon(1,0,100,['open'=>true]);
+		$d=$this->logon(2,0,400);
+
+		foreach ([
+			'comps'=>[Comps::class,$this->comps,[[$a,$new,$old],[$c,$b],[$d],[]]],
+			'users'=>[Users::class,$this->users,[[$c,$b,$a],[$old],[$new],[]]],
+		] as $view=>[$class,$ids,$expected]) {
+			$rows=$class::find()->where(['id'=>$ids])->orderBy('id')->all();
+			// Два экземпляра одного объекта могут быть получены из разных вкладок.
+			$rows[]=$class::findOne($ids[0]);
+			$expected[]=$expected[0];
+			$this->prepareGridColumns("views/$view",$rows,['lastThreeLogins']);
+			$sql=$this->queryCount(function () use ($rows,$expected) {
+				foreach ($rows as $i=>$row) {
+					$this->assertSame($this->ids($expected[$i]),$this->ids($row->lastThreeLogins));
+				}
+			});
+			$this->assertSame(0,$sql,"$view — повторное чтение журнала из ячеек");
+		}
+	}
+
+	/** Для одной и десяти строк одинакового состава число запросов не зависит от размера страницы. */
+	public function testGridLoadsBothDirectionsOnce(): void
+	{
+		$this->comps=$this->users=[];
+		for ($i=0;$i<10;$i++) {
+			$this->comps[]=ModelFactory::create(Comps::class,['empty'=>true])->id;
+			$this->users[]=ModelFactory::create(Users::class,['empty'=>true])->id;
+		}
+		for ($i=0;$i<10;$i++) {
+			$this->logon($i,$i,100,['open'=>true]);
+			$this->logon($i,($i+1)%10,200);
+		}
+		foreach (['comps'=>[Comps::class,$this->comps],'users'=>[Users::class,$this->users]] as $view=>[$class,$ids]) {
+			$column=$this->prepareGridColumns("views/$view",[],[])['lastThreeLogins'];
+			$counts=[];
+			foreach ([1,10] as $size) {
+				$rows=$class::find()->where(['id'=>$ids])->limit($size)->all();
+				$this->assertCount($size,$rows);
+				$counts[]=$this->queryCount(function () use ($column,$rows) {
+					$column['preparePage']($rows);
+					foreach ($rows as $row) {
+						$entries=$row->lastThreeLogins;
+						$this->assertCount(2,$entries);
+						// Шаблоны читают обе стороны и проверяют время последней связи с ОС.
+						foreach ($entries as $entry) {
+							$this->assertNotNull($entry->comp);
+							$this->assertNotNull($entry->user);
+							$this->assertIsBool($entry->isStale);
+						}
+					}
+				});
+			}
+			$this->assertSame($counts[0],$counts[1],"$view — SQL для 1 и 10 строк");
+			$this->assertLessThanOrEqual(3,$counts[1]);
+			$this->assertSame(0,$this->queryCount(fn()=>$column['preparePage']([])));
+		}
 	}
 
 	private function userModel(int $i): Users

@@ -125,6 +125,35 @@ class GridHierarchyTest extends Unit
 		$this->assertFalse($parent->isRelationPopulated('services'));
 	}
 
+	/** Описание по дням загружается и для унаследованного задания за границей страницы. */
+	public function testJobScheduleDescription(): void
+	{
+		$base=ModelFactory::create(Schedules::class,['empty'=>true]);
+		$ids=[];
+		for ($i=0;$i<10;$i++) {
+			$schedule=ModelFactory::create(Schedules::class,['empty'=>true,'overrides'=>[
+				'parent_id'=>$base->id,'description'=>null,
+			]]);
+			$parent=$this->job("Parent$i",null,['schedules_id'=>$schedule->id]);
+			$ids[]=$this->job("Child$i",$parent)->id;
+		}
+		$counts=[];
+		foreach ([1,10] as $size) {
+			$rows=MaintenanceJobs::findAll(array_slice($ids,0,$size));
+			$this->assertCount($size,$rows);
+			$counts[]=$this->queryCount(fn()=>$this->prepareGridColumns('views/maintenance-jobs',$rows,['schedule']));
+			$this->assertSame(0,$this->queryCount(function () use ($rows) {
+				foreach ($rows as $row) {
+					$selected=$row->scheduleRecursive;
+					$this->assertFalse($selected->isAcl);
+					$this->assertNotEmpty($selected->workTimeDescription);
+					$this->assertSame('job',$selected->providingMode);
+				}
+			}));
+		}
+		$this->assertSame($counts[0],$counts[1]);
+	}
+
 	/** Ошибка фильтра не расширяет ветвь и не открывает архив. */
 	public function testJobInvalidFilter(): void
 	{

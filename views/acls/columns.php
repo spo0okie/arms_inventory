@@ -4,6 +4,8 @@
 /* @var $dataProvider yii\data\ActiveDataProvider */
 
 use app\components\widgets\page\ModelWidget;
+use app\models\Aces;
+use app\models\Acls;
 
 $renderer=$this;
 $glue='<br/>';
@@ -13,6 +15,7 @@ return [
 	//колонки-агрегаты (субъекты доступа) собираются из ACE этого ACL - models=>$data->aces;
 	//остальные колонки - вычисляемые атрибуты самого ACL (ресурс, его узлы, типы доступа)
 	'subjects_nodes'=>[
+		'preparePage'=>static fn($rows)=>Aces::loadGridSubjectNodes(Acls::loadRelatedModels($rows,'aces')),
 		'contentOptions'=>function($data) use ($glue){ return [
 			'models'=>$data->aces,
 			'field'=>'nodes',
@@ -27,6 +30,7 @@ return [
 		];}
 	],
 	'subjects'=>[
+		'preparePage'=>static fn($rows)=>Aces::loadGridSubjects(Acls::loadRelatedModels($rows,'aces'),true),
 		'contentOptions'=>function($data) use ($glue){ return [
 			'models'=>$data->aces,
 			'field'=>'subjects',
@@ -52,6 +56,7 @@ return [
 		];}
 	],
 	'schedule'=>[
+		'preparePage'=>static fn($rows)=>Acls::loadRelatedModels($rows,'schedule.acls'),
 		'value'=>function($data) use ($renderer){
 			if (is_object($data->schedule))
 				return $data->schedule->renderItem($renderer,['static_view'=>false,'modal'=>true]);
@@ -59,6 +64,7 @@ return [
 		}
 	],
 	'resource'=>[
+		'preparePage'=>[Acls::class,'loadGridResources'],
 		//ссылка ведет на сам ACL (его имя - имя ресурса), как и в списке ACE
 		'value'=>function($data) use ($renderer){
 			if (is_object($data))
@@ -69,10 +75,11 @@ return [
 	//маршрут: цепочки, проходящие через записи этого списка доступа; запись без соседних
 	//хопов — сама одним хопом (Aces::routesOrSelf)
 	'transit'=>[
+		'preparePage'=>[Acls::class,'loadGridRoutes'],
 		'value'=>function($data) use ($renderer,$glue){
 			if (!count($data->aces)) return '';
 			$routes=[];
-			foreach (\app\models\Aces::routesOrSelf($data->aces) as $aceRoutes) $routes=array_merge($routes,$aceRoutes);
+			foreach ($data->aces as $ace) array_push($routes,...$ace->accessRoutes);
 			return $renderer->render('/aces/routes',[
 				'routes'=>$routes,
 				'current'=>\yii\helpers\ArrayHelper::getColumn($data->aces,'id'),
@@ -81,6 +88,7 @@ return [
 		},
 	],
 	'resource_nodes'=>[
+		'preparePage'=>[Acls::class,'loadGridResourceNodes'],
 		'contentOptions'=>function($data) use ($glue){ return [
 			'field'=>'nodes',
 			'lineBr'=>false,

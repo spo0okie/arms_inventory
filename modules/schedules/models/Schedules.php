@@ -411,6 +411,24 @@ class Schedules extends \app\models\base\ArmsModel
 		);
 	}
 
+	/** Ссылке нужен тип расписания, недельному описанию также нужны перекрытия и дни всей цепочки. */
+	public static function loadGridDescriptions(array $schedules): void
+	{
+		static::loadRelatedModels($schedules,'acls');
+		$computed=array_filter($schedules,static fn($item)=>!$item->description);
+		if (!$computed) return;
+		$parents=static::loadGridParents($computed);
+		static::loadRelatedModels($parents,'entries');
+		static::loadRelatedModels($parents,'overrides.entries');
+		// Для словаря «круглосуточно» и «нет данных» важна роль базового расписания.
+		$base=static::loadRelatedModels($computed,'overriding');
+		$base+=array_filter($computed,static fn($item)=>!$item->isOverride);
+		foreach (['acls','providingServices','supportServices','maintenanceJobs'] as $path) {
+			static::loadRelatedModels($base,$path);
+			$base=array_filter($base,static fn($item)=>!$item->$path);
+		}
+	}
+
 	/**
 	 * Находим исключения в расписании в указанный период
 	 * @param $start int
@@ -1120,11 +1138,12 @@ class Schedules extends \app\models\base\ArmsModel
 	 * Реализован поверх CompiledScheduleHelper.
 	 * @param string $date
 	 * @param string $time
+	 * @param bool $refresh Перечитать результат компиляции после возможных изменений записей.
 	 * @return int
 	 */
-	public function isWorkTime($date, $time)
+	public function isWorkTime($date, $time, bool $refresh=true)
 	{
-		$rt = $this->getCompiledRuntime();
+		$rt = $this->getCompiledRuntime($refresh);
 		if ($rt === null) return 0;
 		$dt = $date.' '.$time;
 		if ($rt->isWorkTime($dt)) return 1;
@@ -1173,13 +1192,13 @@ class Schedules extends \app\models\base\ArmsModel
 
 	/**
 	 * CompiledScheduleHelper поверх свежего compiled_json (не трейтное calc-поле).
-	 * При наличии id всегда читает свежий compiled_json из БД (in-memory может
+	 * По умолчанию читает свежий compiled_json из БД (in-memory может
 	 * устареть после каскадной перекомпиляции от дочерних SchedulesEntries).
 	 */
-	private function getCompiledRuntime(): ?CompiledScheduleHelper
+	private function getCompiledRuntime(bool $refresh=true): ?CompiledScheduleHelper
 	{
 		$compiled = null;
-		if (!empty($this->id)) {
+		if ($refresh && !empty($this->id)) {
 			$compiled = static::find()->select('compiled_json')->where(['id' => $this->id])->scalar();
 			if ($compiled !== false && $compiled !== null) {
 				$this->compiled_json = $compiled;

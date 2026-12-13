@@ -4,6 +4,8 @@
 /* @var $dataProvider yii\data\ActiveDataProvider */
 
 use app\components\widgets\page\ModelWidget;
+use app\models\Aces;
+use app\models\Acls;
 
 $renderer=$this;
 $glue='<br/>';
@@ -11,6 +13,7 @@ return [
 	//['class' => 'yii\grid\SerialColumn'],
 	
 	'subject_nodes'=>[
+		'preparePage'=>[Aces::class,'loadGridSubjectNodes'],
 		'contentOptions'=>function($data) use ($glue){ return [
 			'field'=>'nodes',
 			'lineBr'=>false,
@@ -24,6 +27,7 @@ return [
 		];}
 	],
 	'subjects'=>[
+		'preparePage'=>static fn($rows)=>Aces::loadGridSubjects($rows,true),
 		'contentOptions'=>function($data) use ($glue){ return [
 			'card_options'=>['cardClass' => 'p-1 text-nowrap',],
 			'lineBr'=>false,
@@ -49,9 +53,11 @@ return [
 		},
 	],
 	'name'=>[
+		'preparePage'=>[Aces::class,'loadGridNames'],
 		'contentOptions'=>['static_view'=>false,'modal'=>true]
 	],
 	'schedule'=>[
+		'preparePage'=>static fn($rows)=>Acls::loadRelatedModels($rows,'acl.schedule.acls'),
 		'value'=>function($data) use ($renderer){
 			if (is_object($data->acl) && is_object($data->acl->schedule))
 				return $data->acl->schedule->renderItem($renderer,['static_view'=>false,'modal'=>true]);
@@ -59,6 +65,7 @@ return [
 		}
 	],
 	'resource'=>[
+		'preparePage'=>static fn($rows)=>Acls::loadGridResources(Aces::loadRelatedModels($rows,'acl')),
 		'value'=>function($data) use ($renderer,$glue){
 			if (is_object($data->acl))
 				return ModelWidget::widget(['model'=>$data->acl,'options'=>['static_view'=>false,'modal'=>true]]);
@@ -68,15 +75,17 @@ return [
 	//маршрут: полные цепочки, в которых участвует запись; без соседних хопов — она сама
 	//одним хопом (Aces::routesOrSelf)
 	'transit'=>[
+		'preparePage'=>[Aces::class,'loadGridRoutes'],
 		'value'=>function($data) use ($renderer,$glue){
 			return $renderer->render('/aces/routes',[
-				'routes'=>\app\models\Aces::routesOrSelf([$data])[$data->id]??[],
+				'routes'=>$data->accessRoutes,
 				'current'=>$data->id,
 				'glue'=>$glue,
 			]);
 		},
 	],
 	'resource_nodes'=>[
+		'preparePage'=>static fn($rows)=>Acls::loadGridResourceNodes(Aces::loadRelatedModels($rows,'acl')),
 		'contentOptions'=>function($data) use ($glue){ return [
 			'model'=>$data->acl,
 			'field'=>'nodes',

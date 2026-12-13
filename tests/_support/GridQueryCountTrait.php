@@ -7,6 +7,18 @@ use Yii;
 /** Подсчёт SQL на отдельном участке подготовки или вывода таблицы. */
 trait GridQueryCountTrait
 {
+	/** Читаем настоящий каталог и применяем только обработчики выбранных колонок. */
+	private function prepareGridColumns(string $file,array $rows,array $visible): array
+	{
+		$columns=(function () use ($file) {
+			return require Yii::getAlias("@app/$file/columns.php");
+		})->call(Yii::$app->view);
+		foreach ($visible as $key) {
+			if (isset($columns[$key]['preparePage'])) $columns[$key]['preparePage']($rows);
+		}
+		return $columns;
+	}
+
 	/** Измеряет только переданный участок, исключая сброс журнала в середине проверки. */
 	private function queryCount(callable $read): int
 	{

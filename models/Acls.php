@@ -367,6 +367,55 @@ class Acls extends ArmsModel
 			->from(['segments_resources'=>Segments::tableName()]);
 	}
 
+	/** Общая подготовка ссылок на ресурсы в ACL, ACE и расписаниях доступа. */
+	public static function loadGridResources(array $acls): void
+	{
+		foreach (['comp','tech','service','ip.network.segment.marker','network.segment.marker','segment.marker'] as $path)
+			static::loadRelatedModels($acls,$path);
+	}
+
+	/** Сегменты и сервисы с обеих сторон доступа разворачиваются до ОС и оборудования одинаково. */
+	public static function loadGridNodes(array $segments,array $services,array $hosts): void
+	{
+		static::loadRelatedModels($segments,'networks.segment.marker');
+		$services+=static::loadRelatedModels($segments,'services');
+		$branches=Services::loadGridBranches($services);
+		foreach (['comps','techs'] as $path) $hosts+=static::loadRelatedModels($branches,$path);
+		// В одной пачке могут быть пользователи, ОС и оборудование с разными таблицами связей.
+		static::loadRelatedModels($hosts,'netIps.network.segment.marker');
+	}
+
+	/** При выводе узлов ACL тип доступа определяют все его записи, включая не попавшие в таблицу ACE. */
+	public static function loadGridResourceNodes(array $acls): void
+	{
+		static::loadGridResources($acls);
+		static::loadRelatedModels($acls,'aces');
+		static::loadGridNodes(
+			static::loadRelatedModels($acls,'segment'),static::loadRelatedModels($acls,'service'),
+			static::loadRelatedModels($acls,'comp')+static::loadRelatedModels($acls,'tech')
+		);
+	}
+
+	/** Сегменты расписания включают пробросы ОС, сети оборудования и унаследованный сегмент сервиса. */
+	public static function loadGridSegments(array $acls): void
+	{
+		static::loadGridResources($acls);
+		Comps::loadSegments(static::loadRelatedModels($acls,'comp'));
+		static::loadRelatedModels($acls,'tech.netIps.network.segment.marker');
+		$services=Services::loadGridParents(static::loadRelatedModels($acls,'service'),'segment');
+		static::loadRelatedModels($services,'segment.marker');
+	}
+
+	/** Используем те же ACL для проверки архивности записей внутри маршрута. */
+	public static function loadGridRoutes(array $acls): void
+	{
+		$aces=static::loadRelatedModels($acls,'aces');
+		foreach ($acls as $acl) {
+			foreach ($acl->aces as $ace) $ace->populateRelation('acl',$acl);
+		}
+		Aces::loadGridRoutes($aces);
+	}
+
 	public function getAces() {
 		return $this->hasMany(Aces::class, ['acls_id' => 'id']);
 	}

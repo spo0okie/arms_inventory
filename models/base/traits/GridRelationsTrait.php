@@ -110,6 +110,9 @@ trait GridRelationsTrait
 			$recursive=str_ends_with($field,'Recursive');
 			$plain=$recursive ? substr($field,0,-strlen('Recursive')) : $field;
 			$paths=$model->getAttributeJoins($field);
+			// MoneyType читает валюту по пути из метаданных даже у обычного числового поля.
+			$currency=$model->getAttributeData($field)['currencyPath']??null;
+			if ($currency) $paths[]=$currency;
 			if (!$paths) {
 				$loader=$model->attributeLinkLoader($plain);
 				if ($loader) $paths=[$loader];
@@ -135,6 +138,30 @@ trait GridRelationsTrait
 		// В MariaDB оба CTE должны находиться в одном WITH.
 		if ($source!==null) $ids->withQuery($source,'matched_nodes');
 		return $ids->withQuery($roots->union($children),$name,true);
+	}
+
+	/**
+	 * Связывает полные ветви через children, включая потомков за пределами страницы.
+	 * Возвращает все экземпляры корней и найденных потомков для догрузки других связей.
+	 */
+	public static function loadGridBranches(array $rows): array
+	{
+		if (!$rows) return [];
+		$key=static::instance()->hierarchyParentKey();
+		$known=array_column($rows,null,'id');
+		$ids=array_keys($known);
+		$extra=static::find()->where(['id'=>static::treeIds($ids)])->andWhere(['not in','id',$ids])->all();
+		$known+=array_column($extra,null,'id');
+		// Порядок детей не зависит от сортировки строк, пересекающиеся ветви не дублируем.
+		ksort($known,SORT_NUMERIC);
+		$children=[];
+		foreach ($known as $item) $children[$item->$key][]=$item;
+		$instances=[];
+		foreach (array_merge($rows,$extra) as $item) {
+			$item->populateRelation('children',$children[$item->id]??[]);
+			$instances[spl_object_id($item)]=$item;
+		}
+		return $instances;
 	}
 
 	/** ID корней и потомков. Для счётчика дерева обходим только прошедшие фильтр строки. */
