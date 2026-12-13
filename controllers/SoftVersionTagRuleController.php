@@ -145,7 +145,9 @@ class SoftVersionTagRuleController extends ArmsBaseController
 	/** Отображает общий список правил тегирования версий. */
 	public function actionIndex()
 	{
-		return $this->render('index', [
+		// У правил нет поисковой модели. Для пустой страницы передаём модель явно.
+		return $this->render('/layouts/index', [
+			'model'=>new SoftVersionTagRule(),
 			'dataProvider'=>new ActiveDataProvider([
 				'query'=>SoftVersionTagRule::find()->with(['soft.manufacturer','tag']),
 				'sort'=>['defaultOrder'=>['id'=>SORT_ASC]],

@@ -1,6 +1,7 @@
 <?php
 
 use app\components\DynaGridWidget;
+use app\models\Users;
 use yii\helpers\Html;
 use yii\widgets\DetailView;
 
@@ -32,7 +33,8 @@ $this->render('breadcrumbs',['partner'=>$model->partner,'model'=>$model]);
 		'id' => 'org-struct-users-index',
 		'columns' => require __DIR__.'/../users/columns.php',
 		'header' => 'Пользователи подразделения',
-		'defaultOrder' => ['employee_id','shortName','Doljnost','Login','Email','Phone','arms','Mobile'],
+		// Подразделение уже указано в заголовке карточки.
+		'defaultOrder' => array_diff(Users::$defaultColumns,['orgStruct_name']),
 		//'createButton' => Html::a('Добавить', ['create'], ['class' => 'btn btn-success']),
 		'dataProvider' => $dataProvider,
 		'filterModel' => $searchModel,

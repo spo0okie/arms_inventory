@@ -8,6 +8,7 @@ use app\helpers\StringHelper;
 use app\models\Currency;
 use app\models\Materials;
 use app\models\MaterialsUsages;
+use app\models\SoftVersionTagRule;
 use Codeception\Test\Unit;
 use Yii;
 use yii\data\ArrayDataProvider;
@@ -17,6 +18,71 @@ use yii\helpers\Url;
 /** Проверяет действия, раскладки и постраничные итоги общего списка. */
 class IndexGridTest extends Unit
 {
+	/** Без Search и первой строки общий шаблон всё равно получает подписи из модели. */
+	public function testEmptyListWithoutSearch(): void
+	{
+		$controller=Yii::$app->controller;
+		$previous=Url::previous();
+		try {
+			$model=new SoftVersionTagRule();
+			[$rules]=Yii::$app->createController('soft-version-tag-rule/index');
+			Yii::$app->controller=$rules;
+			$rules->action=$rules->createAction('index');
+			// Пустой провайдер не зависит от наполнения тестовой базы.
+			$html=$rules->renderPartial('/layouts/index',[
+				'model'=>$model,'dataProvider'=>new ArrayDataProvider(['allModels'=>[]]),
+			]);
+			$this->assertStringContainsString($model->getAttributeLabel('soft_ids'),strip_tags($html));
+			$this->assertStringContainsString($model::$addButtonText,strip_tags($html));
+		} finally {
+			Yii::$app->controller=$controller;
+			Url::remember($previous);
+		}
+	}
+
+	/** Поиск с главной и возврат из карточки сохраняют ФИО в видимых полях и остальные параметры. */
+	public function testUsersNameFilters(): void
+	{
+		$request=Yii::$app->request;
+		$controller=Yii::$app->controller;
+		$params=$request->queryParams;
+		$url=$request->url;
+		$previous=Url::previous();
+		$cache=DynaGridWidget::$visibleColumnsCache;
+		$instance=DynaGridWidget::$instance;
+		try {
+			[$users]=Yii::$app->createController('users/index');
+			Yii::$app->controller=$users;
+			$users->layout=false;
+			// Отдельно проверяем явно заполненное второе поле и обе скрытые колонки.
+			foreach ([
+				[['Ename'],[],['Ename'=>'name']],
+				[['shortName'],[],['shortName'=>'name']],
+				[['shortName','Ename'],[],['shortName'=>'name','Ename'=>'name']],
+				[['shortName','Ename'],['Ename'=>'full'],['shortName'=>'name','Ename'=>'full']],
+				[[],[],[]],
+			] as [$columns,$input,$expected]) {
+				DynaGridWidget::$visibleColumnsCache['users-index']=array_map(
+					static fn($field)=>hash('crc32',$field),array_merge(['Login'],$columns)
+				);
+				$other=['Login'=>'test-login'];
+				$request->setQueryParams(['UsersSearch'=>$input+['shortName'=>'name']+$other,'sort'=>'Login']);
+				$users->runAction('index');
+				$this->assertEquals($expected+$other,$request->get('UsersSearch'));
+				parse_str(parse_url(Url::previous(),PHP_URL_QUERY)??'',$back);
+				$this->assertEquals($expected+$other,$back['UsersSearch']??null);
+				$this->assertSame('Login',$back['sort']??null);
+			}
+		} finally {
+			Yii::$app->controller=$controller;
+			$request->setQueryParams($params);
+			$request->setUrl($url);
+			Url::remember($previous);
+			DynaGridWidget::$visibleColumnsCache=$cache;
+			DynaGridWidget::$instance=$instance;
+		}
+	}
+
 	/** Список с обязательной родительской записью ведёт к её выбору и не предлагает прямое создание. */
 	public function testCreateFromParent(): void
 	{

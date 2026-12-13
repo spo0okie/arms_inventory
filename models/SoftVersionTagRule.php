@@ -24,6 +24,7 @@ class SoftVersionTagRule extends ArmsModel
 {
 	public static $title = 'Правило тегирования версий';
 	public static $titles = 'Правила тегирования версий';
+	public static $addButtonText = 'Добавить правило';
 
 	public const PRODUCTS_TABLE = 'soft_version_tag_rule_products';
 

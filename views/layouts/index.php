@@ -65,6 +65,8 @@ if (isset(Yii::$app->request->get()[$searchClass])) {
 		'defaultOrder' => $modelClass::$defaultColumns??[],
 		'createButton' => $createButton.$additionalCreateButton,
 		'dataProvider' => $dataProvider,
+		// Без Search метаданные нужны и на пустой странице, до загрузки первой строки.
+		'model' => $searchModel??$model,
 		'filterModel' => $searchModel??null,
 		//тумблер архивных показываем ровно там, где контроллер их реально фильтрует
 		//(ArmsBaseController::archivedSearchInit) - в том числе когда колонки archived

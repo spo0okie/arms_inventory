@@ -60,7 +60,7 @@ $tabs[]=[
 		'id' => 'org-struct-users-index',
 		'columns' => require __DIR__.'/../users/columns.php',
 		'header' => false,
-		'defaultOrder' => ['employee_id','shortName','Doljnost','orgStruct_name','Login','Email','Phone','arms','Mobile'],
+		'defaultOrder' => Users::$defaultColumns,
 		'createButton' => Html::a('Новый '.Users::$title,[
 			'users/create','Users[org_id]'=>$model->id
 		],[

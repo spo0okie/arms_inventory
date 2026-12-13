@@ -181,6 +181,13 @@ qtip-атрибуты: `qtip_ttip` (контент), `qtip_side`, `qtip_theme`;
 контроллер создаёт `ActiveDataProvider` сам. Отсутствие локального `index.php`
 поэтому вполне совместимо с полноценным списком.
 
+Если отличаются только входные фильтры, подготовьте параметры в контроллере
+и вызовите `parent::actionIndex()`, как у [сотрудников](controllers/UsersController.php).
+Если нужен собственный запрос без Search, передайте `model` и `dataProvider`
+в `$this->render('/layouts/index', …)`, как у [правил тегирования](controllers/SoftVersionTagRuleController.php).
+Модель даёт гриду подписи колонок даже при пустой выборке. При выборе варианта
+учитывайте весь код списка, включая контроллер, модель и общий шаблон.
+
 ID основного грида по умолчанию — `{model-id}-index`. При переносе списка с
 другим ID сохраните прежнее значение в `public static $indexGridId` модели.
 [`DynaGridWidget::resolveGridId()`](components/DynaGridWidget.php) применяет его

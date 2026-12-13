@@ -3,11 +3,8 @@
 namespace app\controllers;
 
 use app\components\DynaGridWidget;
-use app\helpers\ArrayHelper;
-use app\helpers\StringHelper;
 use Yii;
 use app\models\Users;
-use app\models\UsersSearch;
 use yii\helpers\Url;
 use yii\web\NotFoundHttpException;
 
@@ -62,57 +59,23 @@ class UsersController extends ArmsBaseController
 	}
 	
 
-	/**
-	 * Отображает список пользователей с поиском и фильтрацией.
-	 * Решает проблему синхронизации поиска по двум полям ФИО (shortName / Ename):
-	 * если поиск задан через `shortName`, он автоматически дублируется в `Ename`
-	 * только если соответствующая колонка видима в текущем DynaGrid-профиле.
-	 * URL обновляется с исправленными параметрами перед рендером.
-	 *
-	 * GET-параметры: стандартные параметры поиска UsersSearch (через queryParams),
-	 *   в том числе: UsersSearch[shortName], UsersSearch[Ename] и прочие атрибуты.
-	 *
-	 * @return mixed
-	 */
+	/** Согласует поиск по ФИО с сохранённой раскладкой перед выводом общего списка. */
 	public function actionIndex()
 	{
-		/*
-		 * Что это за хрень ниже?
-		 * У нас есть 2 поля ФИО для вывода в таблице shortName и Ename (причем оба могут быть скрыты)
-		 *
-		 * Но поиск на главной заполняет только одно поле (short). Может получиться так что в открытой таблице
-		 * будут отфильтрованные данные, но не будет видно по какому полю. Вот это мы и пытаемся разрулить
-		 */
-		$params=Yii::$app->request->queryParams;
-		
-		$columns=DynaGridWidget::fetchVisibleAttributes(new Users(),StringHelper::class2Id($this->modelClass).'-index');
-		
-		//если выставлен поиск по short, то добавляем поиск по Ename
-		if ($name=ArrayHelper::getTreeValue($params,['UsersSearch','shortName']))
-			$params=ArrayHelper::setTreeDefaultValue($params,['UsersSearch','Ename'],$name);
-		
-		//убираем те параметры, которые не выводятся в таблицу
-		if (!DynaGridWidget::tableColumnIsVisible('users-index','Ename'))
-			ArrayHelper::unsetTreeValue($params,['UsersSearch','Ename']);
-		
-		if (!DynaGridWidget::tableColumnIsVisible('users-index','shortName'))
-			ArrayHelper::unsetTreeValue($params,['UsersSearch','shortName']);
-		
-		//обновляем текущий Url с исправленными параметрами
-		Yii::$app->request->setUrl(Url::to(['index'],$params));
-		
-		//дальше все как обычно
-		$searchModel = new UsersSearch();
-		
-		$this->archivedSearchInit($searchModel,$dataProvider,$switchArchivedCount,$columns,$params);
-		
-		return $this->render('index', [
-			'searchModel' => $searchModel,
-			'dataProvider' => $dataProvider,
-			'switchArchivedCount' => $switchArchivedCount??null,
-			'additionalCreateButton' => $this->additionalCreateButton,
-			'additionalToolButton' => $this->additionalToolButton,
-		]);
+		$request=Yii::$app->request;
+		$filters=$request->get('UsersSearch');
+		$id=DynaGridWidget::resolveGridId(Users::class);
+		// Главная передаёт shortName. В начальной раскладке это и есть видимое поле ФИО.
+		if (is_array($filters) && DynaGridWidget::fetchVisibleColumns($id)!==null) {
+			if (!empty($filters['shortName'])) $filters['Ename']??=$filters['shortName'];
+			foreach (['Ename','shortName'] as $field) {
+				if (!DynaGridWidget::tableColumnIsVisible($id,$field)) unset($filters[$field]);
+			}
+			// Поиск, ссылки сортировки и возврат из карточки используют одни параметры.
+			$request->setQueryParams(['UsersSearch'=>$filters]+$request->queryParams);
+			$request->setUrl(Url::current());
+		}
+		return parent::actionIndex();
 	}
 	
 	

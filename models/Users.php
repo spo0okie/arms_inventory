@@ -97,6 +97,8 @@ class Users extends ArmsModel implements IdentityInterface
 	public static $names_cache=null;
 	public static $title="Сотрудник";
 	public static $titles="Сотрудники";
+	// Начальная раскладка общего списка и вкладок с сотрудниками.
+	public static $defaultColumns=['employee_id','shortName','Doljnost','orgStruct_name','Login','Email','Phone','arms','Mobile'];
 
 	public static function modelDescription(): string
 	{

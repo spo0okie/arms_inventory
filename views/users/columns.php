@@ -1,78 +1,62 @@
 <?php
 
+use app\components\gridColumns\ItemColumn;
 use app\components\ListObjectsWidget;
-use yii\helpers\Html;
-use kartik\grid\GridView;
-
 use app\components\widgets\page\ModelWidget;
-/* @var $this yii\web\View */
-/* @var $searchModel app\models\UsersSearch */
-/* @var $dataProvider yii\data\ActiveDataProvider */
+use app\models\Users;
 
-$renderer=$this;
+/* @var $this yii\web\View */
+
 return [
 	'employee_id',
-	'Ename'		=>[	'value' => function($data) use($renderer) {return ModelWidget::widget(['model'=>$data]);}	],
-	'shortName'	=>[	'value' => function($data) use($renderer) {return ModelWidget::widget(['model'=>$data,'options'=>['short'=>true]]);}],
+	// Обе формы ФИО выводит item.php сотрудника.
+	'Ename'=>['class'=>ItemColumn::class],
+	'shortName'=>['class'=>ItemColumn::class,'options'=>['short'=>true]],
 	'Doljnost',
 	'org_name'=>[
-		'value' => function($data) use($renderer){
-			if (!is_object($data->org)) return null;
-			return ModelWidget::widget(['model'=>$data->org,'options'=>['static_view'=>true]]);
-		}
+		'value'=>fn(Users $user)=>$user->org?->renderItem($this,['static_view'=>true]),
 	],
 	'orgStruct_name'=>[
-		'value' => function($data) use($renderer){return ModelWidget::widget(['model'=>$data->orgStruct]);}
+		'value'=>static fn(Users $user)=>ModelWidget::widget(['model'=>$user->orgStruct]),
 	],
 	'Login',
 	'Email'=>['format'=>'email'],
 	'Phone'=>[
-		'value' => function($data) use($renderer){
-			$techs=$data->techs;
-			if (!is_array($techs) || count($techs)==0) {
-				return $data->Phone;
-			} else {
-				$items=[];
-				foreach ($techs as $tech)
-					if ($tech->isVoipPhone && strlen($tech->comment))
-						$items[]=ModelWidget::widget(['model'=>$tech,'options'=>['static_view'=>true,'name'=>$tech->comment]]);
-				return count($items)?implode(' ',$items):$data->Phone;
+		'value'=>function(Users $user) {
+			// Показываем номера с IP-телефонов, при их отсутствии — номер сотрудника.
+			$items=[];
+			foreach ($user->techs as $tech) {
+				if ($tech->isVoipPhone && strlen($tech->comment))
+					$items[]=$tech->renderItem($this,['static_view'=>true,'name'=>$tech->comment]);
 			}
-		}
+			return $items ? implode(' ',$items) : $user->Phone;
+		},
 	],
 	'techs'=>[
-		'value' => static function($data){
-			return $data->techs ? ListObjectsWidget::inline($data->techs,['static_view'=>true],'<br />') : null;
-		}
+		'wrapMode'=>'list',
+		'value'=>static fn(Users $user)=>ListObjectsWidget::grid($user->techs,['static_view'=>true]),
 	],
 	'arms'=>[
-		'value' => static function($data){
-			$arms=array_filter($data->techs,static fn($tech)=>$tech->model->type->is_computer??false);
-			return $arms ? ListObjectsWidget::inline($arms,['static_view'=>true],'<br />') : null;
-		}
+		'wrapMode'=>'list',
+		'value'=>static fn(Users $user)=>ListObjectsWidget::grid(
+			array_filter($user->techs,static fn($tech)=>$tech->model->type->is_computer??false),
+			['static_view'=>true]
+		),
 	],
-	//где сотрудник работает сейчас и работал недавно — то же, что блок «Входы на ПК» в карточке.
-	//Колонка по умолчанию скрыта: это запрос на каждую строку
+	// Как в блоке «Входы на ПК». По умолчанию скрыто из-за запроса на каждую строку.
 	'lastThreeLogins'=>[
-		'value' => function($data) use($renderer){
+		'value'=>function(Users $user) {
 			$items=[];
-			foreach ($data->lastThreeLogins as $logon)
-				$items[]=$renderer->render('/login-journal/item-comp',['model'=>$logon,'suffix'=>'','static_view'=>true]);
+			foreach ($user->lastThreeLogins as $logon)
+				$items[]=$this->render('/login-journal/item-comp',['model'=>$logon,'suffix'=>'','static_view'=>true]);
 			return implode('<br />',$items);
-		}
+		},
 	],
 	'Mobile'=>[
-		'value' => function($data) {
-			$tokens = [];
-			if ($data->Mobile) $tokens[] = $data->Mobile;
-			if ($data->private_phone) $tokens[] = $data->private_phone;
-			return implode(", ",$tokens);
-		}
+		'value'=>static fn(Users $user)=>implode(', ',array_filter([$user->Mobile,$user->private_phone])),
 	],
 	'acls',
 	'scheduledAccess',
 	'netIps',
 	'lics',
 ];
-
-
