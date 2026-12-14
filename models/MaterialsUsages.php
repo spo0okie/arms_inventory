@@ -80,12 +80,15 @@ class MaterialsUsages extends ArmsModel
 		return [
 			'materials_id' => [
 				'Материал',
+				'join'=>'material.type',
 				'hint' => 'Что использовано для работы',
 				'placeholder' => 'Выберите расходуемый материал',
 			],
 			'material' => ['alias'=>'materials_id',],
 			'count' => [
 				'Количество',
+				// После числа выводится единица измерения типа материала.
+				'join'=>'material.type',
 				'indexLabel'=>'Кол-во',
 				'hint' => 'Сколько израсходовано в ед. изм. материала',
 			],
@@ -110,8 +113,8 @@ class MaterialsUsages extends ArmsModel
 				'typeClass' => \app\types\TextType::class,
 			],
 			'sname' => ['Описание', 'typeClass' => \app\types\StringType::class],
-			'place' => ['Откуда', 'typeClass' => \app\types\StringType::class],
-			'to' => ['Куда', 'typeClass' => \app\types\StringType::class],
+			'place' => ['Откуда', 'typeClass' => \app\types\StringType::class, 'join'=>'material.place'],
+			'to' => ['Куда', 'typeClass' => \app\types\StringType::class, 'join'=>'tech'],
 			'cost' => ['Стоимость', 'typeClass' => \app\types\FloatType::class, 'join'=>['material.currency']],
 			'charge' => ['в т.ч. НДС', 'typeClass' => \app\types\FloatType::class, 'join'=>['material.currency']],
 		];

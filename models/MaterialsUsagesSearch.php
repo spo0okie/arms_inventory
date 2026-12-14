@@ -52,71 +52,42 @@ class MaterialsUsagesSearch extends MaterialsUsages
      *
      * @return ActiveDataProvider
      */
-    public function search($params,$columns=null)
-    {
-        // Валюта нужна только видимым денежным колонкам, включая их итоги.
-        $query = MaterialsUsages::find()
-            ->joinWith(['material','material.type','material.place','material.itStaff','tech'])
-            ->with($this->attributesJoins($columns));
-	
-		$sort=[
-			'defaultOrder' => ['date'=>SORT_DESC],
-			'attributes'=>[
-				'place'=>[
-					'asc'=>[static::$placeCode=>SORT_ASC],
-					'desc'=>[static::$placeCode=>SORT_DESC],
-				],
-				'material'=>[
-					'asc'=>[static::$materialCode=>SORT_ASC],
-					'desc'=>[static::$materialCode=>SORT_DESC],
-				],
-				'to'=>[
-					'asc'=>[static::$toCode=>SORT_ASC],
-					'desc'=>[static::$toCode=>SORT_DESC],
-				],
-				'date'=>[
-					'asc'=>['materials_usages.date'=>SORT_ASC],
-					'desc'=>['materials_usages.date'=>SORT_DESC],
-				],
-				'count'=>[
-					'asc'=>['materials_usages.count'=>SORT_ASC],
-					'desc'=>['materials_usages.count'=>SORT_DESC],
-				],
-			]
-		];
-        $dataProvider = new ActiveDataProvider([
-            'query' => $query,
-	        'pagination' => ['pageSize' => 100,],
-	        'sort'=> $sort
-        ]);
+	public function search($params,$columns=null): ActiveDataProvider
+	{
+		// Состав строки определяет раскладка. Фильтры и порядок работают и при скрытой колонке.
+		$query=MaterialsUsages::find()->with($this->attributesJoins($columns));
+		$relations=['place'=>'material','material'=>'material.type','to'=>'tech'];
+		$dataProvider=new ActiveDataProvider([
+			'query'=>$query,
+			'pagination'=>['pageSize'=>100],
+			'sort'=>[
+				'defaultOrder'=>['date'=>SORT_DESC],
+				'attributes'=>QueryHelper::stableSortAttributes([
+					'place'=>static::$placeCode,
+					'material'=>static::$materialCode,
+					'to'=>static::$toCode,
+					'date'=>'materials_usages.date',
+					'count'=>'materials_usages.count',
+				],'materials_usages.id'),
+			],
+		]);
+		QueryHelper::joinForSort($dataProvider,$relations);
 
-        $this->load($params);
-
-        if (!$this->validate()) {
-            // uncomment the following line if you do not want to return any records when validation fails
-            // $query->where('0=1');
-            return $dataProvider;
-        }
-
-        // grid filtering conditions
-        $query->andFilterWhere([
-            'materials_usages.id' => $this->id,
-            'materials_usages.materials_id' => $this->materials_id,
-            'materials_usages.techs_id' => $this->techs_id,
-        ]);
-
-        $query
-			->andFilterWhere([
-				'or like','getplacepath(places.id)', StringHelper::explode($this->place,'|',true,true)
-			])->andFilterWhere([
-				'or like',
-				static::$materialCode, StringHelper::explode($this->material,'|',true,true)
-			])->andFilterWhere([
-				'or like',
-				static::$toCode, StringHelper::explode($this->to,'|',true,true)
-			])->andFilterWhere(QueryHelper::querySearchNumberOrDate('materials_usages.date',$this->date,
+		$this->load($params);
+		if (!$this->validate()) return $dataProvider;
+		QueryHelper::joinForFilter($query,$this,$relations);
+		$query->andFilterWhere([
+			'materials_usages.id'=>$this->id,
+			'materials_usages.materials_id'=>$this->materials_id,
+			'materials_usages.techs_id'=>$this->techs_id,
+		]);
+		// getplacepath принимает ID места партии. Отдельное соединение с places не требуется.
+		$query->andFilterWhere(['or like',static::$placeCode,StringHelper::explode($this->place,'|',true,true)])
+			->andFilterWhere(['or like',static::$materialCode,StringHelper::explode($this->material,'|',true,true)])
+			->andFilterWhere(['or like',static::$toCode,StringHelper::explode($this->to,'|',true,true)])
+			->andFilterWhere(QueryHelper::querySearchNumberOrDate('materials_usages.date',$this->date,
 				static fn($token,$column) => ['like',$column,trim($token)]));
 
-        return $dataProvider;
-    }
+		return $dataProvider;
+	}
 }

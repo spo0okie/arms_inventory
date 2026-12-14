@@ -5,6 +5,7 @@ namespace app\models;
 use app\helpers\QueryHelper;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
+use yii\db\Query;
 use app\helpers\StringHelper;
 
 /**
@@ -43,69 +44,47 @@ class NetIpsSearch extends NetIps
      *
      * @return ActiveDataProvider
      */
-    public function search(array $params)
-    {
-        $searchQuery = NetIps::find()
-		->joinWith(['network.netVlan','network.segment','techs','comps','users']);
-		//(.marker сегмента здесь не нужен: searchQuery только фильтрует, данные грузит $dataQuery ниже)
+	public function search(array $params): ActiveDataProvider
+	{
+		// В основной выборке только связи с одним объектом, в ячейке все назначения IP.
+		$query=NetIps::find()->with([
+			'network.netVlan.netDomain.marker','network.segment.marker','techs.state.marker','comps','users',
+		]);
+		$relations=['network'=>'network','vlan'=>'network.netVlan'];
+		$dataProvider=new ActiveDataProvider([
+			'query'=>$query,
+			'sort'=>[
+				'defaultOrder'=>['id'=>SORT_ASC],
+				'attributes'=>QueryHelper::stableSortAttributes([
+					'id'=>'net_ips.id',
+					'text_addr'=>'net_ips.addr',
+					'network'=>'networks.addr',
+					'vlan'=>'net_vlans.vlan',
+					'comment'=>'net_ips.comment',
+				],'net_ips.id'),
+			],
+		]);
+		// Ошибочный ввод не должен менять единицу выдачи или отключать выбранную сортировку.
+		QueryHelper::joinForSort($dataProvider,$relations);
+		$this->load($params);
+		if (!$this->validate()) return $dataProvider;
 
-        // add conditions that should always apply here
-
-        $dataProvider = new ActiveDataProvider([
-            'query' => $searchQuery,
-			'sort'=> [
-				//'defaultOrder' => ['domains_id'=>SORT_ASC],
-				'attributes'=>[
-					'text_addr'=>[
-						'asc'=>['net_ips.addr'=>SORT_ASC],
-						'desc'=>['net_ips.addr'=>SORT_DESC],
-					],
-					'network'=>[
-						'asc'=>['networks.addr'=>SORT_ASC],
-						'desc'=>['networks.addr'=>SORT_DESC],
-					],
-					'vlan'=>[
-						'asc'=>['net_vlans.vlan'=>SORT_ASC],
-						'desc'=>['net_vlans.vlan'=>SORT_DESC],
-					],
-					'comment'
-				]
-			]
-        ]);
-
-        $this->load($params);
-
-        if (!$this->validate()) {
-            // uncomment the following line if you do not want to return any records when validation fails
-            // $query->where('0=1');
-            return $dataProvider;
-        }
-	
-	
-		$searchQuery
+		QueryHelper::joinForFilter($query,$this,$relations);
+		$query
 			->andFilterWhere(['or like', 'concat(net_ips.text_addr,"(",IFNULL(net_ips.name,""))', StringHelper::explode($this->text_addr,'|',true,true)])
 			->andFilterWhere(['or like', 'concat(networks.text_addr,"/",networks.mask,"(",IFNULL(networks.name,""))', StringHelper::explode($this->network,'|',true,true)])
 			->andFilterWhere(['or like', 'concat(net_vlans.name," (",net_vlans.vlan)', StringHelper::explode($this->vlan,'|',true,true)])
-			->andFilterWhere(['or like', 'net_ips.comment', StringHelper::explode($this->comment,'|',true,true)])
-			->andFilterWhere([
-				'OR',
-					['or like', 'ip_comps.name', StringHelper::explode($this->attached,'|',true,true)],
-					['or like', 'ip_techs.num', StringHelper::explode($this->attached,'|',true,true)],
-				]);
-	
-	
-		//делаем with (без Join) объектов для отфильтрованных IPs (это борьба с пагинацией которая несовместима с join)
-        $dataQuery=NetIps::find()
-			//.marker — жадная загрузка цветовых маркеров (issue #141)
-			->with(['network.netVlan.netDomain.marker','network.segment.marker','techs.state.marker','comps','users']);
-        
-		// Связанные объекты могут повторять IP, поэтому отбираем адреса по уникальным ID.
-		if ($searchQuery->where) {
-			$dataQuery->andWhere(['in','net_ips.id',$searchQuery->select('DISTINCT(net_ips.id)')]);
+			->andFilterWhere(['or like', 'net_ips.comment', StringHelper::explode($this->comment,'|',true,true)]);
+
+		// Независимые коллекции проверяем по отдельности. Совпадения не перемножают строки.
+		$attached=StringHelper::explode($this->attached,'|',true,true);
+		if ($attached) {
+			$comps=(new Query())->select('ips_id')->from('ips_in_comps')
+				->innerJoin('comps','comps.id=ips_in_comps.comps_id')->where(['or like','comps.name',$attached]);
+			$techs=(new Query())->select('ips_id')->from('ips_in_techs')
+				->innerJoin('techs','techs.id=ips_in_techs.techs_id')->where(['or like','techs.num',$attached]);
+			$query->andWhere(['or',['net_ips.id'=>$comps],['net_ips.id'=>$techs]]);
 		}
-		
-		$dataProvider->query=$dataQuery;
-		QueryHelper::joinForSort($dataProvider,['network'=>'network','vlan'=>'network.netVlan']);
-        return $dataProvider;
-    }
+		return $dataProvider;
+	}
 }

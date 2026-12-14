@@ -44,13 +44,8 @@ class DnsNamesSearch extends DnsNames
 	 */
 	public function search($params)
 	{
-		//Запрос для данных (БЕЗ JOIN чтобы не ломалась пагинация)
+		// Домен нужен в SQL только для фильтра FQDN. Адреса читаем после пагинации.
 		$query = DnsNames::find()->with(['domain', 'netIps.network', 'netIps.comps', 'netIps.techs']);
-
-		//запрос для фильтра (с JOIN чтобы фильтровать по связанным объектам)
-		$filter = DnsNames::find()
-			->select('DISTINCT(dns_names.id)')
-			->joinWith(['domain']);
 
 		$dataProvider = new ActiveDataProvider([
 			'query' => $query,
@@ -67,12 +62,13 @@ class DnsNamesSearch extends DnsNames
 			return $dataProvider;
 		}
 
-		$filter->andFilterWhere([
+		QueryHelper::joinForFilter($query,$this,['fqdn'=>'domain']);
+		$query->andFilterWhere([
 			'dns_names.id' => $this->ids,
 			'dns_names.domain_id' => $this->domain_id,
 		]);
 
-		$filter->andFilterWhere(['like', 'dns_names.host', $this->host])
+		$query->andFilterWhere(['like', 'dns_names.host', $this->host])
 			->andFilterWhere(['like', 'dns_names.ip', $this->ip])
 			->andFilterWhere(['like', 'dns_names.comment', $this->comment])
 			->andFilterWhere(['like', 'dns_names.updated_by', $this->updated_by])
@@ -80,9 +76,6 @@ class DnsNamesSearch extends DnsNames
 				//полное имя: у apex host пустой — CONCAT даст ".zone", поэтому склеиваем через TRIM
 				'TRIM(LEADING "." FROM CONCAT(IFNULL(dns_names.host,""),".",IFNULL(domains.fqdn,"")))',
 				$this->fqdn));
-
-		// Подзапрос отбирает ID без размножения строк основной таблицы.
-		if ($filter->where) $query->andWhere(['in','dns_names.id',$filter]);
 
 		return $dataProvider;
 	}

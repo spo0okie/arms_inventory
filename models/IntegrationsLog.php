@@ -74,6 +74,7 @@ class IntegrationsLog extends ArmsModel
 			],
 			'users_id' => [
 				'Инициатор',
+				'join'=>'user',
 				'hint' => 'Пользователь инвентаризации, запустивший действие (пусто для консольных запусков)',
 			],
 			'provider' => [

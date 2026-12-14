@@ -5,8 +5,6 @@ namespace app\models;
 use app\helpers\QueryHelper;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
-use app\models\LoginJournal;
-use app\helpers\StringHelper;
 
 /**
  * LoginJournalSearch represents the model behind the search form of `app\models\LoginJournal`.
@@ -36,35 +34,27 @@ class LoginJournalSearch extends LoginJournal
         return Model::scenarios();
     }
 
-    /**
-     * Creates data provider instance with search query applied
-     *
-     * @param array $params
-     *
-     * @return ActiveDataProvider
-     */
-    public function search($params)
-    {
-        $query = LoginJournal::find()
-        ->joinWith('user')
-        ->joinWith('comp.arm');
+	/** Поиск по событиям журнала и текущим именам сотрудника и ОС. */
+	public function search($params): ActiveDataProvider
+	{
+		// АРМ нужен ячейке. Поиск по исходным значениям события обходится без связей.
+		$query=LoginJournal::find()->with(['user','comp.arm']);
+		// Сохраняем все ключи сортировки Yii, включая исходные значения полей события.
+		$columns=[];
+		foreach ($this->attributes() as $name) $columns[$name]='login_journal.'.$name;
+		$dataProvider=new ActiveDataProvider([
+			'query'=>$query,
+			'sort'=>[
+				'defaultOrder'=>['calc_time'=>SORT_DESC,'id'=>SORT_DESC],
+				'attributes'=>QueryHelper::stableSortAttributes($columns,'login_journal.id'),
+			],
+			'pagination'=>['pageSize'=>100],
+		]);
 
-        // add conditions that should always apply here
+		$this->load($params);
+		if (!$this->validate()) return $dataProvider;
 
-        $dataProvider = new ActiveDataProvider([
-            'query' => $query,
-	        'sort'=> ['defaultOrder' => ['calc_time'=>SORT_DESC,'id'=>SORT_DESC]],
-		    'pagination' => ['pageSize' => 100,],
-        ]);
-
-        $this->load($params);
-
-        if (!$this->validate()) {
-            // uncomment the following line if you do not want to return any records when validation fails
-            // $query->where('0=1');
-            return $dataProvider;
-        }
-
+		QueryHelper::joinForFilter($query,$this,['users_id'=>'user','comps_id'=>'comp']);
 		$query->andFilterWhere(['login_journal.type'=>$this->type]);
 		foreach (['time','calc_time','end_time'] as $field) {
 			$query->andFilterWhere(QueryHelper::querySearchNumberOrDate($this->getAttributeFilter($field),$this->$field));
@@ -81,6 +71,6 @@ class LoginJournalSearch extends LoginJournal
 		$query->andFilterWhere(QueryHelper::querySearchString('users.Ename',$this->users_id));
 		$query->andFilterWhere(QueryHelper::querySearchString('comps.name',$this->comps_id));
 		
-        return $dataProvider;
-    }
+		return $dataProvider;
+	}
 }

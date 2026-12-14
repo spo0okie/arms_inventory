@@ -44,53 +44,30 @@ class MaterialsSearch extends Materials
      *
      * @return ActiveDataProvider
      */
-    public function search($params)
-    {
-		// Только тип участвует в поиске и сортировке. Связи для строки и getUsed() читаем на страницу.
-		$query=Materials::find()->joinWith('type')->with(['itStaff','place','children','usages']);
-		$sort=[
-			'defaultOrder' => ['type'=>SORT_ASC],
-			'attributes'=>[
-				'place'=>[
-					'asc'=>['getplacepath(materials.places_id)'=>SORT_ASC],
-					'desc'=>['getplacepath(materials.places_id)'=>SORT_DESC],
-				],
-				'type'=>[
-					'asc'=>['materials_types.name'=>SORT_ASC],
-					'desc'=>['materials_types.name'=>SORT_DESC],
-				],
-				'model'=>[
-					'asc'=>[static::$modelSearch=>SORT_ASC],
-					'desc'=>[static::$modelSearch=>SORT_DESC],
-				],
-				'comment'=>[
-					'asc'=>['materials.comment'=>SORT_ASC],
-					'desc'=>['materials.comment'=>SORT_DESC],
-				],
-				'date'=>[
-					'asc'=>['materials.date'=>SORT_ASC],
-					'desc'=>['materials.date'=>SORT_DESC],
-				],
-			]
-		];
+	public function search($params): ActiveDataProvider
+	{
+		// Для расчёта остатка нужны партии и расходы, тип участвует только в двух сортировках и поиске модели.
+		$query=Materials::find()->with(['type','itStaff','place','children','usages']);
+		$dataProvider=new ActiveDataProvider([
+			'query'=>$query,
+			'pagination'=>['pageSize'=>100],
+			'sort'=>[
+				'defaultOrder'=>['type'=>SORT_ASC],
+				'attributes'=>QueryHelper::stableSortAttributes([
+					'place'=>'getplacepath(materials.places_id)',
+					'type'=>'materials_types.name',
+					'model'=>static::$modelSearch,
+					'comment'=>'materials.comment',
+					'date'=>'materials.date',
+				],'materials.id'),
+			],
+		]);
+		QueryHelper::joinForSort($dataProvider,['model'=>'type','type'=>'type']);
 
-        $dataProvider = new ActiveDataProvider([
-            'query' => $query,
-	        'pagination' => [
-		        'pageSize'=>100
-	        ],
-			'sort'=>$sort
-        ]);
-
-        $this->load($params);
-
-	    if (is_null($this->rest)||!strlen($this->rest)) $this->rest=1;
-	    
-        if (!$this->validate()) {
-            // uncomment the following line if you do not want to return any records when validation fails
-            // $query->where('0=1');
-            return $dataProvider;
-        }
+		$this->load($params);
+		if ($this->rest===null || $this->rest==='') $this->rest=1;
+		if (!$this->validate()) return $dataProvider;
+		QueryHelper::joinForFilter($query,$this,['model'=>'type']);
 
 		// Суммируем до соединения, иначе каждое перемещение повторится для каждого расхода.
 		$moved=Materials::find()
@@ -116,8 +93,8 @@ class MaterialsSearch extends Materials
 			->andFilterWhere(QueryHelper::querySearchNumberOrDate('materials.date',$this->date,
 				static fn($token,$column) => ['like',$column,trim($token)]));
 
-        return $dataProvider;
-    }
+		return $dataProvider;
+	}
 	
 	/**
 	 * @param $groups array

@@ -45,7 +45,7 @@ class SoftSearch extends Soft
     public function search(array $params)
     {
 		// В выдаче одна строка на продукт. Состав всех списков загружаем после пагинации.
-		$query=Soft::find()->joinWith('manufacturer')->with(['softLists','comps','licGroups','licItems']);
+		$query=Soft::find()->with(['manufacturer','softLists','comps','licGroups','licItems']);
 		$dataProvider=new ActiveDataProvider([
 			'query'=>$query,
 			'sort'=>[
@@ -67,6 +67,8 @@ class SoftSearch extends Soft
 				'default'=>SORT_DESC,
 			];
 		}
+		// Название включает производителя. Для сортировки по счётчикам эта связь не нужна.
+		QueryHelper::joinForSort($dataProvider,['descr'=>'manufacturer','manufacturers_id'=>'manufacturer']);
 		// Считаем только выбранный показатель и учитываем каждую существующую ОС один раз.
 		foreach (array_intersect_key($countTables, $sort->getAttributeOrders()) as $attribute => $table) {
 			$counts = (new Query())->select(["$table.soft_id", 'total'=>'COUNT(DISTINCT comps.id)'])
@@ -83,6 +85,7 @@ class SoftSearch extends Soft
 			->andFilterWhere(['list_id'=>$this->soft_lists_ids]);
 		if ($members->where) $query->andWhere(['soft.id'=>$members]);
 
+		QueryHelper::joinForFilter($query,$this,['descr'=>'manufacturer']);
 		$query->andFilterWhere(['soft.id'=>$this->id,'soft.manufacturers_id'=>$this->manufacturers_id])
 			->andFilterWhere(['or like','CONCAT(manufacturers.name,soft.descr)',StringHelper::explode($this->descr,'|',true,true)])
 			->andFilterWhere(['or like','soft.comment',StringHelper::explode($this->comment,'|',true,true)])

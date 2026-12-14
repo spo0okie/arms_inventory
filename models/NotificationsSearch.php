@@ -45,13 +45,8 @@ class NotificationsSearch extends Notifications
 	 */
 	public function search($params)
 	{
-		//Запрос для данных (БЕЗ JOIN чтобы не ломалась пагинация)
+		// У записи один сотрудник. Фильтр по нему не требует отдельной выборки ID.
 		$query = Notifications::find()->with(['user']);
-
-		//запрос для фильтра (с JOIN чтобы фильтровать по связанным объектам)
-		$filter = Notifications::find()
-			->select('DISTINCT(notifications.id)')
-			->joinWith(['user']);
 
 		$dataProvider = new ActiveDataProvider([
 			'query' => $query,
@@ -66,13 +61,14 @@ class NotificationsSearch extends Notifications
 			return $dataProvider;
 		}
 
-		$filter->andFilterWhere([
+		QueryHelper::joinForFilter($query,$this,['objects'=>'user']);
+		$query->andFilterWhere([
 			'notifications.id' => $this->ids,
 			'notifications.user_id' => $this->user_id,
 			'notifications.attempts' => $this->attempts,
 		]);
 
-		$filter->andFilterWhere(['like', 'notifications.event_key', $this->event_key])
+		$query->andFilterWhere(['like', 'notifications.event_key', $this->event_key])
 			->andFilterWhere(['like', 'notifications.subject', $this->subject])
 			->andFilterWhere(['like', 'notifications.body', $this->body])
 			->andFilterWhere(['like', 'notifications.last_error', $this->last_error])
@@ -84,9 +80,6 @@ class NotificationsSearch extends Notifications
 				'IFNULL(users.Ename,"")',
 				'IFNULL(users.Email,"")',
 			], $this->objects));
-
-		// Подзапрос отбирает ID без размножения строк основной таблицы.
-		if ($filter->where) $query->andWhere(['in','notifications.id',$filter]);
 
 		return $dataProvider;
 	}

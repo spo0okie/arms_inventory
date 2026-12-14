@@ -43,8 +43,8 @@ class TechModelsSearch extends TechModels
      */
     public function search($params)
     {
-        //type.marker — жадная загрузка цветового маркера категории (issue #141)
-        $query = TechModels::find()->joinWith(['type.marker','manufacturer']);
+		// Тип задаёт первый ключ сортировки. Маркер нужен только для вывода.
+		$query=TechModels::find()->with(['type.marker','manufacturer']);
 
         QueryHelper::filterArchived($query,$this->archived);
 
@@ -61,13 +61,11 @@ class TechModelsSearch extends TechModels
 
         $this->load($params);
 
-        if (!$this->validate()) {
-            // uncomment the following line if you do not want to return any records when validation fails
-            // $query->where('0=1');
-            return $dataProvider;
-        }
+		if (!$this->validate()) return $dataProvider;
 
 
+		$query->joinWith('type',false);
+		QueryHelper::joinForFilter($query,$this,['name'=>'manufacturer']);
         $query->andFilterWhere(['or like', 'concat(`manufacturers`.`name`," ",`tech_models`.`name`)', \app\helpers\StringHelper::explode($this->name,'|',true,true)])
 	        ->andFilterWhere(['or like', '`tech_types`.`name`', \app\helpers\StringHelper::explode($this->type,'|',true,true)])
             ->andFilterWhere(['or like', 'tech_models.comment', \app\helpers\StringHelper::explode($this->comment,'|',true,true)]);

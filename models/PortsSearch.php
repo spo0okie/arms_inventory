@@ -2,9 +2,10 @@
 
 namespace app\models;
 
+use app\helpers\QueryHelper;
+use app\helpers\StringHelper;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
-use app\models\Ports;
 
 /**
  * PortsSearch represents the model behind the search form of `app\models\Ports`.
@@ -39,52 +40,36 @@ class PortsSearch extends Ports
      *
      * @return ActiveDataProvider
      */
-    public function search($params,$columns=null)
-    {
-        $query = Ports::find()
-			// Для фильтров оставляем разные имена двух устройств, для вывода грузим видимые связи.
-			->joinWith(['tech','linkTech port_linked_techs'],false)
-			->with($this->attributesJoins($columns));
-	
-		$dataProvider = new ActiveDataProvider([
-			'query' => $query,
-			'pagination' => ['pageSize' => 100,],
-			'sort'=> [
-				//'defaultOrder' => ['domains_id'=>SORT_ASC],
-				'attributes'=>[
-					'name'=>[
-						'asc'=>['ports.name'=>SORT_ASC],
-						'desc'=>['ports.name'=>SORT_DESC],
-					],
-					'techs_id'=>[
-						'asc'=>['techs.num'=>SORT_ASC],
-						'desc'=>['techs.num'=>SORT_DESC],
-					],
-					'comment'=>[
-						'asc'=>['ports.comment'=>SORT_ASC],
-						'desc'=>['ports.comment'=>SORT_DESC],
-					],
-				]
-			]
+	public function search($params,$columns=null): ActiveDataProvider
+	{
+		$query=Ports::find()->with($this->attributesJoins($columns));
+		$dataProvider=new ActiveDataProvider([
+			'query'=>$query,
+			'pagination'=>['pageSize'=>100],
+			'sort'=>[
+				'defaultOrder'=>['id'=>SORT_ASC],
+				'attributes'=>QueryHelper::stableSortAttributes([
+					'id'=>'ports.id',
+					'name'=>'ports.name',
+					'techs_id'=>'techs.num',
+					'comment'=>'ports.comment',
+				],'ports.id'),
+			],
 		]);
+		QueryHelper::joinForSort($dataProvider,['techs_id'=>'tech']);
+		$this->load($params);
+		if (!$this->validate()) return $dataProvider;
 
-        $this->load($params);
-
-        if (!$this->validate()) {
-            // uncomment the following line if you do not want to return any records when validation fails
-            // $query->where('0=1');
-            return $dataProvider;
-        }
-
-        $query
-			->andFilterWhere(['or like', 'ports.name', \app\helpers\StringHelper::explode($this->name,'|',true,true)])
-			->andFilterWhere(['or like', 'techs.num', \app\helpers\StringHelper::explode($this->techs_id,'|',true,true)])
+		// Концы соединения могут фильтроваться одновременно. У каждого своё имя таблицы.
+		QueryHelper::joinForFilter($query,$this,['techs_id'=>'tech','link_techs_id'=>'linkTech port_linked_techs']);
+		$query
+			->andFilterWhere(['or like', 'ports.name', StringHelper::explode($this->name,'|',true,true)])
+			->andFilterWhere(['or like', 'techs.num', StringHelper::explode($this->techs_id,'|',true,true)])
 			->andFilterWhere(['or',
-				['or like', 'port_linked_techs.num', \app\helpers\StringHelper::explode($this->link_techs_id,'|',true,true)],
-				['or like', 'port_linked_ports.name', \app\helpers\StringHelper::explode($this->link_techs_id,'|',true,true)],
+				['or like', 'port_linked_techs.num', StringHelper::explode($this->link_techs_id,'|',true,true)],
+				['or like', 'port_linked_ports.name', StringHelper::explode($this->link_techs_id,'|',true,true)],
 			])
-            ->andFilterWhere(['or like', 'ports.comment', \app\helpers\StringHelper::explode($this->comment,'|',true,true)]);
-
-        return $dataProvider;
-    }
+			->andFilterWhere(['or like', 'ports.comment', StringHelper::explode($this->comment,'|',true,true)]);
+		return $dataProvider;
+	}
 }

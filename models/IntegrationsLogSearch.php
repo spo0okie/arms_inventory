@@ -28,12 +28,12 @@ class IntegrationsLogSearch extends IntegrationsLog
 
 	/**
 	 * @param array $params
-	 * @param mixed $columns не используется (передаётся базовым actionIndex)
+	 * @param string[]|null $columns Видимые поля журнала.
 	 * @return ActiveDataProvider
 	 */
 	public function search($params, $columns = null)
 	{
-		$query = IntegrationsLog::find()->joinWith('user');
+		$query=IntegrationsLog::find()->with($this->attributesJoins($columns));
 
 		$dataProvider = new ActiveDataProvider([
 			'query' => $query,
@@ -47,6 +47,7 @@ class IntegrationsLogSearch extends IntegrationsLog
 			return $dataProvider;
 		}
 
+		QueryHelper::joinForFilter($query,$this,['users_id'=>'user']);
 		$query->andFilterWhere(['integrations_log.id' => $this->id]);
 		$query->andFilterWhere(['integrations_log.object_id' => $this->object_id]);
 		$query->andFilterWhere(['integrations_log.result' => $this->result]);

@@ -2,6 +2,7 @@
 
 namespace app\models;
 
+use app\helpers\QueryHelper;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
 use yii\data\ArrayDataProvider;
@@ -68,53 +69,42 @@ class NetVlansSearch extends NetVlans
      *
      * @return ActiveDataProvider
      */
-    public function search($params)
-    {
-        $query = NetVlans::find()
-		//.marker — жадная загрузка цветового маркера домена (issue #141)
-		->joinWith(['netDomain.marker','globalVlan']);
-
-        $vlanName = "CONCAT(".static::inheritedSql('name').", ' (', net_vlans.vlan, ')')";
-		$vlanComment = static::inheritedSql('comment');
-        // add conditions that should always apply here
-
-        $dataProvider = new ActiveDataProvider([
-            'query' => $query,
-			'pagination' => ['pageSize' => 100,],
-			'sort'=> [
-				'defaultOrder' => ['name'=>SORT_ASC],
-				'attributes'=>[
-					'name'=>[
-						'asc'=>[$vlanName=>SORT_ASC],
-						'desc'=>[$vlanName=>SORT_DESC],
-					],
-					'vlan' => ['asc' => ['net_vlans.vlan' => SORT_ASC], 'desc' => ['net_vlans.vlan' => SORT_DESC]],
-					'domain_id'=>[
-						'asc'=>['net_domains.name'=>SORT_ASC],
-						'desc'=>['net_domains.name'=>SORT_DESC],
-					],
-					'comment' => ['asc' => [$vlanComment => SORT_ASC], 'desc' => [$vlanComment => SORT_DESC]],
-				]
+	public function search($params): ActiveDataProvider
+	{
+		// Резерв даёт унаследованные значения. Маркер домена нужен только в ячейке.
+		$query=NetVlans::find()->with(['netDomain.marker','globalVlan']);
+		$relations=['name'=>'globalVlan','comment'=>'globalVlan','domain_id'=>'netDomain'];
+		$vlanName="CONCAT(".static::inheritedSql('name').", ' (', net_vlans.vlan, ')')";
+		$vlanComment=static::inheritedSql('comment');
+		$dataProvider=new ActiveDataProvider([
+			'query'=>$query,
+			'pagination'=>['pageSize'=>100],
+			'sort'=>[
+				'defaultOrder'=>['name'=>SORT_ASC],
+				'attributes'=>QueryHelper::stableSortAttributes([
+					'name'=>$vlanName,
+					'vlan'=>'net_vlans.vlan',
+					'domain_id'=>'net_domains.name',
+					'comment'=>$vlanComment,
+				],'net_vlans.id'),
 			],
-        ]);
+		]);
+		QueryHelper::joinForSort($dataProvider,$relations);
 
-        $this->load($params);
-
-        if (!$this->validate()) {
-			// Ошибочный фильтр не должен возвращать весь список или приводиться MySQL к числу.
+		$this->load($params);
+		if (!$this->validate()) {
 			$query->where('0=1');
-            return $dataProvider;
-        }
-
+			return $dataProvider;
+		}
+		QueryHelper::joinForFilter($query,$this,$relations);
 		if ($this->vlan !== null && $this->vlan !== '') {
 			[$start, $end] = VlanType::bounds($this->vlan);
 			$query->andWhere(['between', 'net_vlans.vlan', $start, $end]);
 		}
-        // grid filtering conditions
-        $query
+		$query
 			->andFilterWhere(['or like', $vlanName, \app\helpers\StringHelper::explode($this->name,'|',true,true)])
 			->andFilterWhere(['or like', 'net_domains.name', \app\helpers\StringHelper::explode($this->domain_id,'|',true,true)])
-            ->andFilterWhere(['or like', $vlanComment, \app\helpers\StringHelper::explode($this->comment,'|',true,true)]);
+			->andFilterWhere(['or like', $vlanComment, \app\helpers\StringHelper::explode($this->comment,'|',true,true)]);
 
 		// В основной выборке один VLAN занимает одно место, сколько бы сетей ни совпало.
 		$networks=\app\helpers\StringHelper::explode($this->networks_ids,'|',true,true);
@@ -123,9 +113,8 @@ class NetVlansSearch extends NetVlans
 				->where(['or like','concat(networks.text_addr,"/",networks.mask,"(",IFNULL(networks.name,""))',$networks]);
 			$query->andWhere(['in','net_vlans.id',$matching]);
 		}
-
-        return $dataProvider;
-    }
+		return $dataProvider;
+	}
 
 	/**
 	 * Строит список номеров в одном домене; свободные строки существуют только в памяти.

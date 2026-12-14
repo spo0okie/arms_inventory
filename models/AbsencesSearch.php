@@ -44,13 +44,8 @@ class AbsencesSearch extends Absences
 	 */
 	public function search($params)
 	{
-		//Запрос для данных (БЕЗ JOIN чтобы не ломалась пагинация)
+		// У записи один сотрудник. Фильтр по нему не требует отдельной выборки ID.
 		$query = Absences::find()->with(['user']);
-
-		//запрос для фильтра (с JOIN чтобы фильтровать по связанным объектам)
-		$filter = Absences::find()
-			->select('DISTINCT(absences.id)')
-			->joinWith(['user']);
 
 		$dataProvider = new ActiveDataProvider([
 			'query' => $query,
@@ -60,20 +55,17 @@ class AbsencesSearch extends Absences
 
 		$this->load($params);
 
-		if (!$this->validate()) {
-			// uncomment the following line if you do not want to return any records when validation fails
-			// $query->where('0=1');
-			return $dataProvider;
-		}
+		if (!$this->validate()) return $dataProvider;
 
-		$filter->andFilterWhere([
+		QueryHelper::joinForFilter($query,$this,['objects'=>'user']);
+		$query->andFilterWhere([
 			'absences.id' => $this->ids,
 			'absences.user_id' => $this->user_id,
 			'absences.type' => $this->type,
 			'absences.source' => $this->source,
 		]);
 
-		$filter->andFilterWhere(['like', 'absences.external_id', $this->external_id])
+		$query->andFilterWhere(['like', 'absences.external_id', $this->external_id])
 			->andFilterWhere(['like', 'absences.comment', $this->comment])
 			// Подстановки проверяют саму дату, обычные значения задают пересечение интервалов.
 			->andFilterWhere(QueryHelper::querySearchNumberOrDate('absences.date_from',$this->date_from,
@@ -81,9 +73,6 @@ class AbsencesSearch extends Absences
 			->andFilterWhere(QueryHelper::querySearchNumberOrDate('absences.date_to',$this->date_to,
 				static fn($token) => ['<=', 'absences.date_from', $token]))
 			->andFilterWhere(QueryHelper::querySearchString('IFNULL(users.Ename,"")', $this->objects));
-
-		// Подзапрос отбирает ID без размножения строк основной таблицы.
-		if ($filter->where) $query->andWhere(['in','absences.id',$filter]);
 
 		return $dataProvider;
 	}
