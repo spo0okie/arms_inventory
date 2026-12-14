@@ -1,5 +1,6 @@
 <?php
 
+use app\helpers\BackupExportHelper;
 use app\models\SoftTagDecision;
 use app\models\Tags;
 
@@ -16,6 +17,9 @@ use app\models\Tags;
 		'АРМ и ОС' => 'SELECT 1 FROM comps WHERE id=5 AND arm_id=5',
 		'Архив' => 'SELECT 1 FROM comps WHERE id=9001 AND archived=1',
 		'Песочницы' => 'SELECT COUNT(DISTINCT sandbox_id)=2 FROM comps WHERE id BETWEEN 9002 AND 9004',
+		'Доступность песочниц' => 'SELECT COUNT(*)=2 FROM sandboxes WHERE (id=1 AND network_accessible=0) OR (id=2 AND network_accessible=1)',
+		'Исключённый IP' => "SELECT 1 FROM comps c WHERE c.id=13 AND c.ip_ignore='192.168.0.1' AND c.ip LIKE '%192.168.0.1%' AND NOT EXISTS (SELECT 1 FROM ips_in_comps i JOIN net_ips n ON n.id=i.ips_id WHERE i.comps_id=c.id AND n.text_addr=c.ip_ignore)",
+		'Несколько сегментов одной ОС' => 'SELECT COUNT(DISTINCT n.segments_id)>=2 FROM ips_in_comps i JOIN net_ips a ON a.id=i.ips_id JOIN networks n ON n.id=a.networks_id WHERE i.comps_id=21',
 		'Виртуальные машины' => 'SELECT COUNT(*)=2 FROM comps WHERE id IN (9005,9006) AND platform_id=9002',
 		'Завершение сеансов' => 'SELECT COUNT(DISTINCT end_type)=3 FROM login_journal WHERE end_type IN (1,4,101) AND end_time IS NOT NULL',
 		'Открытый сеанс' => 'SELECT 1 FROM login_journal WHERE id=9004 AND end_time IS NULL',
@@ -46,6 +50,9 @@ use app\models\Tags;
 		'Доступ по расписанию' => 'SELECT 1 FROM acls a JOIN schedules_entries e ON e.schedule_id=a.schedules_id WHERE a.schedules_id=6 AND a.comps_id=19',
 		'Составной регламент' => 'SELECT 1 FROM maintenance_reqs_in_reqs WHERE reqs_id=2 AND includes_id=1',
 		'Работы по регламенту' => 'SELECT 1 FROM maintenance_reqs_in_jobs WHERE reqs_id=1 AND jobs_id=1',
+		'Дерево заданий резервного копирования' => 'SELECT COUNT(*)=2 FROM maintenance_jobs WHERE id IN (2,3) AND parent_id=1',
+		'Перемещение партии' => 'SELECT 1 FROM materials a JOIN materials b ON b.parent_id=a.id WHERE a.id=3 AND b.id=4 AND a.places_id<>b.places_id AND a.count=b.count',
+		'Возврат кабеля' => 'SELECT 1 FROM materials_usages WHERE materials_id=2 AND count=-2 AND techs_id=41',
 		'Срочная лицензия' => 'SELECT 1 FROM lic_items WHERE id=9001 AND active_to IS NOT NULL',
 		'Назначения лицензии' => 'SELECT 1 FROM lic_items_in_comps c JOIN lic_items_in_users u USING (lic_items_id) WHERE c.lic_items_id=9002',
 		'Ключ на ОС' => 'SELECT 1 FROM lic_keys_in_comps WHERE lic_keys_id=1 AND comps_id=3',
@@ -55,6 +62,59 @@ use app\models\Tags;
 		'Журнал интеграций' => "SELECT COUNT(DISTINCT result)=3 FROM integrations_log WHERE result IN ('ok','error','run')",
 	];
 	$missing = [];
+	// Пустая конфигурация экспорта допустима в рабочей БД, но не показывает функцию на DEMO.
+	$jobs = BackupExportHelper::exportJobs(\app\models\MaintenanceJobs::findAll([9900,9901]));
+	$policy = BackupExportHelper::retentionPolicy($jobs);
+	$tapes = BackupExportHelper::tapeJobs($jobs);
+	if (($policy[0]['retentionPolicy'] ?? []) != ['days'=>7, 'months'=>3]
+		|| ($tapes[0]['folders'] ?? []) !== ['Docs\\Server01']) {
+		$missing[] = 'Экспорт политики хранения и заданий на ленту';
+	}
+	// Проверяем результат расчёта в приложении, включая отрицательные движения.
+	if (\app\models\Materials::findOne(2)?->rest != 292 || \app\models\Materials::findOne(3)?->rest !== 0) {
+		$missing[] = 'Остатки после возврата и перемещения';
+	}
+	$server = \app\models\Comps::findOne(17);
+	if (!$server || array_column($server->unsatisfiedMaintenanceReqs, 'id') != [9800]
+		|| !$server->backupReqs || $server->unsatisfiedBackupReqs) {
+		$missing[] = 'Обслуживание ОС отдельно от резервного копирования';
+	}
+	// Контроль поставки зависит и от статуса оплаты, и от фактического количества.
+	$service = \app\models\Services::findOne(1);
+	if ($service?->firstUnpaid !== '2026-10-12' || array_sum($service->totalUnpaid) != 24400) {
+		$missing[] = 'Долг услуги по дочернему счёту';
+	}
+	foreach ([9800=>\app\models\Contracts::DELIVERY_PAYMENT_WAIT, 3=>\app\models\Contracts::DELIVERY_INCOMPLETE,
+		4=>\app\models\Contracts::DELIVERY_COMPLETE, 1=>\app\models\Contracts::DELIVERY_NONE] as $id=>$state) {
+		if (\app\models\Contracts::findOne($id)?->deliveryState !== $state) $missing[] = 'Поставка по документу ' . $id;
+	}
+	$deferred = \app\models\Users::findOne(9600);
+	$expired = \app\models\Users::findOne(9601);
+	if (!$deferred?->Uvolen || $deferred->resigned || !$expired?->resigned || !$expired->resign_defer) {
+		$missing[] = 'Действующая и истёкшая отсрочки увольнения';
+	}
+	// Общая сигнатура разрешений должна объединять только две ОС из расписания 8.
+	$resources = array_column(\app\models\Acls::findOne(3)?->groupMembers() ?? [], 'comps_id');
+	sort($resources);
+	if ($resources != [5,40]) $missing[] = 'Группа ресурсов временного доступа';
+
+	// Наличие правила без совпавшего пакета не позволяет показать его в карточке тега.
+	$packages = Tags::findOne(9700)?->taggedInstallations() ?? [];
+	ksort($packages);
+	if (array_keys($packages) !== range(9700,9704)) $missing[] = 'Ветки пакетов и ограничение по выпуску ОС';
+	foreach (['semver','deb-full','rpm','debian','ubuntu'] as $offset=>$format) {
+		$id = 9700 + $offset;
+		$rule = \app\models\SoftVersionTagRule::findOne($id);
+		$versions = $packages[$id][9700]['versions'] ?? [];
+		$os = \app\models\Comps::findOne($id)?->os;
+		if ($rule?->format !== $format || !$os || !$versions || !$rule->matches(reset($versions), $os)) {
+			$missing[] = 'Сравнение версий ' . $format;
+		}
+	}
+	$control = \app\models\Comps::findOne(9705);
+	if (!$control || $control->raw_soft !== \app\models\Comps::findOne(9703)?->raw_soft) {
+		$missing[] = 'Одинаковый пакет в Debian 12 и 13';
+	}
 	// Дочерние карточки должны получить родительский тег без прямой привязки.
 	foreach ([\app\models\Services::findOne(4), \app\models\OrgStruct::findOne(9001)] as $child) {
 		if (!in_array(9401, array_column($child?->tags ?? [], 'id'))) {
