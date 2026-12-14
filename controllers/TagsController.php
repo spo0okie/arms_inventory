@@ -2,9 +2,12 @@
 
 namespace app\controllers;
 
+use app\generation\ModelFactory;
 use app\models\Tags;
 use app\models\Comps;
+use app\models\SoftHits;
 use app\models\SoftTagDecision;
+use app\models\SoftVersionTagRule;
 use app\models\TagsSearch;
 use Yii;
 use yii\web\NotFoundHttpException;
@@ -60,5 +63,29 @@ class TagsController extends ArmsBaseController
 			'model'=>$model, 'tag'=>$tag, 'comp'=>Comps::findOne($compId),
 			'product'=>$product['name'], 'returnUrl'=>$returnUrl,
 		]);
+	}
+
+	/** Проверяет форму решения, сохранение и отказ для версии вне правила тега. */
+	public function testDecision(): array
+	{
+		// Собственная установка не зависит от наполнения DEMO и других сценариев CRUD.
+		$version = '1.2';
+		$tag = ModelFactory::create(Tags::class, ['empty'=>true, 'overrides'=>[
+			'archived'=>0, 'status_set'=>array_key_first(SoftTagDecision::SETS),
+		]]);
+		$hit = ModelFactory::create(SoftHits::class, ['empty'=>true, 'overrides'=>[
+			'hits'=>json_encode(['packages'=>[['version'=>$version], ['version'=>'2.0']]], JSON_THROW_ON_ERROR),
+		]]);
+		ModelFactory::create(SoftVersionTagRule::class, ['overrides'=>[
+			'tag_id'=>$tag->id, 'soft_ids'=>[$hit->soft_id], 'format'=>'numeric',
+			'conditions'=>json_encode(['full'=>['op'=>'=', 'value'=>$version]], JSON_THROW_ON_ERROR),
+		]]);
+		$params = ['tagId'=>$tag->id, 'compId'=>$hit->comp_id, 'softId'=>$hit->soft_id, 'from'=>'comps'];
+		return [
+			['name'=>'form', 'GET'=>$params + ['version'=>$version]],
+			['name'=>'save', 'GET'=>$params + ['version'=>$version],
+				'POST'=>['SoftTagDecision'=>['status'=>'in_progress']], 'response'=>302],
+			['name'=>'outside rule', 'GET'=>$params + ['version'=>'2.0'], 'response'=>404],
+		];
 	}
 }
