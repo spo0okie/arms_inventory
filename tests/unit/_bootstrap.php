@@ -12,3 +12,4 @@ require_once __DIR__ . '/../../helpers/StringHelper.php';
 // Схема и демо-справочники нужны до data provider; CRUD-тесты создают свои модели.
 Helper\Yii2::initFromFileName('test-console.php');
 Helper\Database::loadSqlDump();
+require __DIR__ . '/../_data/check-demo.php';
