@@ -90,7 +90,7 @@ class CollationConsistencyTest extends Unit
 	}
 
 	/**
-	 * Все строковые столбцы должны быть в каноничной коллации и charset.
+	 * Проверяем каноничную коллацию и точный список регистрозависимых ключей.
 	 * Именно расхождение здесь и приводит к 1267 в CONCAT-поиске.
 	 */
 	public function testAllStringColumnsUseCanonicalCollation()
@@ -111,15 +111,16 @@ class CollationConsistencyTest extends Unit
 			[':db' => $db, ':coll' => self::COLLATION]
 		)->queryAll();
 
-		$offenders = array_map(
-			fn($r) => "{$r['tbl']}.{$r['col']} = {$r['charset']}/{$r['coll']}",
-			$rows
-		);
-
-		$this->assertSame([], $offenders, $this->report(
-			count($offenders) . " столбц(ов) с неканоничной коллацией (ожидается " . self::COLLATION . "):",
-			$offenders
-		));
+		// Версия входит в уникальный ключ решения. Регистр важен и при чтении его истории.
+		$actual = [];
+		foreach ($rows as $row) {
+			$actual[$row['tbl'].'.'.$row['col']] = $row['charset'].'/'.$row['coll'];
+		}
+		ksort($actual);
+		$this->assertSame([
+			'soft_tag_decisions.version' => 'utf8mb4/utf8mb4_bin',
+			'soft_tag_decisions_history.version' => 'utf8mb4/utf8mb4_bin',
+		], $actual, 'Все прочие строковые столбцы должны использовать '.self::COLLATION);
 	}
 
 	/**

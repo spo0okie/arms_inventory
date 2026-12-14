@@ -22,7 +22,7 @@ $this->title = 'Обработка установки ПО';
 <?php endif ?>
 <?php $form = ActiveForm::begin() ?>
 <?= $form->errorSummary($model) ?>
-<?= $form->field($model, 'status')->dropDownList(array_map(static fn($status)=>$status['label'], SoftTagDecision::STATUSES)) ?>
+<?= $form->field($model, 'status')->dropDownList($model->getAttributeData('status')['fieldList']) ?>
 <?= $form->field($model, 'comment')->textarea(['rows'=>4]) ?>
 <?= Html::submitButton('Сохранить', ['class'=>'btn btn-success']) ?>
 <?= Html::a('Отмена', $returnUrl, ['class'=>'btn btn-secondary']) ?>

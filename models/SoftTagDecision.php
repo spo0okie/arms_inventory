@@ -2,6 +2,9 @@
 
 namespace app\models;
 
+use app\generation\context\AttributeContext;
+use app\generation\context\GenerationContext;
+use app\generation\ModelFactory;
 use app\models\base\ArmsModel;
 
 /** Решение администратора по конкретной версии продукта на ОС.
@@ -39,6 +42,23 @@ class SoftTagDecision extends ArmsModel
 		return 'soft_tag_decisions';
 	}
 
+	/** Назначение решения в справке по модели. */
+	public static function modelDescription(): string
+	{
+		return 'Статус обработки и обоснование решения по тегу для конкретной версии ПО на одной ОС.';
+	}
+
+	/** Фабрика заполняет ключ установки отдельно от полей, доступных форме. */
+	public function afterGenerate(GenerationContext $context, array $options = []): void
+	{
+		parent::afterGenerate($context, $options);
+		// В рабочем приложении эти поля задаёт контроллер. Явные значения теста сохраняем.
+		foreach (['tag_id','comp_id','soft_id','version'] as $attribute) {
+			if (array_key_exists($attribute, $options['overrides'] ?? [])) continue;
+			ModelFactory::generateAttribute(new AttributeContext($attribute, $this, $context, required:true));
+		}
+	}
+
 	/** Сохраняет решение вместе с записью истории. */
 	public function transactions()
 	{
@@ -62,8 +82,11 @@ class SoftTagDecision extends ArmsModel
 		return array_merge(parent::attributeData(), [
 			'tag_id'=>['Тег'], 'comp_id'=>['ОС'], 'soft_id'=>['ПО'],
 			'version'=>['Версия', 'typeClass'=>\app\types\StringType::class],
-			'status'=>['Статус', 'typeClass'=>\app\types\TagValueType::class],
-			'comment'=>['Обоснование', 'typeClass'=>\app\types\TextType::class],
+			'status'=>['Статус', 'typeClass'=>\app\types\ChoiceType::class,
+				'fieldList'=>array_map(static fn($status)=>$status['label'], self::STATUSES),
+				'hint'=>'В списке необработанных установок остаются статусы «Не обработано» и «В работе».'],
+			'comment'=>['Обоснование', 'typeClass'=>\app\types\TextType::class,
+				'hint'=>'Укажите причину решения и принятые меры для этой версии ПО на данной ОС.'],
 		]);
 	}
 

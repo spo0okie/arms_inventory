@@ -162,7 +162,8 @@ class Tags extends ArmsModel
     public function attributeData()
     {
         return array_merge(parent::attributeData(), [
-			'status_set'=>['Набор статусов', 'typeClass'=>\app\types\TagValueType::class,
+			'status_set'=>['Набор статусов', 'typeClass'=>\app\types\ChoiceType::class,
+				'fieldList'=>SoftTagDecision::SETS, 'placeholder'=>'Без статусов',
 				'hint'=>'Обработка установок ПО, подходящих под правила этого тега.'],
             'name' => [
                 'label' => 'Название',
