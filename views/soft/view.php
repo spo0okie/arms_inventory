@@ -5,6 +5,7 @@ use app\components\HistoryWidget;
 use app\components\ModelFieldWidget;
 use app\components\TabsWidget;
 use app\models\LicGroups;
+use app\models\SoftTagDecision;
 use yii\helpers\Html;
 use yii\widgets\DetailView;
 
@@ -37,6 +38,12 @@ $this->params['headerContent']=$this->render('header',['model'=>$model]);
 $badge='<span class="badge rounded-pill p-1 m-1 bg-warning">';
 
 $tabs=[];
+// Решения подгружаем только для тегов с включённым набором статусов.
+$statusTags = [];
+foreach ($versionRules as $rule) {
+	if ($rule->tag?->status_set) $statusTags[$rule->tag_id] = $rule->tag_id;
+}
+$decisions = $statusTags ? SoftTagDecision::forInstallations(['soft_id'=>$model->id, 'tag_id'=>$statusTags]) : [];
 $tabs[]=[
 	'id'=>'hits',
 	// Учитываем все ОС по текущим фильтрам, включая следующие страницы таблицы.
@@ -51,7 +58,26 @@ $tabs[]=[
 		'columns' => array_merge(include Yii::getAlias('@app').'/views/comps/columns.php', [
 			'versionTags'=>[
 				'label'=>'Теги установки','format'=>'raw','filter'=>false,
-				'value'=>static fn($comp)=>\app\components\TagsWidget::widget(['tags'=>$searchModel->versionTags($comp->id, $versionRules)]),
+				'contentOptions'=>['class'=>'text-wrap text-break'],
+				'headerOptions'=>['style'=>'width:21%'],
+				'value'=>function ($comp) use ($searchModel, $versionRules, $decisions, $model) {
+					$tags = $searchModel->versionTags($comp->id, $versionRules, $versions);
+					$lines = [];
+					foreach ($tags as $tag) {
+						$line = $tag->renderItem($this);
+						if ($tag->status_set) {
+							foreach ($versions[$tag->id] as $version) {
+								$line .= '<br>'.Html::encode($version).' '.$this->render('/tags/_decision', [
+									'tagId'=>$tag->id, 'compId'=>$comp->id, 'softId'=>$model->id,
+									'version'=>$version, 'from'=>'soft',
+									'decision'=>$decisions[$tag->id][$comp->id][$model->id][$version] ?? null,
+								]);
+							}
+						}
+						$lines[] = $line;
+					}
+					return implode(' ', $lines);
+				},
 			],
 			'installedVersion'=>[
 				'label'=>'Версия пакета',

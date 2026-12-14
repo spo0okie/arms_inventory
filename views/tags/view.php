@@ -3,6 +3,7 @@
 use app\components\DynaGridWidget;
 use app\components\TabsWidget;
 use app\models\Comps;
+use app\models\SoftTagDecision;
 use yii\data\ActiveDataProvider;
 use yii\helpers\Html;
 
@@ -15,7 +16,9 @@ $this->params['tabsParams'] = ['cookieName'=>'tags-view-tab-'.$model->id];
 $ruleContext = ['tagId'=>$model->id];
 $softItemOptions = ['static_view'=>true];
 $tabs = [];
-$installations = $model->taggedInstallations();
+$decisions = $model->status_set ? SoftTagDecision::forInstallations(['tag_id'=>$model->id]) : [];
+$pending = $model->status_set && Yii::$app->request->get('pending') === '1';
+$installations = $model->taggedInstallations(excludeProcessed: $pending ? $decisions : []);
 foreach ([
 	'services'=>[
 		'Сервисы',
@@ -58,20 +61,38 @@ foreach ([
 		// В одной строке ОС перечисляем все продукты, версии которых получили этот тег.
 		$columns['product'] = [
 			'label'=>'Продукт', 'format'=>'raw', 'filter'=>false,
-			'value'=>static function (Comps $comp) use ($installations) {
+			// Статусы и ссылки на журнал должны оставаться доступными в узкой колонке.
+			'contentOptions'=>['class'=>'text-wrap text-break'],
+			'headerOptions'=>['style'=>'width:24%'],
+			'value'=>function (Comps $comp) use ($installations, $model, $decisions) {
 				$lines = [];
 				foreach ($installations[$comp->id] as $productId=>$product) {
+					$versions = [];
+					foreach ($product['versions'] as $version) {
+						$versions[] = Html::encode($version).($model->status_set ? ' '.$this->render('_decision', [
+							'tagId'=>$model->id, 'compId'=>$comp->id, 'softId'=>$productId,
+							'version'=>$version, 'from'=>'tags',
+							'decision'=>$decisions[$model->id][$comp->id][$productId][$version] ?? null,
+						]) : '');
+					}
 					$lines[] = Html::a(Html::encode($product['name']), ['/soft/view', 'id'=>$productId])
-						.' '.Html::encode(implode(', ', $product['versions']));
+						.($model->status_set ? '<br>'.implode('<br>', $versions) : ' '.implode(', ', $versions));
 				}
 				return implode('<br>', $lines);
 			},
 		];
 	}
+	$filter = '';
+	if ($id === 'soft' && $model->status_set) {
+		// Фильтруем версии до подсчёта ОС и разбиения списка на страницы.
+		$filter = Html::a($pending ? 'Все совпадения' : 'Требуют внимания',
+			['/tags/view','id'=>$model->id,'pending'=>$pending ? null : 1],
+			['class'=>'btn btn-outline-primary mb-2']);
+	}
 	$tabs[] = [
 		'id'=>$id,
 		'label'=>$label.TabsWidget::badgeStart.$count.TabsWidget::badgeEnd,
-		'content'=>DynaGridWidget::widget([
+		'content'=>$filter.DynaGridWidget::widget([
 			'id'=>$id === 'soft' ? 'tags-installations-list' : 'tags-'.$id.'-list',
 			'model'=>new $modelClass(),
 			'columns'=>$columns,

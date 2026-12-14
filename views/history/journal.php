@@ -23,8 +23,14 @@ $masterClass=get_class($master);
 $classTitle=$class::$title;
 $classView=Inflector::camel2id(StringHelper::className($masterClass));
 
-$this->params['breadcrumbs'][] = ['label' => $masterClass::$titles, 'url' => [$classView.'/index']];
-$this->params['breadcrumbs'][] = ['label' => $master->name, 'url' => [$classView.'/view','id'=>$master->id]];
+// Правила и решения открываются в контексте тега, отдельной карточки у них нет.
+if ($master instanceof \app\models\SoftTagDecision || $master instanceof \app\models\SoftVersionTagRule) {
+	$this->params['breadcrumbs'][] = ['label'=>'Теги', 'url'=>['/tags/index']];
+	$this->params['breadcrumbs'][] = ['label'=>'Тег #'.$master->tag_id, 'url'=>['/tags/view','id'=>$master->tag_id]];
+} else {
+	$this->params['breadcrumbs'][] = ['label' => $masterClass::$titles, 'url' => [$classView.'/index']];
+	$this->params['breadcrumbs'][] = ['label' => $master->name, 'url' => [$classView.'/view','id'=>$master->id]];
+}
 $this->params['breadcrumbs'][] = ['label' => 'История изменений'];
 
 //режим отображения: карточки изменений (issue #194) либо прежний табличный

@@ -23,6 +23,7 @@ use yii\db\Query;
 class SoftVersionTagRule extends ArmsModel
 {
 	public static $title = 'Правило тегирования версий';
+	public static $nameAttr = 'id';
 	public static $titles = 'Правила тегирования версий';
 	public static $addButtonText = 'Добавить правило';
 
@@ -66,6 +67,8 @@ class SoftVersionTagRule extends ArmsModel
 	{
 		if (!parent::beforeDelete()) return false;
 		$this->previousProductIds = $this->storedProductIds();
+		// В журнал удаления должны попасть связи до каскадной очистки.
+		$this->soft_ids = $this->previousProductIds;
 		return true;
 	}
 
@@ -188,15 +191,18 @@ class SoftVersionTagRule extends ArmsModel
 	}
 
 	/** Собирает действующие теги по версиям пакетов одной установки. */
-	public static function matchingTags(array $rules, array $packages, string $os): array
+	public static function matchingTags(array $rules, array $packages, string $os, ?array &$versions=null): array
 	{
 		$tags = [];
+		$versions = [];
+		$installed = array_unique(array_column($packages, 'version'));
 		foreach ($rules as $rule) {
-			if (!$rule->tag || $rule->tag->archived || isset($tags[$rule->tag_id])) continue;
-			foreach ($packages as $package) {
-				if ($rule->matches($package['version'], $os)) {
+			if (!$rule->tag || $rule->tag->archived) continue;
+			foreach ($installed as $version) {
+				if ($rule->matches($version, $os)) {
 					$tags[$rule->tag_id] = $rule->tag;
-					break;
+					// Несколько правил могут совпасть с одной версией.
+					$versions[$rule->tag_id][$version] = $version;
 				}
 			}
 		}
@@ -266,12 +272,12 @@ class SoftVersionTagRule extends ArmsModel
 			->select(['rule.tag_id','products.soft_id'])->distinct();
 	}
 
-	/** Удаляет правила тега и пересчитывает каждый затронутый продукт один раз. */
+	/** Удаляет правила через модель, чтобы каждое удаление попало в журнал. */
 	public static function deleteForTag(int $tagId): void
 	{
-		$productIds = static::tagProductsQuery()->select('products.soft_id')->where(['rule.tag_id'=>$tagId])->column();
-		static::deleteAll(['tag_id'=>$tagId]);
-		foreach ($productIds as $softId) Soft::rescanInstallations($softId);
+		foreach (static::findAll(['tag_id'=>$tagId]) as $rule) {
+			if (!$rule->delete()) throw new \RuntimeException('Не удалось удалить правило тега.');
+		}
 	}
 
 	/** Ограничивает выборку правил привязками к указанному продукту. */

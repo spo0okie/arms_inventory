@@ -20,6 +20,7 @@ use yii\helpers\Inflector;
  * @property int $usage_count Количество использований
  * @property bool $archived Признак архивирования
  * @property bool $inheritable Признак наследования дочерними объектами
+ * @property string|null $status_set Набор статусов установки ПО
  * @property string $created_at Дата создания
  * @property string $updated_at Дата последнего изменения
  * @property string $updated_by Автор последних изменений
@@ -32,13 +33,16 @@ class Tags extends ArmsModel
 	public static string $listWrapMode='wrap';
 
 	/** Собирает обнаруженные продукты и подходящие версии по ОС для вкладки «ПО». */
-	public function taggedInstallations(): array
+	public function taggedInstallations(?int $compId=null, ?int $softId=null, array $excludeProcessed=[]): array
 	{
 		if ($this->archived) return [];
 		$rulesByProduct = [];
 		$names = [];
 		foreach ($this->getVersionRules()->with('soft.manufacturer')->all() as $rule) {
+			// Для совпадений используем тот же алгоритм, что и в карточке продукта.
+			$rule->populateRelation('tag', $this);
 			foreach ($rule->soft as $product) {
+				if ($softId !== null && (int)$product->id !== $softId) continue;
 				$rulesByProduct[$product->id][] = $rule;
 				$names[$product->id] = $product->name;
 			}
@@ -48,19 +52,17 @@ class Tags extends ArmsModel
 			->innerJoin('comps', 'comps.id = soft_hits.comp_id')
 			->select(['comp_id', 'soft_id', 'hits', 'os'])
 			->where(['soft_id'=>array_keys($rulesByProduct)])
+			->andFilterWhere(['comp_id'=>$compId])
 			->andWhere(['not', ['hits'=>null]])->orderBy(['soft_id'=>SORT_ASC]);
 		foreach ($hits->each() as $hit) {
 			$productId = $hit['soft_id'];
 			$packages = json_decode($hit['hits'], true)['packages'] ?? [];
-			foreach (array_unique(array_column($packages, 'version')) as $version) {
-				// Несколько правил могут назначить один тег одной и той же версии продукта.
-				foreach ($rulesByProduct[$productId] as $rule) {
-					if ($rule->matches($version, $hit['os'] ?? '')) {
-						$result[$hit['comp_id']][$productId]['name'] = $names[$productId];
-						$result[$hit['comp_id']][$productId]['versions'][$version] = $version;
-						break;
-					}
-				}
+			SoftVersionTagRule::matchingTags($rulesByProduct[$productId], $packages, $hit['os'] ?? '', $versions);
+			foreach ($versions[$this->id] ?? [] as $version) {
+				$decision = $excludeProcessed[$this->id][$hit['comp_id']][$productId][$version] ?? null;
+				if ($decision && SoftTagDecision::STATUSES[$decision->status]['processed']) continue;
+				$result[$hit['comp_id']][$productId]['name'] = $names[$productId];
+				$result[$hit['comp_id']][$productId]['versions'][$version] = $version;
 			}
 		}
 		return $result;
@@ -87,8 +89,11 @@ class Tags extends ArmsModel
     /** @var string Атрибут, который считается именем модели */
     public static $nameAttr = 'name';
     
-    /** @var string История изменений НЕ требуется согласно ТЗ */
-    protected $historyClass = null;
+	/** Сохраняет тег и изменения связанных правил вместе с журналами. */
+	public function transactions()
+	{
+		return [self::SCENARIO_DEFAULT=>self::OP_ALL];
+	}
     
     /**
      * Схема связей модели согласно AttributeLinksModelTrait
@@ -129,6 +134,8 @@ class Tags extends ArmsModel
     {
         return [
             [['name', 'color'], 'required'],
+			['status_set','default','value'=>null],
+			['status_set','in','range'=>array_keys(SoftTagDecision::SETS)],
             [['name'], 'string', 'max' => 32],
             [['name'], 'trim'],
             [['slug'], 'string', 'max' => 48],
@@ -155,6 +162,8 @@ class Tags extends ArmsModel
     public function attributeData()
     {
         return array_merge(parent::attributeData(), [
+			'status_set'=>['Набор статусов', 'typeClass'=>\app\types\TagValueType::class,
+				'hint'=>'Обработка установок ПО, подходящих под правила этого тега.'],
             'name' => [
                 'label' => 'Название',
                 'hint' => 'Название тега (до 32 символов)',

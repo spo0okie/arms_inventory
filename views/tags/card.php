@@ -24,6 +24,12 @@ $textColor = $model->getTextColor();
 				'hideUndeletable'=>false,
 			]) ?>
 		</h1>
+		<?php if (!$static_view): ?>
+			<?= \app\components\HistoryWidget::widget(['model'=>$model]) ?>
+		<?php endif ?>
+		<?php if ($model->status_set): ?>
+			<div><?= \yii\helpers\Html::encode(\app\models\SoftTagDecision::SETS[$model->status_set]) ?></div>
+		<?php endif ?>
 
 		<?= ModelFieldWidget::widget([
 			'model' => $model,

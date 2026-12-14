@@ -30,6 +30,7 @@ use yii\helpers\Html;
 
 
 
+    <?= $form->field($model, 'status_set')->dropDownList(\app\models\SoftTagDecision::SETS, ['prompt'=>'Без статусов']) ?>
     <?= $form->field($model, 'inheritable') ?>
     <?= $form->field($model, 'archived')->checkbox() ?>
 
