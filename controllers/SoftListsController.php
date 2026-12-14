@@ -2,6 +2,7 @@
 
 namespace app\controllers;
 
+use app\helpers\QueryHelper;
 use app\models\SoftSearch;
 use Yii;
 use app\models\SoftLists;
@@ -27,8 +28,8 @@ class SoftListsController extends ArmsBaseController
     public function actionView(int $id)
     {
 		$searchModel = new SoftSearch();
-		$searchModel->soft_lists_ids=[$id];
-		$dataProvider = $searchModel->search(Yii::$app->request->queryParams);
+		// В карточке задан один список, хотя программа может входить в несколько.
+		$dataProvider=QueryHelper::searchInContext($searchModel,Yii::$app->request->queryParams,['soft_lists_ids'=>$id]);
     	
         return $this->render('view', [
 			'searchModel' => $searchModel,

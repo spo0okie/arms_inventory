@@ -3,7 +3,7 @@
 namespace app\controllers;
 
 use app\components\llm\LlmClient;
-use app\helpers\ArrayHelper;
+use app\helpers\QueryHelper;
 use app\models\CompsSearch;
 use app\models\LicGroupsSearch;
 use Yii;
@@ -39,8 +39,6 @@ class SoftController extends ArmsBaseController
 		$showComponents = $request->get('showComponents');
 		$searchModel = new SoftSearch();
 		$allProducts = $searchModel->search($request->queryParams);
-		// Продукт может входить в несколько списков ПО, но в каталоге учитывается один раз.
-		$allProducts->query->distinct();
 
 		$withoutComponents = clone $allProducts;
 		$withoutComponents->query = clone $allProducts->query;
@@ -96,12 +94,11 @@ class SoftController extends ArmsBaseController
 	{
 		$searchModel = new CompsSearch(['scenario'=>CompsSearch::SCENARIO_INSTALLATIONS]);
 		// Переключатель «Архивные» в шапке управляет и выборкой ОС на вкладке обнаружений.
-		$dataProvider = $searchModel->search(ArrayHelper::recursiveOverride(Yii::$app->request->queryParams, [
-			'CompsSearch'=>['linkedSoft_ids'=>$id, 'archived'=>Yii::$app->request->get('showArchived', false)],
-		]));
-		
-		$licSearchModel = new LicGroupsSearch();
-		$licProvider = $licSearchModel->search(ArrayHelper::recursiveOverride(Yii::$app->request->queryParams,['LicGroupsSearch'=>['soft_ids'=>$id]]));
+		$params=Yii::$app->request->queryParams;
+		$dataProvider=QueryHelper::searchInContext($searchModel,$params,[
+			'linkedSoft_ids'=>$id,'archived'=>(bool)($params['showArchived']??false),
+		]);
+		$licProvider=QueryHelper::searchInContext(new LicGroupsSearch(),$params,['soft_ids'=>$id]);
 		
 		return $this->render('view', [
 			'model' => $this->findModel($id),

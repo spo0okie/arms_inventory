@@ -13,6 +13,32 @@ use yii\helpers\StringHelper;
 /** Условия фильтрации, разбор поисковых выражений и связи для сортировки списков. */
 class QueryHelper
 {
+	/**
+	 * Поиск во вложенной таблице. Обязательные поля задаёт контроллер карточки.
+	 * @param array $params Параметры запроса с пользовательскими фильтрами.
+	 * @param array $context Поля модели поиска из карточки, включая недоступные через load().
+	 * @param mixed ...$options Дополнительные аргументы search(), например раскладка и ID грида.
+	 */
+	public static function searchInContext(Model $search,array $params,array $context,...$options): ActiveDataProvider
+	{
+		$form=$search->formName();
+		// В запросе могут быть поля нескольких вкладок. Меняем только локальную копию своей формы.
+		$params[$form]=array_diff_key((array)($params[$form]??[]),$context);
+		$missing=false;
+		foreach ($context as $field=>$value) {
+			// andFilterWhere пропускает пустые значения. Ноль и false остаются значимыми.
+			if ($value===null || $value===[] || (is_string($value) && trim($value)==='')) $missing=true;
+			$search->$field=$value;
+		}
+		$provider=$search->search($params,...$options);
+		if ($missing || $search->hasErrors()) {
+			// При ошибке search() может вернуть весь каталог вместе с уже подсчитанным totalCount.
+			$provider->query->emulateExecution();
+			$provider->refresh();
+		}
+		return $provider;
+	}
+
 	/** Фильтр штатного переключателя для основной таблицы без псевдонима с полем archived. */
 	public static function filterArchived(ActiveQuery $query, ?bool $showArchived): void
 	{

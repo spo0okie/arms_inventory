@@ -2,6 +2,7 @@
 
 namespace app\models;
 
+use app\helpers\QueryHelper;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
 use yii\db\Query;
@@ -43,37 +44,18 @@ class SoftSearch extends Soft
      */
     public function search(array $params)
     {
-        $query = Soft::find()
-			->joinWith(['manufacturer','softLists',])
-			->with(['comps','licGroups','licItems']);
-		
-		$filter = Soft::find()
-			->select('DISTINCT(soft.id)')
-			->joinWith(['manufacturer','softLists','comps','licGroups','licItems']);
-
-        // add conditions that should always apply here
-
-        $dataProvider = new ActiveDataProvider([
-            'query' => $query,
-			//'pagination' => false,
-			'sort'=> [
-				'defaultOrder' => [
-					//'manufacturers_id'=>SORT_ASC,
-					'descr'=>SORT_ASC,
-				],
-				'attributes'=>[
-					'descr' => [
-						'asc'=>['CONCAT(manufacturers.name,soft.descr)'=>SORT_ASC],
-						'desc'=>['CONCAT(manufacturers.name,soft.descr)'=>SORT_DESC],
-					],
-					'manufacturers_id'=>[
-						'asc'=>['manufacturers.name'=>SORT_ASC],
-						'desc'=>['manufacturers.name'=>SORT_DESC],
-					],
-					'comment',
-				]
+		// В выдаче одна строка на продукт. Состав всех списков загружаем после пагинации.
+		$query=Soft::find()->joinWith('manufacturer')->with(['softLists','comps','licGroups','licItems']);
+		$dataProvider=new ActiveDataProvider([
+			'query'=>$query,
+			'sort'=>[
+				'defaultOrder'=>['descr'=>SORT_ASC],
+				'attributes'=>QueryHelper::stableSortAttributes([
+					'descr'=>'CONCAT(manufacturers.name,soft.descr)',
+					'manufacturers_id'=>'manufacturers.name',
+					'comment'=>'soft.comment',
+				],'soft.id'),
 			],
-
 		]);
 
 		$sort = $dataProvider->getSort();
@@ -93,28 +75,18 @@ class SoftSearch extends Soft
 				->leftJoin(['totals'=>$counts], 'totals.soft_id = soft.id');
 		}
 
-        $this->load($params);
+		$this->load($params);
+		if (!$this->validate()) return $dataProvider;
 
-        if (!$this->validate()) {
-            // uncomment the following line if you do not want to return any records when validation fails
-            // $query->where('0=1');
-            return $dataProvider;
-        }
+		// Членство в выбранном списке не должно умножать строки по числу других списков ПО.
+		$members=(new Query())->select('soft_id')->from('soft_in_lists')
+			->andFilterWhere(['list_id'=>$this->soft_lists_ids]);
+		if ($members->where) $query->andWhere(['soft.id'=>$members]);
 
-        // grid filtering conditions
-        $filter->andFilterWhere([
-            'soft.id' => $this->id,
-            'soft.manufacturers_id' => $this->manufacturers_id,
-			'soft_in_lists.list_id' => $this->soft_lists_ids,
-        ]);
-		
-		$filter
-			->andFilterWhere(['or like', 'CONCAT(manufacturers.name,soft.descr)', StringHelper::explode($this->descr,'|',true,true)])
-            ->andFilterWhere(['or like', 'soft.comment', StringHelper::explode($this->comment,'|',true,true)])
-            ->andFilterWhere(['or like', 'soft.items', StringHelper::explode($this->items,'|',true,true)]);
-		
-		// Состав списков ПО влияет на отбор, каждая программа занимает одну строку.
-		if ($filter->where) $query->andWhere(['in','soft.id',$filter]);
+		$query->andFilterWhere(['soft.id'=>$this->id,'soft.manufacturers_id'=>$this->manufacturers_id])
+			->andFilterWhere(['or like','CONCAT(manufacturers.name,soft.descr)',StringHelper::explode($this->descr,'|',true,true)])
+			->andFilterWhere(['or like','soft.comment',StringHelper::explode($this->comment,'|',true,true)])
+			->andFilterWhere(['or like','soft.items',StringHelper::explode($this->items,'|',true,true)]);
 
         return $dataProvider;
     }

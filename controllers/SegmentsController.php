@@ -2,6 +2,7 @@
 
 namespace app\controllers;
 
+use app\helpers\QueryHelper;
 use app\models\NetworksSearch;
 use app\models\ServicesSearch;
 use Yii;
@@ -133,16 +134,13 @@ class SegmentsController extends ArmsBaseController
      */
     public function actionView(int $id)
     {
-		$networksSearch = new NetworksSearch();
-		$networksSearch->segments_id=$id;
-		$networksSearch->archived= Yii::$app->request->get('showArchived',false);
-		$networksProvider = $networksSearch->search(Yii::$app->request->queryParams);
-
-		$servicesSearch = new ServicesSearch();
-		$servicesSearch->segment_id=$id;
-		$servicesSearch->archived=Yii::$app->request->get('showArchived',false);
-
-		$servicesProvider = $servicesSearch->search(Yii::$app->request->queryParams);
+		// Обе вкладки относятся к текущему сегменту и используют общий переключатель архива.
+		$params=Yii::$app->request->queryParams;
+		$archived=$params['showArchived']??false;
+		$networksSearch=new NetworksSearch(['archived'=>$archived]);
+		$networksProvider=QueryHelper::searchInContext($networksSearch,$params,['segments_id'=>$id]);
+		$servicesSearch=new ServicesSearch(['archived'=>$archived]);
+		$servicesProvider=QueryHelper::searchInContext($servicesSearch,$params,['segment_id'=>$id]);
 
 
 		return $this->render('view', [

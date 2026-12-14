@@ -2,6 +2,7 @@
 
 namespace app\controllers;
 
+use app\helpers\QueryHelper;
 use app\models\MaterialsSearch;
 use Yii;
 use app\models\MaterialsTypes;
@@ -70,7 +71,7 @@ class MaterialsTypesController extends ArmsBaseController
 	 *
 	 * Поддерживает два режима отображения списка материалов:
 	 *   - без groupBy (или любое значение кроме 'name'): плоский список через MaterialsSearch::search()
-	 *   - groupBy='name': список, сгруппированный по наименованию, через MaterialsSearch::searchNameGroups()
+	 *   - groupBy='name': список, сгруппированный по наименованию, через MaterialsSearch::groupByName()
 	 *
 	 * GET-параметры:
 	 * @param int         $id       Идентификатор типа расходного материала (обязательно).
@@ -82,11 +83,9 @@ class MaterialsTypesController extends ArmsBaseController
 	public function actionView(int $id, $groupBy=null)
 	{
 		$searchModel = new MaterialsSearch();
-		$searchModel->type_id=$id;
-		
-		$dataProvider = $groupBy=='name'?
-			$searchModel->searchNameGroups(Yii::$app->request->queryParams):
-			$searchModel->search(Yii::$app->request->queryParams);
+		// Группируем только прошедшие отбор строки этой категории.
+		$dataProvider=QueryHelper::searchInContext($searchModel,Yii::$app->request->queryParams,['type_id'=>$id]);
+		if ($groupBy==='name') $dataProvider=$searchModel->groupByName($dataProvider);
 		
 		return $this->defaultRender('view', [
 			'searchModel' => $searchModel,

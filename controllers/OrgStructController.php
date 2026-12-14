@@ -2,7 +2,7 @@
 
 namespace app\controllers;
 
-use app\helpers\ArrayHelper;
+use app\helpers\QueryHelper;
 use app\models\UsersSearch;
 use Yii;
 use app\models\OrgStruct;
@@ -71,12 +71,11 @@ class OrgStructController extends ArmsBaseController
     	/** @var OrgStruct $model */
 		$model=$this->findModel($id);
   
-		$params=Yii::$app->request->queryParams;
-		$params=ArrayHelper::setTreeDefaultValue($params,['UsersSearch','org_id'],$model->org_id);
-		$params=ArrayHelper::setTreeDefaultValue($params,['UsersSearch','Orgeh'],$model->hr_id);
-  
 		$searchModel = new UsersSearch();
-		$dataProvider = $searchModel->search($params);
+		// Код подразделения уникален только внутри организации.
+		$dataProvider=QueryHelper::searchInContext($searchModel,Yii::$app->request->queryParams,[
+			'org_id'=>$model->org_id,'Orgeh'=>$model->hr_id,
+		]);
 		
         return $this->render('view', [
             'model' => $model,

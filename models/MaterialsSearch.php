@@ -207,7 +207,12 @@ class MaterialsSearch extends Materials
 	 */
 	public function searchNameGroups($params)
 	{
-		$data=$this->search($params);
+		return $this->groupByName($this->search($params));
+	}
+
+	/** Собирает группы из подготовленной выборки общего каталога или карточки категории. */
+	public function groupByName(ActiveDataProvider $data): ArrayDataProvider
+	{
 		$groups=[];
 		foreach ($data->models as $model)
 			$this->pushToNamesGroup($groups,$model);

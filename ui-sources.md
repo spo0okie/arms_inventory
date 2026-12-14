@@ -338,6 +338,7 @@ ID основного грида по умолчанию — `{model-id}-index`.
 |---|---|
 | Индекс с поисковой моделью | [ACE](models/AcesSearch.php), [ACL](models/AclsSearch.php) и [сотрудники](models/UsersSearch.php) используют `prepareSearch($columns)`. Связи раскладки попадают в `with()` страницы. В отдельный запрос ID модель добавляет только зависимости действующих условий. |
 | Вкладка со страницей связанных объектов | [`TabsWidget::dynagridTab()`](components/TabsWidget.php) принимает запрос связи, например `$model->getTechs()`. Для выбранной страницы загружает связи видимых колонок через `with()`. [Контрагент](views/partners/view.php), [задание](views/maintenance-jobs/view.php), [ключи закупки](views/lic-items/view.php) |
+| Вложенная таблица с поиском | Обязательные поля задаёт контроллер через [QueryHelper::searchInContext()](helpers/QueryHelper.php). Например, в [карточке подразделения](controllers/OrgStructController.php) это организация и код отдела. Пользовательские фильтры действуют внутри этой выборки. [Примеры и проверка](docs/dev/table-sql.md#контекстные-фильтры-вложенных-таблиц). |
 | Набор уже нужен целиком | В [карточке группы лицензий](views/lic-groups/view.php) все закупки группы нужны шапке для подсчёта итогов. Вкладка переиспользует загруженные модели. Для числа занятых ключей достаточно [агрегата по закупкам](models/LicKeys.php). |
 | REST | `BaseRestController` — joinWith по запрошенным атрибутам |
 

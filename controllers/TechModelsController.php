@@ -5,6 +5,7 @@ namespace app\controllers;
 use app\components\llm\LlmClient;
 use app\components\RackWidget;
 use app\helpers\FieldsHelper;
+use app\helpers\QueryHelper;
 use app\models\Manufacturers;
 use app\models\ManufacturersDict;
 use app\models\TechsSearch;
@@ -256,10 +257,8 @@ class TechModelsController extends ArmsBaseController
 	 */
 	public function actionView(int $id)
 	{
-		$this->setQueryParam(['TechsSearch'=>['model_id'=>$id]]);
-		
 		$techSearchModel = new TechsSearch();
-		$techDataProvider = $techSearchModel->search(Yii::$app->request->queryParams);
+		$techDataProvider=QueryHelper::searchInContext($techSearchModel,Yii::$app->request->queryParams,['model_id'=>$id]);
 		
 		return $this->render('view', [
 			'model' => $this->findModel($id),

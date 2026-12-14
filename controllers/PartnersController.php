@@ -3,7 +3,7 @@
 namespace app\controllers;
 
 use app\components\DynaGridWidget;
-use app\helpers\ArrayHelper;
+use app\helpers\QueryHelper;
 use app\models\Users;
 use app\models\UsersSearch;
 use Yii;
@@ -28,11 +28,10 @@ class PartnersController extends ArmsBaseController
 		// Вкладка документов и её счётчик используют одну выборку в порядке связи.
 		$model->populateRelation('docs',$model->getDocs()->with(['currency','techs','licItems','services'])->all());
 
-		$params=ArrayHelper::setTreeDefaultValue(Yii::$app->request->queryParams,['UsersSearch','org_id'],$id);
 		$gridId='org-struct-users-index';
 		$searchModel=new UsersSearch();
 		$columns=DynaGridWidget::fetchVisibleAttributes($searchModel,$gridId,Users::$defaultColumns);
-		$dataProvider=$searchModel->search($params,$columns,$gridId);
+		$dataProvider=QueryHelper::searchInContext($searchModel,Yii::$app->request->queryParams,['org_id'=>$id],$columns,$gridId);
 		return $this->render('view',compact('model','searchModel','dataProvider'));
 	}
 }

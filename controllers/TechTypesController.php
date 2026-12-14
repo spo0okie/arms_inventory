@@ -2,6 +2,8 @@
 
 namespace app\controllers;
 
+use app\helpers\QueryHelper;
+use app\models\TechsSearch;
 use Yii;
 use app\models\TechTypes;
 use yii\web\NotFoundHttpException;
@@ -70,14 +72,9 @@ class TechTypesController extends ArmsBaseController
      */
     public function actionView(int $id)
     {
-	    $params=Yii::$app->request->queryParams;
-	    
 	    $model=$this->findModel($id);
-			
-		if (!isset($params['TechsSearch'])) $params['TechsSearch']=[];
-		$params['TechsSearch']['type_id']=$id;
-		$searchModel = new \app\models\TechsSearch();
-		$dataProvider = $searchModel->search($params);
+		$searchModel=new TechsSearch();
+		$dataProvider=QueryHelper::searchInContext($searchModel,Yii::$app->request->queryParams,['type_id'=>$id]);
 		return $this->render('view', [
 			'model' => $model,
 			'searchModel' => $searchModel,
