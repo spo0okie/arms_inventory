@@ -41,6 +41,11 @@ return [
 	'created_at'=>[
 		'label'=>'Когда',
 		'format'=>'raw',
+		// Автор и редактор нужны только для видимой страницы.
+		'preparePage'=>static function (array $rows) {
+			LicLinks::loadRelatedModels($rows,'creator');
+			LicLinks::loadRelatedModels($rows,'updater');
+		},
 		'value'=>static function(LicLinks $item){
 			$value=Yii::$app->formatter->asDate($item->created_at);
 			if (is_object($item->creator))
@@ -60,19 +65,19 @@ return [
 	],
 	
 	'unlink'=>[
-		'header'=>'<span class="fas fa-trash"/>',
+		'header'=>'<span class="fas fa-trash"></span>',
 		'format'=>'raw',
 		'value'=>static function(LicLinks $item){
 			// Без обеих сторон привязки нельзя сформировать ссылку на отвязку.
 			if (!$item->object || !$item->lic) return null;
-			return Html::a('<span class="fas fa-trash"/>',
+			return Html::a('<span class="fas fa-trash"></span>',
 				[
 					'/lic-'.$item->licType.'/unlink',
 					'id'=>$item->lic->id,
 					$item->objType.'_id'=>$item->object->id
 				],
 				[
-					'data'=>['confirm' => 'Отвязать лицензию от '.$item->objName.'?',],
+					'data'=>['method'=>'post','pjax'=>0,'confirm'=>'Отвязать лицензию от '.$item->objName.'?'],
 					'qtip_ttip'=>'Удалить закрепление лицензии'
 				]
 			);

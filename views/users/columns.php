@@ -8,7 +8,8 @@ use app\models\LoginJournal;
 
 /* @var $this yii\web\View */
 
-return [
+// Вкладки лицензии используют эти колонки без UsersSearch.
+return Users::withGridRelations([
 	'employee_id',
 	// Обе формы ФИО выводит item.php сотрудника.
 	'Ename'=>['class'=>ItemColumn::class],
@@ -60,4 +61,4 @@ return [
 	'scheduledAccess',
 	'netIps',
 	'lics',
-];
+],['lics']);

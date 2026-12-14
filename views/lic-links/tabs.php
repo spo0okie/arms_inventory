@@ -1,15 +1,14 @@
 <?php
 
-use app\components\DynaGridWidget;
+use app\components\TabsWidget;
 use app\helpers\FieldsHelper;
 use app\models\links\LicLinks;
-use yii\data\ArrayDataProvider;
+use yii\data\ActiveDataProvider;
 
 /** Вкладки привязок группы лицензий, закупки или ключа. */
 /* @var $this yii\web\View */
 /* @var $model app\models\LicGroups|app\models\LicItems|app\models\LicKeys */
 /* @var $licType string Тип лицензии из LicLinks::$licTypes */
-/* @var $badge string Начало счётчика в заголовке вкладки карточки */
 
 // Идентификаторы вкладок и таблиц уже используются в cookie и персональных раскладках.
 $targets=[
@@ -31,32 +30,27 @@ $targets=[
 ];
 
 $linkColumns=require __DIR__.'/columns.php';
+// Все строки относятся к уже открытой карточке. Повторно читать её для кнопки не нужно.
+$linkColumns['unlink']['preparePage']=static function (array $links) use ($model) {
+	foreach ($links as $link) $link->populateRelation('lic',$model);
+};
 $linkTabs=[];
 foreach ($targets as $objType=>$target) {
 	/** @var class-string<LicLinks> $linkClass */
 	$linkClass='\\app\\models\\links\\'.LicLinks::linksClassName($licType,$objType);
 	$catalog=$linkClass::objTableName();
-	$links=$linkClass::findLinks($model->id);
-
-	// Счётчик, как и связь hasMany, учитывает каждый существующий объект один раз на всех страницах.
-	$objectIds=[];
-	foreach ($links as $link) {
-		if ($link->object) $objectIds[$link->object->id]=true;
-	}
-	$linkTabs[]=[
-		'id'=>$target['id'],
-		'label'=>$target['label'].' '.$badge.count($objectIds).'</span>',
-		'content'=>DynaGridWidget::widget([
-			'id'=>'lic-'.$licType.'-'.$catalog,
-			'header'=>$target['header'],
-			'columns'=>FieldsHelper::addFieldColumns(
-				$linkColumns, 'object', require __DIR__.'/../'.$catalog.'/columns.php'
-			),
-			'defaultOrder'=>['object.'.$target['attribute'],'comment','created_at','unlink'],
-			// Редактор комментария адресует запись привязки по её собственному ID.
-			'dataProvider'=>new ArrayDataProvider(['allModels'=>$links,'key'=>'id']),
-			'model'=>new $linkClass(),
-		]),
-	];
+	$query=$linkClass::linksQuery($model->id);
+	$totals=$linkClass::linkTotals($query);
+	$provider=new ActiveDataProvider([
+		'id'=>'lic-'.$licType.'-'.$catalog, 'sort'=>false, 'totalCount'=>(int)$totals['rows'],
+		'query'=>$query->with('object')->orderBy([$linkClass::tableName().'.id'=>SORT_ASC]),
+	]);
+	$linkTabs[]=TabsWidget::dynagridTab($target['id'],$target['label'].' ',$provider,[
+		'header'=>$target['header'],
+		'columns'=>FieldsHelper::addFieldColumns(
+			$linkColumns, 'object', require __DIR__.'/../'.$catalog.'/columns.php'
+		),
+		'defaultOrder'=>['object.'.$target['attribute'],'comment','created_at','unlink'],
+	],(int)$totals['objects']);
 }
 return $linkTabs;

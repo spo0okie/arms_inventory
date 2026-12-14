@@ -2,6 +2,7 @@
 
 namespace app\models;
 
+use app\helpers\QueryHelper;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
 
@@ -42,10 +43,8 @@ class LicKeysSearch extends LicKeys
      */
     public function search($params,$columns=null)
     {
-        // Закупка участвует в фильтре даже при скрытой колонке. Привязки грузим отдельно.
-        $query = LicKeys::find()
-	        ->joinWith(['licItem.licGroup'])
-	        ->with($this->attributesJoins($columns));
+        // Связи для подписи закупки и привязок нужны только на видимой странице.
+        $query = LicKeys::find()->with($this->attributesJoins($columns));
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
@@ -60,7 +59,8 @@ class LicKeysSearch extends LicKeys
             return $dataProvider;
         }
 
-        // ID ключа и ID закупки принадлежат разным таблицам.
+        // Фильтр по составному названию работает и при скрытой колонке закупки.
+        QueryHelper::joinForFilter($query,$this,['lic_item'=>'licItem.licGroup']);
         $query->andFilterWhere([
             'lic_keys.id' => $this->id,
             'lic_keys.lic_items_id' => $this->lic_items_id,

@@ -10,7 +10,6 @@
 
 use kartik\grid\GridView;
 use kartik\editable\Editable;
-use yii\helpers\Html;
 if (!isset($static_view)) $static_view=false;
 $renderer=$this;
 
@@ -94,24 +93,8 @@ echo GridView::widget([
 				return '<span '.$ttip.'>'.$value.'</span>';
 			},
 		],
-		[
-			'attribute'=>'unlink',
-			'header'=>'<span class="fas fa-trash"/>',
-			'format'=>'raw',
-			'value'=>function($item) use ($renderer){
-				return Html::a('<span class="fas fa-trash"/>',
-					[
-						'/lic-'.$item->licType.'/unlink',
-						'id'=>$item->lic->id,
-						$item->objType.'_id'=>$item->object->id
-					],
-					[
-						'data'=>['confirm' => 'Отвязать лицензию от '.$item->objName.'?',],
-						'qtip_ttip'=>'Удалить закрепление лицензии'
-					]
-				);
-			},
-		],
+		// То же подтверждение и POST, что и в настраиваемых вкладках.
+		['attribute'=>'unlink']+(require __DIR__.'/columns.php')['unlink'],
 	
 	],
 ]);

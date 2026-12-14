@@ -52,8 +52,6 @@ $this->params['headerContent']=
 		.'</div>'
 	.'</div>';
 
-$badge='<span class="badge rounded-pill p-1 m-1 bg-secondary opacity-25">';
-
 $licType='keys';
 $this->params['navTabs']=require __DIR__.'/../lic-links/tabs.php';
 $this->params['tabsParams']=[

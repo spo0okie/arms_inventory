@@ -17,6 +17,8 @@ Url::remember();
 
 $this->title = $model->descr;
 $static_view=false;
+// Для общего итога нужны все закупки группы. Их же показывает вкладка ниже.
+LicItems::loadKeyUsage($model->licItems);
 //крошки собираются автоматически в layout (views/layouts/main.php)
 
 $this->params['headerContent']=

@@ -29,6 +29,6 @@ $keysCount=$model->loaderCount('keys') ?? count($model->keys);
 <?php if ($keysCount) { ?>
 	<br/>Внесено ключей: <?= $keysCount ?>
 	<?php if ($model->keyArmsCount) { ?>
-		<br/>Распределено ключей: <?= count($model->usedKeys) ?>
+		<br/>Распределено ключей: <?= $model->usedKeysCount ?>
 	<?php }
 }?>

@@ -2,6 +2,8 @@
 
 namespace app\controllers;
 
+use app\controllers\traits\LicUnlinkTrait;
+
 
 use app\models\LicKeys;
 use Throwable;
@@ -13,6 +15,7 @@ use yii\web\NotFoundHttpException;
  */
 class LicKeysController extends ArmsBaseController
 {
+	use LicUnlinkTrait;
 	
 	/**
 	 * Acceptance test data for Link.
@@ -27,19 +30,6 @@ class LicKeysController extends ArmsBaseController
 		return self::skipScenario('default', 'requires LicKeys with at least one linked object — prepare via getTestData() and link manually');
 	}
 	
-	/**
-	 * Acceptance test data for Unlink.
-	 *
-	 * Пропускается, так как для теста необходимо:
-	 *  - создать LicKeys через getTestData()['full'];
-	 *  - привязать к ключу хотя бы один объект (Soft, Arms, Users или Comps);
-	 *  - передать в GET параметр id и соответствующий *_id объекта для отвязки.
-	 * Без предварительно созданных связей проверить логику разрыва невозможно.
-	 */
-	public function testUnlink(): array
-	{
-		return self::skipScenario('default', 'requires LicKeys with linked objects — prepare via getTestData() and link manually');
-	}
 	public $modelClass=LicKeys::class;
 	public function disabledActions()
 	{

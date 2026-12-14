@@ -145,18 +145,28 @@ class LicLinks extends ArmsModel
 	}
 	
 	
-	public static function findLinks($licId=null,$objId=null) {
-		$records=static::find()
-			->joinWith(['lic','object']);
-			
-		if (!is_null($objId))
-			$records->andWhere([static::objIdField()=>$objId]);
+	/** Запрос привязок без загрузки объектов до применения пагинации. */
+	public static function linksQuery($licId=null,$objId=null): ActiveQuery
+	{
+		// Обе части ключа принадлежат привязке. В таблице оборудования тоже есть arms_id.
+		$query=static::find();
+		if ($objId!==null) $query->andWhere([static::tableName().'.'.static::objIdField()=>$objId]);
+		if ($licId!==null) $query->andWhere([static::tableName().'.'.static::licIdField()=>$licId]);
+		return $query;
+	}
 
-		if (!is_null($licId))
-			$records->andWhere([static::licIdField()=>$licId]);
-			
-		
-		return $records->all();
+	/** Для пагинации нужны все записи, а заголовок считает уникальные существующие объекты. */
+	public static function linkTotals(ActiveQuery $query): array
+	{
+		// LEFT JOIN сохраняет строки без объекта. Редактор комментария использует ID самой привязки.
+		return (clone $query)->joinWith('object',false)->select([
+			'rows'=>'COUNT(*)','objects'=>'COUNT(DISTINCT '.static::objTableName().'.id)',
+		])->asArray()->one();
+	}
+
+	/** Полный набор с обеими сторонами для вызывающего кода без пагинации. */
+	public static function findLinks($licId=null,$objId=null) {
+		return static::linksQuery($licId,$objId)->with(['lic','object'])->all();
 	}
 	
 	/**

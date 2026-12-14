@@ -1,12 +1,11 @@
 <?php
 
-use app\components\DynaGridWidget;
 use app\components\HistoryWidget;
 use app\components\LinkObjectWidget;
 use app\components\ModelFieldWidget;
+use app\components\TabsWidget;
 use app\models\LicGroups;
-use app\models\LicKeys;
-use yii\data\ArrayDataProvider;
+use app\models\LicItems;
 use yii\helpers\Html;
 use yii\helpers\Url;
 
@@ -15,6 +14,8 @@ use yii\helpers\Url;
 
 Url::remember();
 $static_view=false;
+// Статус всей закупки не должен загружать коллекцию ключей до выбора страницы.
+LicItems::loadKeyUsage([$model]);
 
 $this->title = $model->descr;
 $this->params['breadcrumbs']=[];
@@ -69,30 +70,21 @@ $this->params['headerContent']=
 	.'</div>'
 .'</div>';
 
-$badge='<span class="badge rounded-pill p-1 m-1 bg-secondary opacity-25">';
-
 $tabs=[];
 
 // В карточке закупки её собственная колонка в таблице ключей избыточна.
 $keyColumns=require Yii::getAlias('@app').'/views/lic-keys/columns.php';
 unset($keyColumns['lic_item']);
-$tabs[]=[
-	'id'=>'lic-items',
-	//relationForGrid: жадная загрузка привязок ключей под видимые колонки грида
-	//(join-аннотации attributeData) - иначе каждый ключ грузит arms/comps/users отдельно
-	'label'=>'Ключи '.$badge.count($model->relationForGrid('keys','lic-items-keys')).'</span>',
-	'content'=>DynaGridWidget::widget([
-		'id' => 'lic-items-keys',
-		'header' => 'Лицензионные ключи, полученные в этой закупке',
-		'columns' => $keyColumns,
-		'dataProvider' => new ArrayDataProvider(['allModels'=>$model->keys]),
-		'model' => new LicKeys(),
-		'createButton' => Html::a('Добавить ключ',
-			['/lic-keys/create','LicKeys[lic_items_id]'=>$model->id],
-			['class'=>'open-in-modal-form btn btn-success','data-reload-page-on-submit'=>1]
-		),
-	]),
-];
+$tabs[]=TabsWidget::dynagridTab('lic-items','Ключи ',$model->getKeys(),[
+	'id'=>'lic-items-keys',
+	'header'=>'Лицензионные ключи, полученные в этой закупке',
+	'columns'=>$keyColumns,
+	'defaultOrder'=>array_keys($keyColumns),
+	'createButton'=>Html::a('Добавить ключ',
+		['/lic-keys/create','LicKeys[lic_items_id]'=>$model->id],
+		['class'=>'open-in-modal-form btn btn-success','data-reload-page-on-submit'=>1]
+	),
+]);
 
 $licType='items';
 $this->params['navTabs']=array_merge($tabs, require __DIR__.'/../lic-links/tabs.php');

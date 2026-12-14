@@ -2,11 +2,12 @@
 
 namespace app\controllers;
 
+use app\controllers\traits\LicUnlinkTrait;
+
 use app\models\Contracts;
 use Yii;
 use app\models\LicItems;
 use yii\web\NotFoundHttpException;
-use yii\web\Response;
 
 
 /**
@@ -14,6 +15,7 @@ use yii\web\Response;
  */
 class LicItemsController extends ArmsBaseController
 {
+	use LicUnlinkTrait;
 	
 	/**
 	 * Acceptance test data for Contracts.
@@ -128,76 +130,6 @@ class LicItemsController extends ArmsBaseController
         return $this->render('view', ['model' => $this->findModel($id)]);
     }
 	
-	/**
-	 * Отвязка объекта от лицензионной позиции.
-	 *
-	 * Удаляет связь одного из объектов (Soft, Arms, Users или Comps) с указанной
-	 * лицензионной позицией и перенаправляет на страницу просмотра позиции.
-	 * Передаётся ровно один из необязательных параметров.
-	 *
-	 * GET-параметры:
-	 * @param int      $id       Идентификатор LicItems.
-	 * @param int|null $soft_id  ID программного обеспечения для отвязки.
-	 * @param int|null $arms_id  ID АРМ для отвязки.
-	 * @param int|null $users_id ID пользователя для отвязки.
-	 * @param int|null $comps_id ID компьютера для отвязки.
-	 *
-	 * @return string|Response
-	 * @throws NotFoundHttpException если LicItems с данным id не найдена
-	 */
-	public function actionUnlink(int $id, $soft_id=null, $arms_id=null, $users_id=null, $comps_id=null){
-		/** @var LicItems $model */
-		$model = $this->findModel($id);
-		$updated = false;
-
-		//если нужно отстегиваем софт
-		if (!is_null($soft_id)) {
-			$model->soft_ids=array_diff($model->soft_ids,[$soft_id]);
-			$updated=true;
-		}
-		
-		//если нужно то АРМ
-		if (!is_null($arms_id)) {
-			$model->arms_ids=array_diff($model->arms_ids,[$arms_id]);
-			$updated=true;
-		}
-		
-		//если нужно то Комп
-		if (!is_null($comps_id)) {
-			$model->comps_ids=array_diff($model->comps_ids,[$comps_id]);
-			$updated=true;
-		}
-		
-		//если нужно то Пользователя
-		if (!is_null($users_id)) {
-			$model->users_ids=array_diff($model->users_ids,[$users_id]);
-			$updated=true;
-		}
-		
-		//сохраняем
-		if ($updated) $model->save();
-
-		return $this->redirect(['view', 'id' => $model->id]);
-	}	
-	/**
-	 * Acceptance test data for Unlink.
-	 *
-	 * Пропускается, так как для теста необходимо:
-	 *  - создать LicItems через getTestData()['full'];
-	 *  - привязать к ней хотя бы один из объектов: Soft, Arms, Users, Comps;
-	 *  - передать в GET параметр id и соответствующий *_id объекта для отвязки.
-	 * Без предварительно созданных связей проверить логику разрыва невозможно.
-	 */
-	public function testUnlink(): array
-	{
-		$testData = $this->getTestData();
-		return [[
-			'name'     => 'default',
-			'GET'      => ['id' => $testData['full']->id],
-			'response' => 302,
-		]];
-	}
-
 	public $modelClass=LicItems::class;
 
 

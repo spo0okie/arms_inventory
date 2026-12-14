@@ -9,6 +9,8 @@ use app\models\traits\LicKeysModelCalcFieldsTrait;
 use voskobovich\linker\updaters\ManyToManySmartUpdater;
 use yii\base\InvalidConfigException;
 use yii\db\ActiveQuery;
+use yii\db\Expression;
+use yii\db\Query;
 
 /**
  * This is the model class for table "lic_keys".
@@ -110,6 +112,8 @@ class LicKeys extends ArmsModel
 			],
 			'lic_items_id' => [
 				'Закупка',
+				// Подпись закупки содержит название группы.
+				'join'=>'licItem.licGroup',
 				'hint' => 'К какой закупке лицензий относятся эти ключи. Тут надо внимательно отнестись, чтобы не вносить путаницу.',
 				'placeholder' => 'Выберите закупку',
 				'typeClass' => \app\types\LinkType::class,
@@ -212,6 +216,30 @@ class LicKeys extends ArmsModel
 		return $this->hasOne(LicItems::class, ['id' => 'lic_items_id']);
 	}
 
+
+	/**
+	 * Число занятых ключей и привязок к АРМ по закупкам страницы.
+	 * @return array<int,array{used:int,arms:int}>
+	 */
+	public static function usageByItem(array $itemIds): array
+	{
+		if (!$itemIds) return [];
+		$assigned=null;
+		foreach (LicLinks::$objTypes as $type) {
+			// Внутренний JOIN отбрасывает ссылки на отсутствующие объекты.
+			// UNION сохраняет каждую пару ключ–АРМ один раз, не перемножая три коллекции.
+			$part=self::find()->select([
+				'lic_keys.lic_items_id','lic_keys.id',
+				'arm_id'=>$type==='arms' ? 'techs.id' : new Expression('NULL'),
+			])->innerJoinWith($type,false)->where(['lic_keys.lic_items_id'=>$itemIds]);
+			if ($assigned===null) $assigned=$part;
+			else $assigned->union($part);
+		}
+		// Один и тот же ключ может быть назначен и пользователю, и нескольким ОС или АРМ.
+		return (new Query())->from(['assigned'=>$assigned])
+			->select(['lic_items_id','used'=>'COUNT(DISTINCT id)','arms'=>'COUNT(arm_id)'])
+			->groupBy('lic_items_id')->indexBy('lic_items_id')->all();
+	}
 
 	public function getSoftIds ()
 	{

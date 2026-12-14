@@ -329,11 +329,11 @@ class LicGroups extends ArmsModel
 
 	/**
 	 * Закупки этого типа лицензий из общего кэша LicItems (если он загружен) либо через relation.
-	 * На списковых страницах кэш прогревается один раз (LicItems::cacheAllItems()),
-	 * иначе счетчики закупок грузят закупки отдельным запросом на каждую строку
+	 * В гриде используем уже подготовленную связь конкретной группы.
 	 * @return LicItems[]
 	 */
 	public function getLicItemsCached() {
+		if ($this->isRelationPopulated('licItems')) return $this->licItems;
 		if (LicItems::allItemsLoaded())
 			return \app\helpers\ArrayHelper::getItemsByFields(LicItems::getAllItems(),['lic_group_id'=>$this->id]);
 		return $this->licItems;

@@ -28,8 +28,9 @@ class TabsWidget extends Tabs
 	/**
 	 * Собирает вкладку со счётчиком из связи или готового поиска.
 	 * Для связи id задаётся в настройках таблицы, для поиска — при создании провайдера.
+	 * @param int|null $badgeCount Число объектов в заголовке, если оно отличается от числа строк.
 	 */
-	public static function dynagridTab(string $id,string $label,ActiveQuery|ActiveDataProvider $source,array $grid): array
+	public static function dynagridTab(string $id,string $label,ActiveQuery|ActiveDataProvider $source,array $grid,?int $badgeCount=null): array
 	{
 		// Без прототипа DynaGrid попытается прочитать первую строку до применения размера страницы.
 		$query=$source instanceof ActiveQuery ? $source : $source->query;
@@ -59,7 +60,7 @@ class TabsWidget extends Tabs
 		$count=$source->getTotalCount();
 		return [
 			'id'=>$id,
-			'label'=>$label.self::badgeStart.$count.self::badgeEnd,
+			'label'=>$label.self::badgeStart.($badgeCount??$count).self::badgeEnd,
 			'headerOptions'=>['class'=>$count?'':'muted-tab'],
 			'content'=>DynaGridWidget::widget($grid+['id'=>$source->id,'dataProvider'=>$source,'header'=>false]),
 		];

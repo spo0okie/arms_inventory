@@ -43,6 +43,7 @@ use yii\helpers\ArrayHelper;
  * @property array       $keyArmsIds
  * @property LicKeys[]   $keys
  * @property LicKeys[]   $usedKeys
+ * @property int         $usedKeysCount
  * @property Contracts[] $contracts
  * @property LicGroups   $licGroup
  * @property LicTypes    $licType
@@ -50,6 +51,25 @@ use yii\helpers\ArrayHelper;
 class LicItems extends ArmsModel
 {
 	use LicItemsModelCalcFieldsTrait;
+
+	/** @var array|null Итоги по ключам только для этой строки выдачи. */
+	private ?array $keyUsage=null;
+
+	/** Готовит счётчики для страницы закупок, групп и шапки карточки одним запросом. */
+	public static function loadKeyUsage(array $items): void
+	{
+		// В карточке группы шапка и вкладка закупок используют одни экземпляры.
+		$pending=array_filter($items,static fn(self $item)=>$item->keyUsage===null && !$item->isNewRecord);
+		if (!$pending) return;
+		$counts=LicKeys::usageByItem(array_column($pending,'id'));
+		foreach ($pending as $item) $item->keyUsage=$counts[$item->id]??['used'=>0,'arms'=>0];
+	}
+
+	/** Список объектов нужен только тому коду, который работает с самими ключами. */
+	public function getUsedKeysCount(): int
+	{
+		return $this->keyUsage['used']??count($this->usedKeys);
+	}
 	
 	public static $titles='Закупки лицензий';
 	/** Под этим ID сохранены персональные настройки списка закупок. */
@@ -207,7 +227,11 @@ class LicItems extends ArmsModel
 				'hint'=>'В рамках какого сервиса/услуги производится/сопровождается лицензирование.<br>'
 					.'Нужно для определения ответственного: кто должен следить за актуальностью лицензии<br>'
 					.'Если подходящего сервиса/услуги нет, то желательно завести',
-				'placeholder' => is_null($name=$this?->licGroup?->service?->name)?'Не относится ни к какому сервису':($name.' (из типа лиц.)'),
+				// Сервис группы нужен только полю формы, а метаданные читают также гриды и история.
+				'placeholder'=>function () {
+					$name=$this->lic_group_id ? $this->licGroup?->service?->name : null;
+					return $name===null ? 'Не относится ни к какому сервису' : $name.' (из типа лиц.)';
+				},
 				'typeClass' => \app\types\LinkType::class,
 			],
 			'serviceEffective'=>[
@@ -342,7 +366,7 @@ class LicItems extends ArmsModel
 
 	/**
 	 * Ключи этой закупки из общего кэша LicKeys (если он загружен) либо через relation.
-	 * На списковых страницах кэш прогревается один раз (LicKeys::cacheAllItems())
+	 * Для счётчиков таблицы достаточно loadKeyUsage().
 	 * @return LicKeys[]
 	 */
 	public function getKeysCached()
@@ -385,6 +409,7 @@ class LicItems extends ArmsModel
 	 */
 	public function getKeyArmsCount()
 	{
+		if ($this->keyUsage!==null) return (int)$this->keyUsage['arms'];
 		$count=0;
 		foreach ($this->keysCached as $key)
 			$count+=count($key->loaderIds('arms') ?? $key->arms_ids);
@@ -432,7 +457,7 @@ class LicItems extends ArmsModel
 		return ($this->loaderCount('arms') ?? count($this->arms_ids))
 			+($this->loaderCount('comps') ?? count($this->comps_ids))
 			+($this->loaderCount('users') ?? count($this->users_ids))
-			+count($this->usedKeys);
+			+$this->usedKeysCount;
 	}
 
 	public function getUtilization() {

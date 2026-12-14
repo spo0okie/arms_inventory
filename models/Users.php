@@ -353,7 +353,8 @@ class Users extends ArmsModel implements IdentityInterface
 				//read-only вычисляемая ссылка (категория C): гетерогенный список
 				//лицензий (LicGroups/LicItems/LicKeys), потому базовый класс
 				'ref'=>\app\models\base\ArmsModel::class, 'refMulti'=>true,
-				'join'=>['licItems','licGroups','licKeys'],
+				// В подпись закупки входит название группы.
+				'join'=>['licItems.licGroup','licGroups','licKeys'],
 			],
 			//read-only вычисляемые ссылки (категория C): только вывод
 			'compsFromTechs' => [
