@@ -3,6 +3,7 @@
 namespace app\tests\_support;
 
 use Yii;
+use yii\log\Logger;
 
 /** Подсчёт SQL на отдельном участке подготовки или вывода таблицы. */
 trait GridQueryCountTrait
@@ -19,20 +20,33 @@ trait GridQueryCountTrait
 		return $columns;
 	}
 
-	/** Измеряет только переданный участок, исключая сброс журнала в середине проверки. */
+	/** Считает исполненные команды до фильтрации профилей логгером Codeception. */
 	private function queryCount(callable $read): int
 	{
 		$logger=Yii::getLogger();
-		$interval=$logger->flushInterval;
+		$counter=new class($logger) extends Logger {
+			public int $count=0;
+
+			/** Временный счётчик не регистрирует собственный обработчик завершения PHP. */
+			public function __construct(private Logger $target) {}
+
+			/** Считаем начало профиля после проверки кэша, сохраняя штатную обработку сообщений. */
+			public function log($message,$level,$category='application'): void
+			{
+				if ($level===self::LEVEL_PROFILE_BEGIN && in_array($category,$this->dbEventNames,true)) {
+					$this->count++;
+				}
+				$this->target->log($message,$level,$category);
+			}
+		};
 		$profiling=Yii::$app->db->enableProfiling;
 		try {
-			$logger->flushInterval=0;
+			Yii::setLogger($counter);
 			Yii::$app->db->enableProfiling=true;
-			$before=$logger->getDbProfiling()[0];
 			$read();
-			return $logger->getDbProfiling()[0]-$before;
+			return $counter->count;
 		} finally {
-			$logger->flushInterval=$interval;
+			Yii::setLogger($logger);
 			Yii::$app->db->enableProfiling=$profiling;
 		}
 	}

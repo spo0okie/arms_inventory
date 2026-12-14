@@ -2,6 +2,9 @@
 defined('YII_DEBUG') or define('YII_DEBUG', true);
 defined('YII_ENV') or define('YII_ENV', 'test');
 
+// В CLI Codeception задаёт имя скрипта, но Yii нужен ещё и текущий URL для форм и ссылок.
+$_SERVER['REQUEST_URI'] ??= '/web/index-test.php';
+
 codecept_debug('_bootstrap for unit tests started');
 
 require_once __DIR__ .'/../../vendor/autoload.php';

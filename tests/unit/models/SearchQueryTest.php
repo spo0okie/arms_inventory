@@ -10,7 +10,9 @@ use Codeception\Test\Unit;
 use Yii;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
+use yii\db\ActiveRecord;
 use yii\db\Exception;
+use yii\db\Schema;
 use yii\helpers\FileHelper;
 use yii\validators\EachValidator;
 use yii\validators\RangeValidator;
@@ -44,6 +46,13 @@ class SearchQueryTest extends Unit
 		foreach ($model->getActiveValidators($field) as $validator) {
 			if ($validator instanceof EachValidator) return [1];
 			if ($validator instanceof RangeValidator) return $validator->range[0];
+		}
+		// MySQL проверяет дату даже в запросе с LIMIT 0. Тип берём из реальной колонки.
+		if ($model instanceof ActiveRecord) {
+			$type=$model::getTableSchema()->getColumn($field)?->type;
+			if (in_array($type,[Schema::TYPE_DATE,Schema::TYPE_DATETIME,Schema::TYPE_TIMESTAMP],true)) {
+				return '2025-01-15';
+			}
 		}
 		// Существующий id может загрузить связи записи в другие поля поисковой модели.
 		return $field==='id' ? PHP_INT_MAX : '1';
