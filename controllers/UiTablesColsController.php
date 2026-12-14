@@ -46,50 +46,14 @@ class UiTablesColsController extends ArmsBaseController
 		}
 	}
 
-	/**
-	 * Acceptance test data for Set.
-	 *
-	 * Покрывает:
-	 * - создание новой настройки,
-	 * - повторный вызов (обновление существующей),
-	 * - граничный id пользователя (значение 0).
-	 *
-	 * @return array<int, array<string, mixed>>
-	 */
+	/** Без сессии даже переданный клиентом ID не позволяет менять персональные настройки. */
 	public function testSet(): array
 	{
+		// Сохранение после входа проверяет AuthorizationModesCest.
+		$params = ['table'=>'guest-grid', 'column'=>'name'];
 		return [
-			[
-				'name' => 'create-setting',
-				'GET' => [
-					'table' => 'acceptance-grid',
-					'column' => 'name',
-					'user' => 1,
-					'value' => '120',
-				],
-				'response' => 200,
-			],
-			[
-				'name' => 'update-setting',
-				'GET' => [
-					'table' => 'acceptance-grid',
-					'column' => 'name',
-					'user' => 1,
-					'value' => '240',
-				],
-				'response' => 200,
-			],
-			[
-				'name' => 'invalid-user',
-				'GET' => [
-					'table' => 'acceptance-grid',
-					'column' => 'name',
-					'user' => 0,
-					'value' => '300',
-				],
-				'response' => 200,
-			],
+			['name'=>'guest-width', 'GET'=>$params + ['user'=>1, 'value'=>'12'], 'response'=>400],
+			['name'=>'guest-wrap', 'GET'=>$params, 'POST'=>['wrapMode'=>'wrap'], 'response'=>400],
 		];
 	}
-
 }

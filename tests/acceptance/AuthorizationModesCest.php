@@ -2,7 +2,9 @@
 
 use app\models\Comps;
 use app\models\Techs;
+use app\models\ui\UiTablesCols;
 use app\models\Users;
+use yii\helpers\Url;
 use yii\rbac\DbManager;
 
 /**
@@ -138,6 +140,29 @@ class AuthorizationModesCest
     }
     
 	
+	/** Проверяем оба клиента и привязку настроек к вошедшему пользователю. */
+	public function testPersonalColumnSettings(AcceptanceTester $I): void
+	{
+		$this->overrideParams(['useRBAC'=>false, 'authorizedView'=>false]);
+		$this->login($I);
+
+		$column = ['table'=>'acceptance-grid', 'column'=>'name'];
+		$key = $column + ['user_id'=>$this->testUser->id];
+		// Старый клиент передаёт ширину через GET. ID из URL не должен выбирать владельца.
+		$I->amOnPage('/ui-tables-cols/set?'.http_build_query($column + ['user'=>0, 'value'=>'12']));
+		$I->seeResponseCodeIs(200);
+		$I->seeRecord(UiTablesCols::class, $key + ['value'=>'12']);
+
+		// Новый клиент обновляет ширину и режим переноса отдельными POST-запросами.
+		$url = Url::toRoute(['/ui-tables-cols/set'] + $column);
+		$I->sendPOST($url, ['value'=>'24']);
+		$I->seeResponseCodeIs(200);
+		$I->sendPOST($url, ['wrapMode'=>'wrap']);
+		$I->seeResponseCodeIs(200);
+		\PHPUnit\Framework\Assert::assertSame('24', UiTablesCols::fetchColWidth($column['table'], $column['column'], $this->testUser->id));
+		\PHPUnit\Framework\Assert::assertSame('wrap', UiTablesCols::fetchWrapMode($column['table'], $column['column'], $this->testUser->id));
+	}
+
 	private function login(AcceptanceTester $I) {
 		$I->amOnPage('/site/login');
 		$I->submitForm('#login-form', [
