@@ -5,7 +5,6 @@ namespace app\controllers;
 use app\helpers\ArrayHelper;
 use app\models\HwListItem;
 use app\models\Manufacturers;
-use app\models\ManufacturersDict;
 use app\models\ui\RackUnitForm;
 use Yii;
 use app\models\Techs;
@@ -85,12 +84,12 @@ class TechsController extends ArmsBaseController
 		]);
 	}
 
-	   public function actionArms()
-    {
-        $this->setQueryParam(['TechsSearch'=>['is_computer'=>true]]);
-        ManufacturersDict::initCache();
-        return parent::actionIndex();
-    }
+	/** Список АРМ использует обычный поиск оборудования с ограничением по типу. */
+	public function actionArms()
+	{
+		$this->setQueryParam(['TechsSearch'=>['is_computer'=>true]]);
+		return parent::actionIndex();
+	}
 
 	/**
 	 * Acceptance test data for actionArms.

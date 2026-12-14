@@ -563,10 +563,14 @@ class ArmsBaseController extends Controller
 		}
 
 		if (!isset($switchArchivedCount)) {
-			//ищем то же самое, но с архивными в противоположном положении
+			// Для переключателя достаточно количества. Без пагинации Yii читает все модели
+			// и их связи даже при обращении к totalCount. Отображаемый провайдер не меняем.
 			$switchArchived=clone $searchModel;
 			$switchArchived->archived=!$switchArchived->archived;
-			$switchArchivedCount=$switchArchived->search($params,$columns)->totalCount;
+			$alternative=$switchArchived->search($params,$columns);
+			$switchArchivedCount=$alternative instanceof ActiveDataProvider && $alternative->pagination===false
+				? (int)$alternative->query->count('*',$alternative->db)
+				: $alternative->totalCount;
 		}
 
 	}

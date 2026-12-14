@@ -1,6 +1,7 @@
 <?php
 /** Замер одного списка в отдельном процессе. Примеры запуска в docs/dev/table-sql.md. */
 use app\components\DynaGridWidget;
+use app\tests\_support\GridModelCounter;
 use kartik\dynagrid\DynaGrid;
 use yii\log\Logger;
 
@@ -83,7 +84,9 @@ $logger->traceLevel = 16;
 $logger->messages = [];
 $app->db->enableLogging = false;
 $app->db->enableProfiling = true;
-$html = $controller->runAction($action, $params);
+$models = GridModelCounter::measure(static function () use ($controller, $action, $params, &$html) {
+    $html = $controller->runAction($action, $params);
+});
 $sources = $unique = $columns = [];
 $schema = $maxJoins = 0;
 foreach ($logger->messages as [$sql, $level, $category, , $trace]) {
@@ -121,6 +124,8 @@ echo json_encode([
     'repeats' => $total - count($unique),
     'maxJoins' => $maxJoins,
     'schema' => $schema,
+    'loaded' => array_sum($models),
+    'models' => (object)$models,
     'columns' => $columns,
     'sources' => $sources,
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR), PHP_EOL;

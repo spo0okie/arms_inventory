@@ -13,6 +13,7 @@ use app\models\Materials;
 use app\models\MaterialsTypes;
 use app\models\NetIps;
 use app\models\Networks;
+use app\models\NetworksSearch;
 use app\models\OrgStruct;
 use app\models\Partners;
 use app\models\Segments;
@@ -24,6 +25,7 @@ use app\models\TechModels;
 use app\models\Techs;
 use app\models\TechTypes;
 use app\models\Users;
+use app\tests\_support\GridModelCounter;
 use Codeception\Test\Unit;
 use Yii;
 use yii\base\View;
@@ -204,6 +206,63 @@ class GridContextTest extends Unit
 		$this->assertSame(1,$grid->totalCount);
 		$this->assertEquals([$product->id],$grid->keys);
 		$this->assertCount(2,$grid->models[0]->softLists);
+	}
+
+	/** В списке ПО для подписи нужен производитель, для счётчиков достаточно количеств. */
+	public function testSoftwareRelations(): void
+	{
+		$product=$this->row(Soft::class);
+		$links=['soft_ids'=>[$product->id]];
+		$this->row(Comps::class,$links);
+		$this->row(LicGroups::class,$links);
+		$this->row(LicGroups::class,$links);
+		ArmsModel::flushCountsCaches();
+		try {
+			$provider=(new SoftSearch())->search(['SoftSearch'=>['id'=>$product->id]]);
+			$row=$provider->models[0];
+			$this->assertTrue($row->isRelationPopulated('manufacturer'));
+			$this->assertEquals([1,2],[$row->compsCount,$row->licGroupsCount]);
+			foreach (['comps','licGroups','licItems','softLists'] as $name) {
+				$this->assertFalse($row->isRelationPopulated($name),$name);
+			}
+		} finally {
+			ArmsModel::flushCountsCaches();
+		}
+	}
+
+	/** Счётчик архива не должен загружать вторую таблицу со связями. */
+	public function testArchiveCounterWithoutPagination(): void
+	{
+		$token=uniqid('grid');
+		$active=$this->row(Networks::class,['comment'=>$token,'archived'=>0]);
+		$archive=$this->row(Networks::class,['comment'=>$token.'old','archived'=>1]);
+		[$controller]=Yii::$app->createController('networks/index');
+		$request=Yii::$app->request;
+		$original=$request->queryParams;
+		try {
+			// Если найден только архив, автоматически открываем его лишь без явного выбора.
+			foreach ([
+				[[],$token,[$active->id],2],
+				[['showArchived'=>1],$token,[$active->id,$archive->id],1],
+				[[],$token.'old',[$archive->id],0],
+				[['showArchived'=>0],$token.'old',[],1],
+				[[],$token.'missing',[],0],
+			] as [$params,$filter,$ids,$other]) {
+				$request->setQueryParams($params+['NetworksSearch'=>['comment'=>$filter]]);
+				$search=new NetworksSearch();
+				$provider=$count=null;
+				$loaded=GridModelCounter::measure(static function () use ($controller,&$search,&$provider,&$count) {
+					$controller->archivedSearchInit($search,$provider,$count);
+					$provider->getModels();
+				});
+				$this->assertFalse($provider->pagination);
+				$this->assertEqualsCanonicalizing($ids,$provider->keys);
+				$this->assertSame($other,$count);
+				$this->assertSame(count($ids),$loaded[Networks::class]??0);
+			}
+		} finally {
+			$request->setQueryParams($original);
+		}
 	}
 
 	/** Пустой код подразделения не должен подбирать сотрудников соседних отделов. */

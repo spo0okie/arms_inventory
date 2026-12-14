@@ -216,7 +216,6 @@ class CompsSearch extends Comps
      */
     public function search($params)
     {
-		ManufacturersDict::initCache();
         $query = Comps::find()
 			// Коллекции для вывода читаем после выбора страницы. Они не участвуют в подсчёте ОС.
 			->with([

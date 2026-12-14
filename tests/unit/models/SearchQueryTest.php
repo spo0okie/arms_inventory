@@ -5,6 +5,7 @@ namespace tests\unit\models;
 use app\controllers\ArmsBaseController;
 use app\helpers\ModelHelper;
 use app\helpers\StringHelper;
+use app\tests\_support\GridQueryCountTrait;
 use Codeception\Test\Unit;
 use Yii;
 use yii\base\Model;
@@ -17,6 +18,8 @@ use yii\validators\RangeValidator;
 /** Проверяет загрузку параметров поиска и разрешение имён в реальных запросах списков. */
 class SearchQueryTest extends Unit
 {
+	use GridQueryCountTrait;
+
 	/** ModelHelper по умолчанию исключает Search, поэтому передаём ему именно эти файлы. */
 	public function searchModels(): iterable
 	{
@@ -76,6 +79,23 @@ class SearchQueryTest extends Unit
 			}
 		}
 		$this->assertEmpty($errors,implode("\n",$errors));
+	}
+
+	/** Пустое поле поиска по ID не должно вызывать загрузчик связей новой модели. */
+	public function testEmptyLinkFilters(): void
+	{
+		foreach ($this->searchModels() as [$class]) {
+			foreach ($this->scenarioNames($class) as $scenario) {
+				$model=new $class(['scenario'=>$scenario]);
+				foreach ($model->safeAttributes() as $field) {
+					if (!str_ends_with($field,'_ids') || !$model->canSetProperty($field)) continue;
+					// Проверяем чтение на свежем экземпляре, чтобы не учитывать первый запрос схемы.
+					$model->$field;
+					$empty=new $class(['scenario'=>$scenario]);
+					$this->assertSame(0,$this->queryCount(static fn()=>$empty->$field),"$class / $scenario / $field");
+				}
+			}
+		}
 	}
 
 	/** Штатный actionIndex переключает archived даже при отсутствии архивных строк в БД. */

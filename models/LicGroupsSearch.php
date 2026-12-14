@@ -11,6 +11,9 @@ use yii\data\ActiveDataProvider;
  */
 class LicGroupsSearch extends LicGroups
 {
+	/** Скалярный фильтр по продукту. У основной модели soft_ids загружает состав группы. */
+	public $soft_ids;
+
     /**
      * @inheritdoc
      */

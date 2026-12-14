@@ -141,15 +141,15 @@ class ManufacturersDict extends ArmsModel
 
     }
     
-    public static function initCache() {
-    	if (static::$cacheComplete) return;	//повторный вызов не должен перечитывать словарь
-    	foreach (static::find()->all() as $item) {
-			/**
-			 * @var $item ManufacturersDict
-			 */
-			static::$cache[mb_strtolower($item->word,'utf-8')] = $item->manufacturers_id;
-		}
-    	static::$cacheComplete=true;
+	/** При первом разборе отпечатка читаем только пары «написание → ID производителя». */
+	public static function initCache(): void
+	{
+		if (static::$cacheComplete) return;
+		// Нормализуем ключ так же, как при поиске, в том числе для старых записей словаря.
+		static::$cache=static::find()->select(['manufacturers_id','word'])
+			->indexBy(static fn($row)=>mb_strtolower($row['word'],'utf-8'))
+			->column()+static::$cache;
+		static::$cacheComplete=true;
 	}
 
 }

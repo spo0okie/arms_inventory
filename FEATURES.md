@@ -19,6 +19,7 @@ DEMO-CVE-001 — учебный бюллетень о вымышленных п�
 | [Установленное ПО](https://inventory.reviakin.net/comps/view?id=9) | Сравнить ПО, закреплённое за ОС вручную, и результаты распознавания. | база |
 | [Производители](https://inventory.reviakin.net/manufacturers/index), [продукт Reader](https://inventory.reviakin.net/soft/view?id=9400) | У DemoLab есть словарная запись и два продукта. Preview входит в состав Reader и встречается отдельно. | 14 |
 | [Списки ПО](https://inventory.reviakin.net/soft-lists/index) | Reader относится к бесплатному ПО, Preview к игнорируемому. | 14 |
+| [Reader в каталоге](https://inventory.reviakin.net/soft/index?SoftSearch%5Bdescr%5D=Reader) | В строке DemoLab Reader проверить «Обнаружено» — 3 ОС, «Паспортов» — 0. Несколько версий на одной ОС считаются один раз. | 14 |
 | [Правила для версий](https://inventory.reviakin.net/soft-version-tag-rule/index) | Одно правило для двух продуктов. Нижняя граница 2.0 включена, верхняя 2.4 исключена. В истории видно добавление второго продукта. | 14 |
 | [Тег DEMO-CVE-001](https://inventory.reviakin.net/tags/view?id=9400), вкладка «ПО» | Семь совпадений на трёх ОС. Если скрыть обработанные, останутся три совпадения на одной ОС. В истории тега менялось описание. | 14 |
 | [ОС 9400](https://inventory.reviakin.net/comps/view?id=9400) | Reader 2.1 и Preview 2.3 не обработаны, Reader 2.2 в работе. У 2.4 тега нет. Списки с тегами раскрыты сразу. | 14 |
@@ -57,6 +58,7 @@ DEMO-CVE-001 — учебный бюллетень о вымышленных п�
 | Что открыть | Что проверить | Данные |
 |---|---|---|
 | [L2-домены](https://inventory.reviakin.net/net-domains/index), [VLAN](https://inventory.reviakin.net/net-vlans/index), [сеть](https://inventory.reviakin.net/networks/view?id=12), [IP](https://inventory.reviakin.net/net-ips/index) | Проследить связи сети с VLAN, сегментом, адресами и их владельцами. | база, 04, 13 |
+| [Архивная сеть](https://inventory.reviakin.net/networks/index?NetworksSearch%5Bname%5D=MSK_OLD_LAN) | Поиск автоматически включает архив и показывает одну сеть. При явном отключении архива результат пуст, при повторном включении сеть возвращается. | 03 |
 | [Карта адресного пространства](https://inventory.reviakin.net/networks/ipam?baseIp=10.20.0.0&maxPrefix=16&minPrefix=24) | Найти занятую сеть 10.20.75.0/24 и сравнить со свободными диапазонами. | база, 13 |
 | [Зона DNS](https://inventory.reviakin.net/domains/view?id=9000), [VPN](https://inventory.reviakin.net/dns-names/view?id=9004), [припаркованное имя](https://inventory.reviakin.net/dns-names/view?id=9005) | Карта зоны, несколько имён узла, два адреса одного имени, история добавления адреса и имя без адресов. | 10, 15 |
 | [Интернет](https://inventory.reviakin.net/org-inet/index), [телефония](https://inventory.reviakin.net/org-phones/index), [услуга](https://inventory.reviakin.net/services/view?id=2) | Сопоставить подключения, параметры канала, сети, поставщиков и договоры. | база, 09 |

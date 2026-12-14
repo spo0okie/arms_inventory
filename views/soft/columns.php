@@ -1,8 +1,6 @@
 <?php
 
 use kartik\editable\Editable;
-use yii\helpers\Html;
-use kartik\grid\GridView;
 
 /* @var $this yii\web\View */
 /* @var $searchModel app\models\SoftSearch */
@@ -10,7 +8,6 @@ use kartik\grid\GridView;
 
 
 $renderer=$this;
-$manufacturers=\app\models\Manufacturers::fetchNames();
 $softItemOptions = $softItemOptions ?? [];
 return [
 	'descr'=> [

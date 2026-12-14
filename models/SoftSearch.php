@@ -44,8 +44,8 @@ class SoftSearch extends Soft
      */
     public function search(array $params)
     {
-		// В выдаче одна строка на продукт. Состав всех списков загружаем после пагинации.
-		$query=Soft::find()->with(['manufacturer','softLists','comps','licGroups','licItems']);
+		// Подписи нужен производитель. Счётчики получают количества через loaderCount().
+		$query=Soft::find()->with('manufacturer');
 		$dataProvider=new ActiveDataProvider([
 			'query'=>$query,
 			'sort'=>[
