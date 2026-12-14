@@ -264,6 +264,33 @@ class SoftVersionTagRule extends ArmsModel
 			->viaTable(self::PRODUCTS_TABLE, ['rule_id'=>'id']);
 	}
 
+	/** Собирает теги по продуктам и версиям из сохранённых обнаружений одной ОС. */
+	public static function forComputer(Comps $comp): array
+	{
+		$hits = (new Query())->from('soft_hits')->select(['soft_id','hits'])
+			->where(['comp_id'=>$comp->id])->andWhere(['not', ['hits'=>null]])
+			->indexBy('soft_id')->all();
+		if (!$hits) return [];
+
+		// Одно правило может относиться к нескольким установленным продуктам.
+		$links = (new Query())->from(self::PRODUCTS_TABLE)->where(['soft_id'=>array_keys($hits)])->all();
+		if (!$links) return [];
+		$rules = self::find()->where(['id'=>array_column($links, 'rule_id')])->with('tag')->indexBy('id')->all();
+		$byProduct = [];
+		foreach ($links as $link) {
+			if (isset($rules[$link['rule_id']])) $byProduct[$link['soft_id']][] = $rules[$link['rule_id']];
+		}
+		$result = [];
+		foreach ($byProduct as $softId=>$productRules) {
+			$packages = json_decode($hits[$softId]['hits'], true)['packages'] ?? [];
+			$tags = self::matchingTags($productRules, $packages, $comp->os ?? '', $versions);
+			foreach ($tags as $tag) {
+				foreach ($versions[$tag->id] as $version) $result[$softId][$version][] = $tag;
+			}
+		}
+		return $result;
+	}
+
 	/** Выбирает уникальные пары тегов и продуктов через правила. */
 	public static function tagProductsQuery(): Query
 	{

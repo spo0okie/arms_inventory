@@ -51,6 +51,8 @@ class Soft extends ArmsModel
 	}
 
 	private static $all_items=null;
+	/** Маски для распознавания без создания ActiveRecord на весь справочник. */
+	private static ?array $recognitionRows = null;
 	private static $comps_in_soft=null;
 	public static $disable_cache=false;
 	public static $disable_rescan=false;
@@ -419,13 +421,11 @@ class Soft extends ArmsModel
         return $arrItems;
     }
 
+	/** Читает основные маски из общего индекса распознавания. */
 	public static function fetchItemsArray($id)
 	{
-		$arrItems = explode("\n",static::fetchItem($id)->items);
-		foreach ($arrItems as $i => $item) {
-			$arrItems[$i]=trim($item);
-		}
-		return $arrItems;
+		$items = static::$disable_cache ? static::findOne($id)->items : self::recognitionRows()[$id]['items'];
+		return array_map('trim', explode("\n", (string)$items));
 	}
 
 	/**
@@ -435,11 +435,8 @@ class Soft extends ArmsModel
 	 */
 	public static function fetchAdditionalArray(int $id)
 	{
-		$arrItems = explode("\n",static::fetchItem($id)->additional);
-		foreach ($arrItems as $i => $item) {
-			$arrItems[$i]=trim($item);
-		}
-		return $arrItems;
+		$items = static::$disable_cache ? static::findOne($id)->additional : self::recognitionRows()[$id]['additional'];
+		return array_map('trim', explode("\n", (string)$items));
 	}
 
     public function addItem($item)
@@ -602,7 +599,17 @@ class Soft extends ArmsModel
 	public static function resetRecognitionCache(): void
 	{
 		static::$all_items = null;
+		self::$recognitionRows = null;
 		SwList::resetCatalogIndex();
+	}
+
+	/** Выбирает только данные, нужные для сопоставления пакетов с продуктами. */
+	public static function recognitionRows(): array
+	{
+		if (!static::$disable_cache && self::$recognitionRows !== null) return self::$recognitionRows;
+		$rows = static::find()->select(['id','manufacturers_id','items','additional'])->asArray()->indexBy('id')->all();
+		if (!static::$disable_cache) self::$recognitionRows = $rows;
+		return $rows;
 	}
 
 	public static function fetchAll(){
@@ -618,7 +625,8 @@ class Soft extends ArmsModel
 
 	public static function fetchItem($id){
 		if (static::$disable_cache) return static::findOne($id);
-		return static::fetchAll()[$id]??null;
+		// В карточке ОС нужны полные модели только фактически найденных продуктов.
+		return static::$all_items === null ? static::findLoaded($id) : (static::$all_items[$id] ?? null);
 	}
 
 	public static function fetchItems($ids){

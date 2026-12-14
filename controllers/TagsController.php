@@ -41,7 +41,11 @@ class TagsController extends ArmsBaseController
 		}
 		$key = ['tag_id'=>$tagId, 'comp_id'=>$compId, 'soft_id'=>$softId, 'version'=>$version];
 		$model = SoftTagDecision::findOne($key) ?? new SoftTagDecision($key + ['status'=>SoftTagDecision::DEFAULT_STATUS]);
-		$returnUrl = $from === 'soft' ? ['/soft/view','id'=>$softId] : ['/tags/view','id'=>$tagId];
+		$returnUrl = match ($from) {
+			'soft'=>['/soft/view','id'=>$softId],
+			'comps'=>['/comps/view','id'=>$compId],
+			default=>['/tags/view','id'=>$tagId],
+		};
 		if ($from === 'tags' && Yii::$app->request->get('pending') === '1') $returnUrl['pending'] = 1;
 		if (Yii::$app->request->isPost && $model->load(Yii::$app->request->post())) {
 			try {

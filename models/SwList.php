@@ -178,16 +178,12 @@ class SwList {
         }
 
         // Без основных строк второго прохода ни одна карточка не даст совпадения.
-        if ($this->products_by_dev['no_dev'] && is_array($all_products=Soft::fetchAll())) foreach ($all_products as $item) {
-            if ((int)$item->id === $this->excludedSoftId) continue;
+        if ($this->products_by_dev['no_dev']) foreach (Soft::recognitionRows() as $item) {
+            if ((int)$item['id'] === $this->excludedSoftId) continue;
 	        $hit=new \app\models\SoftHits([
-		        'soft_id'=>$item->id,
+		        'soft_id'=>$item['id'],
 		        'strings'=>$this->products_by_dev['no_dev'], //ищем среди всех продуктов нераспознанных разработчиков
-		        'additional_strings'=>isset($this->products_by_dev[$item->manufacturers_id])?
-			        //но как дополнительные продукты подсовываем именно проверяемого разработчика
-			        $this->products_by_dev[$item->manufacturers_id]
-			        :
-			        []
+		        'additional_strings'=>$this->products_by_dev[$item['manufacturers_id']] ?? [],
 	        ]);
 	        if ($hit->count>0) {
 		        $this->hits[]=$hit; //если совпадения есть - запоминаем это
@@ -319,11 +315,12 @@ class SwList {
         if ($cacheable && self::$catalogIndex !== null) return self::$catalogIndex;
 
         $index = [];
-        foreach (Soft::fetchAll() as $product) {
-            if ((int)$product->id === $this->excludedSoftId) continue;
-            $vendor = $product->manufacturers_id;
-            if (!$product->items) continue;
-            foreach ($product->getItemsArray() as $mask) {
+        foreach (Soft::recognitionRows() as $product) {
+            if ((int)$product['id'] === $this->excludedSoftId) continue;
+            $vendor = $product['manufacturers_id'];
+            if (!$product['items']) continue;
+            foreach (explode("\n", $product['items']) as $mask) {
+                $mask = trim($mask);
                 $mask = str_replace('\-', '-', $mask);
                 $index[$mask][$vendor] = true;
             }

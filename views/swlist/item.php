@@ -38,6 +38,20 @@ if (isset($item['hit'])&&is_object($item['hit'])) {
 $product=\app\models\Soft::fetchItem($item['id']);
 $dev=\app\models\Manufacturers::fetchItem($product->manufacturers_id);
 
+// Ставим тег непосредственно после своей версии, сохраняя остальные версии продукта.
+$renderVersions = static function (array $entry): string {
+	if (empty($entry['versionTags'])) return Html::encode(SwList::versionSuffix($entry));
+	$versions = [];
+	foreach ($entry['packages'] ?? [] as $package) {
+		$version = trim($package['version'] ?? '');
+		if ($version !== '') $versions[$version] = Html::encode($version);
+	}
+	foreach ($entry['versionTags'] as $version=>$badges) {
+		$versions[$version] = Html::tag('span', Html::encode($version).' '.implode(' ', $badges), ['class'=>'d-inline-block']);
+	}
+	return ' '.implode(' ', $versions);
+};
+
 ?>
 
 <tr class="software_item <?= implode(' ',$classes) ?>" <?= $style ?>>
@@ -48,13 +62,13 @@ $dev=\app\models\Manufacturers::fetchItem($product->manufacturers_id);
         <?= ModelWidget::widget(['model'=>$dev,'options'=>['noDelete'=>true]]) ?>
     </td>
     <td class="product">
-		<?= ModelWidget::widget(['model'=>$product,'options'=>['hitlist'=>$hitlist,'noDelete'=>true]]).Html::encode(SwList::versionSuffix($item)) ?>
+		<?= ModelWidget::widget(['model'=>$product,'options'=>['hitlist'=>$hitlist,'noDelete'=>true]]).$renderVersions($item) ?>
 		<?php if (!empty($item['components'])) { ?>
-			<details>
+			<details <?= !empty($item['showComponents']) ? 'open' : '' ?>>
 				<summary>Компоненты (<?= count($item['components']) ?>)</summary>
 				<ul>
 				<?php foreach ($item['components'] as $component) { ?>
-					<li><?= ModelWidget::widget(['model'=>\app\models\Soft::fetchItem($component['id']), 'options'=>['noDelete'=>true]]).Html::encode(SwList::versionSuffix($component)) ?></li>
+					<li><?= ModelWidget::widget(['model'=>\app\models\Soft::fetchItem($component['id']), 'options'=>['noDelete'=>true]]).$renderVersions($component) ?></li>
 				<?php } ?>
 				</ul>
 			</details>

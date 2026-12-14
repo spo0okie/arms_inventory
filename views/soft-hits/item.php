@@ -8,5 +8,5 @@
  */
 
 foreach ($items as $item) {
-	echo "${item['string']} => ${item['mask']}\n";
+	echo "{$item['string']} => {$item['mask']}\n";
 }

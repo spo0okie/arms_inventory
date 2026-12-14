@@ -11,8 +11,6 @@
 
 use app\models\Comps;
 use app\models\Manufacturers;
-use app\models\Soft;
-use yii\helpers\ArrayHelper;
 use yii\helpers\Html;
 
 use app\components\widgets\page\ModelWidget;
@@ -75,16 +73,6 @@ if (
     $btn_create=['soft/create', 'id'=>$model->id,'items' => $item['name'],'descr' => $item['name'],'return'=>'previous'];
     //если производитель определен, то сразу его указываем при создании продукта
     if (!is_null($item['manufacturers_id'])) $btn_create['manufacturers_id']=$item['manufacturers_id'];
-
-    //для кнопочки добавления описания к продукту нам нужны списки продуктов для выбора, к чему добавлять описание
-    if (!is_null($item['manufacturers_id']))
-        //для случаев, если производитель определен, выводим его продукты (только названия самих продуктов)
-        $items= ArrayHelper::map(Soft::fetchBy(['manufacturers_id'=>$item['manufacturers_id']]),'id','descr');
-    else
-        //в ином случае выводим список всех продуктов с указанием производителя в названии
-        $items= Soft::listItemsWithPublisher();
-
-
 
     // кнопочка создания продукта
     echo Html::a(
