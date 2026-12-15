@@ -74,7 +74,7 @@ class TagsController extends ArmsBaseController
 			'archived'=>0, 'status_set'=>array_key_first(SoftTagDecision::SETS),
 		]]);
 		$hit = ModelFactory::create(SoftHits::class, ['empty'=>true, 'overrides'=>[
-			'hits'=>json_encode(['packages'=>[['version'=>$version], ['version'=>'2.0']]], JSON_THROW_ON_ERROR),
+			'version'=>$version, 'hits'=>'[]',
 		]]);
 		ModelFactory::create(SoftVersionTagRule::class, ['overrides'=>[
 			'tag_id'=>$tag->id, 'soft_ids'=>[$hit->soft_id], 'format'=>'numeric',

@@ -36,7 +36,7 @@ class SoftVersionTagRule extends ArmsModel
 
 	private array $previousProductIds = [];
 
-	/** Сохраняет правило и инициированный им рескан в одной транзакции. */
+	/** Сохраняет правило и назначения тегов в одной транзакции. */
 	public function transactions()
 	{
 		return [self::SCENARIO_DEFAULT=>self::OP_ALL];
@@ -59,7 +59,7 @@ class SoftVersionTagRule extends ArmsModel
 		$affected = $insert || $changedAttributes
 			? array_unique(array_merge($previous, $current))
 			: array_merge(array_diff($previous, $current), array_diff($current, $previous));
-		foreach ($affected as $softId) Soft::rescanInstallations($softId);
+		if ($affected) SoftHits::retag(['h.soft_id'=>$affected]);
 	}
 
 	/** Запоминает продукты, пока каскадное удаление ещё не удалило привязки. */
@@ -76,7 +76,7 @@ class SoftVersionTagRule extends ArmsModel
 	public function afterDelete()
 	{
 		parent::afterDelete();
-		foreach ($this->previousProductIds as $softId) Soft::rescanInstallations($softId);
+		if ($this->previousProductIds) SoftHits::retag(['h.soft_id'=>$this->previousProductIds]);
 	}
 
 	/** Читает актуальные привязки и сериализует изменения одного правила. */
@@ -190,25 +190,6 @@ class SoftVersionTagRule extends ArmsModel
 		return parent::load($fields, '');
 	}
 
-	/** Собирает действующие теги по версиям пакетов одной установки. */
-	public static function matchingTags(array $rules, array $packages, string $os, ?array &$versions=null): array
-	{
-		$tags = [];
-		$versions = [];
-		$installed = array_unique(array_column($packages, 'version'));
-		foreach ($rules as $rule) {
-			if (!$rule->tag || $rule->tag->archived) continue;
-			foreach ($installed as $version) {
-				if ($rule->matches($version, $os)) {
-					$tags[$rule->tag_id] = $rule->tag;
-					// Несколько правил могут совпасть с одной версией.
-					$versions[$rule->tag_id][$version] = $version;
-				}
-			}
-		}
-		return $tags;
-	}
-
 	/** Проверяет тег, формат и условия до записи. */
 	public function rules()
 	{
@@ -267,25 +248,10 @@ class SoftVersionTagRule extends ArmsModel
 	/** Собирает теги по продуктам и версиям из сохранённых обнаружений одной ОС. */
 	public static function forComputer(Comps $comp): array
 	{
-		$hits = (new Query())->from('soft_hits')->select(['soft_id','hits'])
-			->where(['comp_id'=>$comp->id])->andWhere(['not', ['hits'=>null]])
-			->indexBy('soft_id')->all();
-		if (!$hits) return [];
-
-		// Одно правило может относиться к нескольким установленным продуктам.
-		$links = (new Query())->from(self::PRODUCTS_TABLE)->where(['soft_id'=>array_keys($hits)])->all();
-		if (!$links) return [];
-		$rules = self::find()->where(['id'=>array_column($links, 'rule_id')])->with('tag')->indexBy('id')->all();
-		$byProduct = [];
-		foreach ($links as $link) {
-			if (isset($rules[$link['rule_id']])) $byProduct[$link['soft_id']][] = $rules[$link['rule_id']];
-		}
 		$result = [];
-		foreach ($byProduct as $softId=>$productRules) {
-			$packages = json_decode($hits[$softId]['hits'], true)['packages'] ?? [];
-			$tags = self::matchingTags($productRules, $packages, $comp->os ?? '', $versions);
-			foreach ($tags as $tag) {
-				foreach ($versions[$tag->id] as $version) $result[$softId][$version][] = $tag;
+		foreach ($comp->getSoftInstallations()->with('tags')->all() as $hit) {
+			foreach ($hit->tags as $tag) {
+				if (!$tag->archived) $result[$hit->soft_id][$hit->version][] = $tag;
 			}
 		}
 		return $result;

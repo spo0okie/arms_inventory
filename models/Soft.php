@@ -26,7 +26,8 @@ use app\helpers\StringHelper;
  * @property array $softLists Массив объектов списков ПО, в которые включено ПО
  * @property array $softLists_ids Массив ID списков ПО, в которые включено ПО
  * @property array $comps_ids Массив ID компов, на которые закреплено ПО
- * @property array $hits_ids Массив ID компов, на которые установлено ПО
+ * @property-read SoftHits[] $installations Версии, обнаруженные на ОС
+ * @property-read array $hits_ids Массив ID компов, на которые установлено ПО
  * @property array $lic_groups_ids Типы лицензий включающие данное ПО
  * @property int[] $parents_ids Продукты, в состав которых может входить компонент
  * @property bool $isFree входит в список бесплатного ПО
@@ -57,6 +58,8 @@ class Soft extends ArmsModel
 	public static $disable_cache=false;
 	public static $disable_rescan=false;
 	private $doNotRescan=false;
+	/** ОС, на которых после удаления продукта могут распознаться другие продукты. */
+	private array $affectedHosts = [];
 	public $add_item='';
 
 	/** @inheritdoc  */
@@ -93,7 +96,6 @@ class Soft extends ArmsModel
 		'components_ids'=>[self::class, 'parents_ids', 'loader'=>'components', 'deletable'=>true],
 		'soft_lists_ids'=>[SoftLists::class, 'soft_ids'],
 		'comps_ids'=>[Comps::class, 'soft_ids'],
-		'hits_ids'=>[Comps::class, 'softHits_ids', 'deletable'=>true],
 		'lic_groups_ids'=>[LicGroups::class, 'soft_ids'],
 		'manufacturers_id'=>[Manufacturers::class, 'soft_ids'],
 		'scans_id'=>Scans::class,
@@ -342,14 +344,23 @@ class Soft extends ArmsModel
 	 */
 	public function getHits()
 	{
-		if (SoftHits::allItemsLoaded()) {
-			return ArrayHelper::getItemsByFields(SoftHits::getAllItems(),['soft_id'=>$this->id]);
-		}
-
 		return $this->hasMany(Comps::class, ['id' => 'comp_id'])
 			->viaTable('{{%soft_hits}}', ['soft_id' => 'id']);
 	}
 
+	/** Уникальные ОС, независимо от количества версий. */
+	public function getHits_ids(): array
+	{
+		return array_values(array_unique(array_column($this->hits,'id')));
+	}
+
+	/** Установки всех версий продукта. */
+	public function getInstallations(): ActiveQuery
+	{
+		return $this->hasMany(SoftHits::class,['soft_id'=>'id']);
+	}
+
+	/** Количество ОС с продуктом без повторов по версиям. */
 	public function getHitsCount() {
 		return $this->loaderCount('hits') ?? count($this->hits);
 	}
@@ -579,7 +590,12 @@ class Soft extends ArmsModel
 	public static function rescanInstallations(int $softId, array $masks=[]): void
 	{
 		if (static::$disable_rescan) return;
-		$ids = static::installationCandidates($softId, $masks);
+		static::rescanHosts(static::installationCandidates($softId, $masks), $softId);
+	}
+
+	/** Ставит один рескан на ОС либо выполняет его сразу после изменения каталога. */
+	public static function rescanHosts(array $ids, ?int $softId=null): void
+	{
 		if (!$ids) return;
 		if (Yii::$app->params['soft.deferred_rescan']) {
 			$pending = CompsRescanQueue::find()->select('comps_id')->where(['soft_id'=>$softId])->column();
@@ -669,13 +685,30 @@ class Soft extends ArmsModel
 			->all();
 	}
 
+	/** Удаление продукта и его обнаружений выполняется в одной транзакции. */
+	public function transactions(): array
+	{
+		return [$this->scenario=>self::OP_DELETE];
+	}
+
+	/** Освобождает паспортные связи и удаляет установки вместе с назначениями. */
 	public function beforeDelete()
 	{
+		if (!static::$disable_rescan) $this->affectedHosts = $this->getInstallations()->select('comp_id')->distinct()->column();
 		$this->comps_ids=[];
-		$this->hits_ids=[];
+		SoftHits::removeInstallations(['soft_id'=>$this->id]);
 		$this->doNotRescan=true;
 		$this->silentSave(false);
 		return parent::beforeDelete();
+	}
+
+	/** Повторно разрешает конфликты масок после удаления карточки. */
+	public function afterDelete()
+	{
+		parent::afterDelete();
+		if (static::$disable_rescan) return;
+		static::resetRecognitionCache();
+		static::rescanHosts($this->affectedHosts);
 	}
 
 }

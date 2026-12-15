@@ -34,20 +34,62 @@ class CompsSearch extends Comps
 	public $versionFormat;
 	public $versionConditions = [];
 	public $installedVersion;
-	private array $packagesByHost = [];
-	private array $osByHost = [];
+	/** @var string Подстрока имени тега в колонке списка ОС. */
+	public $tagName = '';
+	private array $versionsByHost = [];
+	private array $tagsByHost = [];
 
-	/** Собирает уникальные теги установок выбранного продукта на ОС. */
-	public function versionTags(int $compId, array $rules, ?array &$versions=null): array
+	/** Готовит теги установок продукта для всей страницы одним набором запросов. */
+	public function loadVersionTags(array $ids): void
 	{
-		return SoftVersionTagRule::matchingTags($rules, $this->packagesByHost[$compId] ?? [], $this->osByHost[$compId] ?? '', $versions);
+		foreach ($ids as $id) $this->versionsByHost[$id] = $this->tagsByHost[$id] = [];
+		$hits = SoftHits::find()->select(['id','comp_id','version'])
+			->where(['soft_id'=>$this->linkedSoft_ids,'comp_id'=>$ids])->with('tags')->orderBy('id')->all();
+		foreach ($hits as $hit) {
+			if ($hit->version !== '') $this->versionsByHost[$hit->comp_id][] = $hit->version;
+			foreach ($hit->tags as $tag) {
+				if (!$tag->archived) $this->tagsByHost[$hit->comp_id][$tag->id][$hit->version] = $tag;
+			}
+		}
 	}
 
-	/** Различные версии пакетов выбранного продукта на одной ОС. */
+	/** Возвращает уникальные теги и версии для вывода статусов. */
+	public function versionTags(int $compId, ?array &$versions=null): array
+	{
+		if (!isset($this->tagsByHost[$compId])) $this->loadVersionTags([$compId]);
+		$tags = $versions = [];
+		foreach ($this->tagsByHost[$compId] as $tagId=>$byVersion) {
+			$tags[$tagId] = reset($byVersion);
+			$versions[$tagId] = array_keys($byVersion);
+		}
+		return $tags;
+	}
+
+	/** Показывает все версии найденного продукта на ОС. */
 	public function versionLabel(int $compId): string
 	{
-		$versions = array_unique(array_column($this->packagesByHost[$compId] ?? [], 'version'));
-		return $versions ? implode(', ', $versions) : 'Версия неизвестна';
+		if (!isset($this->versionsByHost[$compId])) {
+			$this->versionsByHost[$compId] = SoftHits::find()->select('version')
+				->where(['soft_id'=>$this->linkedSoft_ids,'comp_id'=>$compId])->andWhere(['<>','version',''])->orderBy('id')->column();
+		}
+		return $this->versionsByHost[$compId] ? implode(', ', $this->versionsByHost[$compId]) : 'Версия неизвестна';
+	}
+
+	/** Ищет по тем же трём видам объектов, что и колонка. Статусы решений на отбор не влияют. */
+	private function filterByTag(ActiveQuery $query): void
+	{
+		$name = trim($this->tagName ?? '');
+		if ($name === '') return;
+		$tags = Tags::find()->select('id')->where(['archived'=>0])
+			->andWhere(QueryHelper::querySearchString('tags.name', $name));
+		$hits = SoftHits::taggedQuery()->select('h.comp_id')->andWhere(['t.id'=>$tags]);
+		$services = Services::effectiveTagLinks()->select('model_id')->andWhere(['tag_id'=>$tags]);
+		$departments = OrgStruct::effectiveTagLinks()->select('model_id')->andWhere(['tag_id'=>$tags]);
+		$hosts = (new Query())->select('comps_id')->from('comps_in_services')->where(['services_id'=>$services]);
+		$users = (new Query())->select('u.id')->from(['u'=>'users'])
+			->innerJoin(['d'=>'org_struct'],'d.hr_id=u.Orgeh AND d.org_id=u.org_id')->where(['d.id'=>$departments]);
+		$arms = (new Query())->select('id')->from('techs')->where(['user_id'=>$users]);
+		$query->andWhere(['or',['comps.id'=>$hits],['comps.id'=>$hosts],['comps.user_id'=>$users],['comps.arm_id'=>$arms]]);
 	}
 
 	/** Отбирает ОС по ФИО вычисленного ответственного до подсчёта строк и пагинации. */
@@ -137,24 +179,24 @@ class CompsSearch extends Comps
 			return;
 		}
 		$exact = trim((string)$this->installedVersion);
+		$this->versionsByHost = $this->tagsByHost = [];
+		if (!$format && $exact === '') return;
+		$rows = (new Query())->from(['h'=>'soft_hits'])->select('h.comp_id')
+			->where(['h.soft_id'=>$this->linkedSoft_ids])->andWhere(['<>','h.version',''])
+			->andFilterWhere(['h.version'=>$exact]);
+		if (!$format) {
+			$query->andWhere(['comps.id'=>$rows]);
+			return;
+		}
+		// Только сравнения с учётом формата требуют разбора версии в PHP.
+		$rows->innerJoin('comps','comps.id=h.comp_id')->addSelect(['h.version','comps.os']);
 		$matched = [];
-		$rows = (new Query())->from('soft_hits')->innerJoin('comps','comps.id = soft_hits.comp_id')
-			->select(['soft_hits.comp_id','soft_hits.hits','comps.os'])
-			->where(['soft_hits.soft_id'=>$this->linkedSoft_ids])->andWhere(['not',['soft_hits.hits'=>null]])->all();
-		foreach ($rows as $row) {
-			$data = json_decode($row['hits'], true);
-			$id = $row['comp_id'];
-			$this->osByHost[$id] = $row['os'] ?? '';
-			$this->packagesByHost[$id] = $data['packages'] ?? [];
-			foreach ($this->packagesByHost[$id] as $package) {
-				$version = $package['version'];
-				if ($exact !== '' && $exact !== $version) continue;
-				if ($format && !SoftwareVersionFilter::matches($version, $format, $conditions, $this->osByHost[$id])) continue;
-				$matched[] = $id;
-				break;
+		foreach ($rows->each() as $row) {
+			if (SoftwareVersionFilter::matches($row['version'], $format, $conditions, $row['os'] ?? '')) {
+				$matched[$row['comp_id']] = true;
 			}
 		}
-		if ($exact !== '' || $format) $query->andWhere(['comps.id'=>$matched]);
+		$query->andWhere(['comps.id'=>array_keys($matched)]);
 	}
 
     /**
@@ -164,12 +206,12 @@ class CompsSearch extends Comps
     {
         return [
 			['responsibleName', 'string'],
-			['segmentName', 'string', 'skipOnEmpty' => false],
+			[['tagName','segmentName'], 'string', 'skipOnEmpty' => false],
 			['segmentId', 'integer', 'min' => 1],
 			['versionConditions','safe','on'=>self::SCENARIO_INSTALLATIONS],
 			[['ids','arm_state'],'each','rule'=>['integer']],
             [['id', 'domain_id','soft_ids','linkedSoft_ids','softHits_ids'], 'integer'],
-			[['versionFormat','installedVersion'], 'string', 'max'=>255,'on'=>self::SCENARIO_INSTALLATIONS],
+			[['versionFormat','installedVersion'], 'string', 'max'=>512,'on'=>self::SCENARIO_INSTALLATIONS],
             [[
 				'name',
 				'os',
@@ -337,6 +379,7 @@ class CompsSearch extends Comps
 
 		if ($this->scenario === self::SCENARIO_INSTALLATIONS && $this->linkedSoft_ids) $this->filterInstallations($query);
 		$this->filterBySegment($query);
+		$this->filterByTag($query);
 		if (trim((string)$this->responsibleName) !== '') $this->filterResponsible($query);
 	}
 }

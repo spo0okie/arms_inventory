@@ -8,6 +8,7 @@ DELETE FROM soft_version_tag_rules_history WHERE master_id BETWEEN 9700 AND 9704
 DELETE FROM soft_version_tag_rule_products WHERE rule_id BETWEEN 9700 AND 9704;
 DELETE FROM soft_version_tag_rules WHERE id BETWEEN 9700 AND 9704;
 DELETE FROM tags_history WHERE master_id=9700;
+DELETE FROM tags_links WHERE tag_id=9700;
 DELETE FROM tags WHERE id=9700;
 DELETE FROM soft_hits WHERE comp_id BETWEEN 9700 AND 9705;
 DELETE FROM comps WHERE id BETWEEN 9700 AND 9705;
@@ -16,7 +17,7 @@ DELETE FROM soft WHERE id=9700;
 INSERT INTO soft (id,manufacturers_id,descr,items,comment,archived,updated_at,updated_by)
 VALUES (9700,9400,'Converter','DemoLab Converter','Учебные пакеты в разных дистрибутивах',0,@stamp,'admin');
 INSERT INTO tags (id,name,slug,color,description,usage_count,inheritable,created_at,updated_at,updated_by)
-VALUES (9700,'DemoLab: ветки пакетов','demo-package-branches','#325e86','Учитываются версия пакета и условия на ОС. Контрольная ОС 9705 не подходит.',0,0,@stamp,@stamp,'admin');
+VALUES (9700,'DemoLab: ветки пакетов','demo-package-branches','#325e86','Учитываются версия пакета и условия на ОС. Контрольная ОС 9705 не подходит.',5,0,@stamp,@stamp,'admin');
 INSERT INTO tags_history (id,master_id,name,slug,color,description,archived,inheritable,updated_at,updated_by,changed_attributes)
 SELECT id,id,name,slug,color,description,0,0,updated_at,updated_by,'name,slug,color,description' FROM tags WHERE id=9700;
 INSERT INTO soft_version_tag_rules (id,tag_id,format,conditions,updated_at,updated_by) VALUES
@@ -42,7 +43,9 @@ FROM (
  UNION ALL SELECT 9704,'Ubuntu 24.04','1:1.24.0-2ubuntu7.20'
  UNION ALL SELECT 9705,'Debian GNU/Linux 13','1:2.4.7-3+deb12u2+b1'
 ) packages;
-INSERT INTO soft_hits (id,comp_id,soft_id,hits)
-SELECT id,id,9700,JSON_OBJECT('packages',JSON_ARRAY(JSON_OBJECT('package','DemoLab Converter','version',JSON_UNQUOTE(JSON_EXTRACT(raw_soft,'$.version')))))
-FROM comps WHERE id BETWEEN 9700 AND 9705;
+INSERT INTO soft_hits (id,comp_id,soft_id,hits,version)
+SELECT id+15,id,9700,JSON_ARRAY(JSON_OBJECT('string','DemoLab Converter','mask','DemoLab Converter')),
+ JSON_UNQUOTE(JSON_EXTRACT(raw_soft,'$.version')) FROM comps WHERE id BETWEEN 9700 AND 9705;
+INSERT INTO tags_links (id,tag_id,model_class,model_id,created_at)
+SELECT id-306,9700,'app\\models\\SoftHits',id,@stamp FROM soft_hits WHERE comp_id BETWEEN 9700 AND 9704;
 COMMIT;

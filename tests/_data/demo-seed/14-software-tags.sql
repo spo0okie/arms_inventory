@@ -12,6 +12,7 @@ DELETE FROM soft_version_tag_rules_history WHERE master_id=9400;
 DELETE FROM soft_version_tag_rule_products WHERE rule_id=9400;
 DELETE FROM soft_version_tag_rules WHERE id=9400;
 DELETE FROM tags_history WHERE master_id IN (9400,9401);
+DELETE FROM tags_links WHERE tag_id=9400;
 DELETE FROM tags_links WHERE id IN (9400,9401);
 DELETE FROM tags WHERE id IN (9400,9401);
 DELETE FROM soft_hits WHERE comp_id BETWEEN 9400 AND 9403;
@@ -37,27 +38,24 @@ INSERT INTO soft_in_lists (id,soft_id,list_id) VALUES (9400,9400,9400),(9401,940
 ON DUPLICATE KEY UPDATE soft_id=VALUES(soft_id),list_id=VALUES(list_id);
 
 -- Отпечаток ОС и сохранённые результаты распознавания строим из одних версий.
-INSERT INTO soft_hits (id,comp_id,soft_id,hits) VALUES
-(9400,9400,9400,'{"packages":[{"package":"DemoLab Reader","version":"2.1"},{"package":"DemoLab Reader","version":"2.2"},{"package":"DemoLab Reader","version":"2.4"}]}'),
-(9401,9400,9401,'{"packages":[{"package":"DemoLab Preview","version":"2.3"}]}'),
-(9402,9401,9400,'{"packages":[{"package":"DemoLab Reader","version":"2.1"}]}'),
-(9403,9401,9401,'{"packages":[{"package":"DemoLab Preview","version":"2.2"}]}'),
-(9404,9402,9401,'{"packages":[{"package":"DemoLab Preview","version":"2.0"},{"package":"DemoLab Preview","version":"2.1"}]}'),
-(9405,9403,9400,'{"packages":[{"package":"DemoLab Reader","version":"2.4"}]}');
+INSERT INTO soft_hits (id,comp_id,soft_id,version) VALUES
+(9706,9400,9401,'2.3'),(9707,9400,9400,'2.1'),(9708,9400,9400,'2.2'),(9709,9400,9400,'2.4'),
+(9710,9401,9401,'2.2'),(9711,9401,9400,'2.1'),
+(9712,9402,9401,'2.0'),(9713,9402,9401,'2.1'),(9714,9403,9400,'2.4');
+UPDATE soft_hits h JOIN soft s ON s.id=h.soft_id
+SET h.hits=JSON_ARRAY(JSON_OBJECT('string',s.items,'mask',s.items))
+WHERE h.comp_id BETWEEN 9400 AND 9403;
 
 INSERT INTO comps (id,domain_id,name,os,raw_soft,comment,updated_at,updated_by)
-SELECT comp_id,1,CONCAT('DEMO-SW-',comp_id),'Windows 11',
- GROUP_CONCAT(JSON_OBJECT('publisher','DemoLab','name',p.package_name,'version',p.ver)
-              ORDER BY h.id,p.pos SEPARATOR ','),
+SELECT h.comp_id,1,CONCAT('DEMO-SW-',h.comp_id),'Windows 11',
+ GROUP_CONCAT(JSON_OBJECT('publisher','DemoLab','name',s.items,'version',h.version)
+              ORDER BY h.soft_id,h.id SEPARATOR ','),
  'Учебный пример проверки версий DemoLab',@done,'admin'
-FROM soft_hits h
-CROSS JOIN JSON_TABLE(h.hits,'$.packages[*]' COLUMNS (
- pos FOR ORDINALITY, package_name VARCHAR(100) PATH '$.package', ver VARCHAR(32) PATH '$.version'
-)) p
-WHERE comp_id BETWEEN 9400 AND 9403 GROUP BY comp_id;
+FROM soft_hits h JOIN soft s ON s.id=h.soft_id
+WHERE h.comp_id BETWEEN 9400 AND 9403 GROUP BY h.comp_id;
 
 INSERT INTO tags (id,name,slug,color,description,usage_count,inheritable,status_set,created_at,updated_at,updated_by) VALUES
-(9400,'DEMO-CVE-001','demo-cve-001','#a52a38','Учебный пример. DemoLab Reader и Preview с 2.0 до 2.4, исключая 2.4. Бюллетень вымышлен.',0,0,'vulnerability',@created,@edited,'admin'),
+(9400,'DEMO-CVE-001','demo-cve-001','#a52a38','Учебный пример. DemoLab Reader и Preview с 2.0 до 2.4, исключая 2.4. Бюллетень вымышлен.',7,0,'vulnerability',@created,@edited,'admin'),
 (9401,'Инфраструктура','demo-infrastructure','#24587a','Наследование от управления сетью и отдела ИТ',2,1,NULL,@created,@created,'admin');
 INSERT INTO tags_links (id,tag_id,model_class,model_id,created_at) VALUES
 (9400,9401,'app\\models\\Services',3,@created),(9401,9401,'app\\models\\OrgStruct',3,@created);
@@ -90,4 +88,7 @@ INSERT INTO soft_tag_decisions_history (id,master_id,tag_id,comp_id,soft_id,vers
 SELECT id+1,id,tag_id,comp_id,soft_id,version,status,comment,updated_at,updated_by,
  IF(id=9401,'status,comment','tag_id,comp_id,soft_id,version,status,comment')
 FROM soft_tag_decisions WHERE id BETWEEN 9400 AND 9404;
+INSERT INTO tags_links (id,tag_id,model_class,model_id,created_at)
+SELECT 9401+ROW_NUMBER() OVER (ORDER BY id),9400,'app\\models\\SoftHits',id,@done
+FROM soft_hits WHERE comp_id BETWEEN 9400 AND 9403 AND version<>'2.4';
 COMMIT;

@@ -32,8 +32,8 @@ trait TaggableTrait
 			->via('tagLinks');
 	}
 
-	/** Возвращает собственные теги и наследуемые теги всех предков. */
-	public function getTags(): ActiveQuery
+	/** Пары объекта и тега с учётом всех предков для вывода и фильтрации. */
+	public static function effectiveTagLinks(): Query
 	{
 		$assigned = (new Query())
 			->select(['link.model_id', 'link.tag_id', 'tag.inheritable'])
@@ -48,11 +48,16 @@ trait TaggableTrait
 			->where(['parent_tag.inheritable' => 1]);
 
 		// UNION удаляет повторные назначения и останавливает обход циклических связей.
-		$links = (new Query())
+		return (new Query())
 			->select(['model_id', 'tag_id'])
 			->from('hierarchy_tags')
 			->withQuery($assigned->union($inherited), 'hierarchy_tags', true);
+	}
 
+	/** Возвращает собственные теги и наследуемые теги всех предков. */
+	public function getTags(): ActiveQuery
+	{
+		$links = static::effectiveTagLinks();
 		return $this->hasMany(Tags::class, ['id' => 'tag_id'])
 			->viaTable('effective_tag_links', ['model_id' => 'id'],
 				static fn (ActiveQuery $query) => $query->from(['effective_tag_links' => $links]));

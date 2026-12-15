@@ -47,8 +47,6 @@ class CompsRescanDeferTest extends Unit
 		//статические кэши Soft переживают тесты - отключаем, чтобы скан видел
 		//созданные/изменённые в транзакции продукты
 		Soft::$disable_cache = true;
-		//Comps::beforeDelete взводит Soft::$disable_rescan глобально и не сбрасывает -
-		//тест, удалявший ОС ранее (например CompsAbsorbTest), оставляет флаг взведенным
 		$this->savedDisableRescan = Soft::$disable_rescan;
 		Soft::$disable_rescan = false;
 	}
@@ -63,6 +61,115 @@ class CompsRescanDeferTest extends Unit
 		}
 	}
 
+	/** Отличает паспорт от установки и сохраняет лицензионную привязку к ОС. */
+	public function testPassportAndLicensesWithoutDetection(): void
+	{
+		Yii::$app->params['soft.deferred_rescan'] = false;
+		$comp = $this->makeComp(null);
+		// В DEMO продукт 899 входит в лицензионную группу 25.
+		$group = \app\models\LicGroups::findOne(25);
+		$used = $group->usedCount;
+		$comp->soft_ids = [899];
+		$comp->lic_groups_ids = [25];
+		$this->assertTrue($comp->save(false));
+		$comp = Comps::findOne($comp->id);
+		$this->assertTrue($comp->swList->items[899]['saved']);
+		$this->assertFalse($comp->swList->items[899]['found']);
+		$this->assertEmpty($comp->softHits_ids);
+		$this->assertContains($comp->id, Soft::findOne(899)->comps_ids);
+		$this->assertSame($used+1, \app\models\LicGroups::findOne(25)->usedCount);
+		$this->assertNotEmpty(\app\models\links\LicLinks::findProductLicenses(899,'comps','groups',$comp->id));
+		$comp->forceRescan = true;
+		$this->assertTrue($comp->save(false));
+		$this->assertSame([899], Comps::findOne($comp->id)->soft_ids);
+		$comp->soft_ids = [];
+		$this->assertTrue($comp->save(false));
+		$this->assertEmpty(Comps::findOne($comp->id)->soft_ids);
+	}
+
+	/** Автоматические назначения переживают архивирование, но не удаление установки. */
+	public function testStoredInstallationTags(): void
+	{
+		Yii::$app->params['soft.deferred_rescan'] = false;
+		$product = $this->makeSoft('^report-package$');
+		$raw = static fn($version)=>json_encode(['name'=>'report-package','publisher'=>'','version'=>$version]);
+		$comp = $this->makeComp(implode(',',array_map($raw,['','2.1','2.1','2.2'])));
+		$this->assertCount(2,$comp->softInstallations);
+		$this->assertSame([$product->id],$comp->softHits_ids);
+		$this->assertSame(1,Soft::findOne($product->id)->hitsCount);
+		$tag = new \app\models\Tags(['name'=>'Example-CVE-'.uniqid(),'color'=>'#ff0000']);
+		$this->assertTrue($tag->save());
+		$rule = new \app\models\SoftVersionTagRule(['soft_ids'=>[$product->id],'tag_id'=>$tag->id,
+			'format'=>\app\models\SoftVersionTagRule::findOne(9400)->format,
+			'conditions'=>\app\models\SoftVersionTagRule::findOne(9400)->conditions]);
+		$this->assertTrue($rule->save(),print_r($rule->errors,true));
+		$links = static fn()=>\app\models\links\TagsLinks::find()->where(['tag_id'=>$tag->id])
+			->select('id')->orderBy('id')->column();
+		$initial = $links();
+		$this->assertCount(2,$initial);
+		$this->assertCount(1,$comp->displayTags);
+		$this->assertEmpty($comp->tags);
+		$tag->archived = 1;
+		$this->assertTrue($tag->save());
+		$comp->raw_soft .= ','.$raw('2.3');
+		$this->assertTrue($comp->save(false));
+		$this->assertSame($initial,$links());
+		$this->assertEmpty($comp->displayTags);
+		$tag->archived = 0;
+		$this->assertTrue($tag->save());
+		$this->assertCount(3,$links());
+		$comp->raw_soft = $raw('2.1');
+		$this->assertTrue($comp->save(false));
+		$this->assertSame([$initial[0]],$links());
+		$this->assertSame(1,$product->delete());
+		$this->assertEmpty($links());
+	}
+
+	/** Проверяет повторные правила и удаление полиморфных назначений вместе с объектами. */
+	public function testInstallationCleanup(): void
+	{
+		Yii::$app->params['soft.deferred_rescan'] = false;
+		$source = \app\models\SoftVersionTagRule::findOne(9400);
+		$duplicate = new \app\models\SoftVersionTagRule([
+			'soft_ids'=>[9400,9401], 'tag_id'=>9400, 'format'=>$source->format,'conditions'=>$source->conditions,
+		]);
+		$this->assertTrue($duplicate->save(),print_r($duplicate->errors,true));
+		$count = static fn()=>\app\models\links\TagsLinks::find()->where(['tag_id'=>9400])->count();
+		$this->assertEquals(7,$count());
+		$this->assertSame(1,$duplicate->delete());
+		$this->assertEquals(7,$count());
+		$this->assertSame(1,Comps::findOne(9402)->delete());
+		$this->assertEquals(5,$count());
+		$this->assertEquals(5,\app\models\Tags::findOne(9400)->usage_count);
+		$this->assertSame(1,\app\models\Tags::findOne(9400)->delete());
+		$this->assertEquals(0,$count());
+	}
+
+	/** Смена только выпуска ОС должна изменить теги при том же ID установки. */
+	public function testOsOnlyChange(): void
+	{
+		$comp = Comps::findOne(9705);
+		$hit = $comp->softInstallations[0];
+		$this->assertEmpty($comp->softwareTags);
+		$comp->os = 'Debian GNU/Linux 12';
+		$this->assertTrue($comp->save(false));
+		$comp = Comps::findOne(9705);
+		$this->assertSame($hit->id,$comp->softInstallations[0]->id);
+		$this->assertSame([9700],array_column($comp->softwareTags,'id'));
+	}
+
+	/** Поиск по подстроке включает обработанные CVE, без повторения ОС и тегов. */
+	public function testTagColumn(): void
+	{
+		$provider = (new \app\models\CompsSearch())->search(['CompsSearch'=>['tagName'=>'CVE']]);
+		$this->assertEquals(3,$provider->totalCount);
+		$this->assertEqualsCanonicalizing([9400,9401,9402],array_column($provider->models,'id'));
+		foreach ($provider->models as $comp) {
+			$this->assertSame(['DEMO-CVE-001'],array_column($comp->displayTags,'name'));
+		}
+	}
+
+	/** Создаёт отдельный продукт с основной маской. */
 	private function makeSoft(string $mask): Soft
 	{
 		$manufacturer = new Manufacturers();
@@ -80,6 +187,7 @@ class CompsRescanDeferTest extends Unit
 		return $soft;
 	}
 
+	/** Создаёт тестовую ОС с заданным отпечатком ПО. */
 	private function makeComp(?string $rawSoft): Comps
 	{
 		$domain = new Domains();
@@ -128,7 +236,6 @@ class CompsRescanDeferTest extends Unit
 		$new = new Comps(['name'=>'queue-new-host','domain_id'=>$old->domain_id,'ip'=>'','os'=>'Debian 13','raw_soft'=>self::fingerprint('queue-new')]);
 		$this->assertTrue($new->save(false));
 		$queue = static fn()=>CompsRescanQueue::find()->select('comps_id')->where(['soft_id'=>$product->id])->orderBy('comps_id')->column();
-		$clear = static fn()=>CompsRescanQueue::deleteAll(['soft_id'=>$product->id]);
 		Yii::$app->params['soft.deferred_rescan'] = true;
 		$product->comment = 'Правка описания';
 		$this->assertTrue($product->save(false));
@@ -150,19 +257,17 @@ class CompsRescanDeferTest extends Unit
 		$rule = new \app\models\SoftVersionTagRule(['soft_ids'=>[$product->id],'tag_id'=>$tag->id,
 			'format'=>'debian','conditions'=>'{}']);
 		$this->assertTrue($rule->save());
-		$this->assertEquals([$new->id], $queue());
-		$clear();
+		$this->assertSame([], $queue());
 		$rule->conditions = json_encode(['update'=>['op'=>'<','value'=>'11']]);
 		$this->assertTrue($rule->save());
-		$this->assertEquals([$new->id], $queue());
-		$clear();
+		$this->assertSame([], $queue());
 		$this->assertTrue($rule->save());
 		$this->assertSame([], $queue());
 		$this->assertEquals(1, $rule->delete());
-		$this->assertEquals([$new->id], $queue());
+		$this->assertSame([], $queue());
 	}
 
-	/** Обновление пакета меняет версию на той же связи ОС и продукта. */
+	/** Обновление пакета заменяет установку и её назначения. */
 	public function testPackageVersionOnRescan()
 	{
 		Yii::$app->params['soft.deferred_rescan'] = false;
@@ -189,19 +294,19 @@ class CompsRescanDeferTest extends Unit
 		$this->assertTrue($rule->save());
 		$rules = \app\models\SoftVersionTagRule::findForSoft($product->id)->with('tag')->all();
 		// Два совпадения дают один тег конкретной установки.
-		$this->assertEquals([$tag->id], array_keys($search->versionTags($comp->id, array_merge($rules,$rules))));
+		$this->assertEquals([$tag->id], array_keys($search->versionTags($comp->id)));
 		$params['CompsSearch']['versionConditions']['debian']['release']['value'] = '13';
-		// Обновление до порога сохраняет ту же связь, но меняет версию.
+		// При обновлении до порога старое назначение исчезает.
 		$comp->raw_soft = $raw('1.26.3-3+deb13u11');
 		$this->assertTrue($comp->save(false));
 		$this->assertEquals(0, $search->search($params)->totalCount);
 		$this->assertSame('1.26.3-3+deb13u11', $search->versionLabel($comp->id));
-		$this->assertSame([], $search->versionTags($comp->id, $rules));
+		$this->assertSame([], $search->versionTags($comp->id));
 		// Низкая версия есть только у Debian 12, а выпуск 13 — только у новой версии.
 		$comp->raw_soft = $raw('1.22.1-9+deb12u9').','.$raw('1.26.3-3+deb13u12');
 		$this->assertTrue($comp->save(false));
 		$this->assertEquals(0, $search->search($params)->totalCount);
-		$this->assertSame([], $search->versionTags($comp->id, $rules));
+		$this->assertSame([], $search->versionTags($comp->id));
 		$params['CompsSearch']['versionConditions']['debian']['release']['value'] = '12';
 		$this->assertEquals(1, $search->search($params)->totalCount);
 	}
@@ -234,7 +339,7 @@ class CompsRescanDeferTest extends Unit
 			$this->assertTrue($comp->save(false));
 			$search = new \app\models\CompsSearch(['scenario'=>\app\models\CompsSearch::SCENARIO_INSTALLATIONS]);
 			$this->assertEquals($expected,$search->search($params)->totalCount);
-			$this->assertCount($expected,$search->versionTags($comp->id,[$rule]));
+			$this->assertCount($expected,$search->versionTags($comp->id));
 		}
 	}
 

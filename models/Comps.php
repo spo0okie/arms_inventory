@@ -47,7 +47,10 @@ use yii\db\StaleObjectException;
  * @property string   $comment Комментарий
  * @property string   $updated_at Время обновления
  * @property boolean  $isIgnored Софт находится в списке игнорируемого ПО
- * @property array    $softHits_ids Массив ID ПО, которое установлено на компе
+ * @property-read SoftHits[] $softInstallations Обнаруженные версии ПО
+ * @property-read Tags[] $softwareTags Теги установок без наследования
+ * @property-read Tags[] $displayTags Теги для колонки списка ОС
+ * @property-read array $softHits_ids Массив ID ПО, которое установлено на компе
  * @property array    $soft_ids Массив ID ПО, которое внесено в паспорт
  * @property array    $netIps_ids Массив ID IP
  * @property array    $comps Массив объектов ПО, которое установлено на компе
@@ -155,17 +158,10 @@ class Comps extends ArmsModel
 		];
 	}
 
-	/** Сохраняет версии вместе со связью ОС и продукта в транзакции LinkerBehavior. */
-	public function getLinksSchema()
+	/** Запись ОС, обнаружений и заданий очереди должна завершаться целиком. */
+	public function transactions(): array
 	{
-		$schema = parent::getLinksSchema();
-		$schema['softHits_ids']['updater']['viaTableAttributesValue']['hits'] =
-			function ($updater, $softId, $row) {
-				if (!$this->rescanPerformed) return $row->isNewRecord ? null : $row->oldValue;
-				$packages = $this->swList->items[$softId]['packages'] ?? [];
-				return $packages ? json_encode(['packages'=>array_values($packages)], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) : null;
-			};
-		return $schema;
+		return [$this->scenario=>self::OP_ALL];
 	}
 
 	public $linksSchema=[
@@ -189,10 +185,6 @@ class Comps extends ArmsModel
 		'soft_ids' => 			[Soft::class,'comps_ids','loader'=>'soft',
 			'updater' => ['class' => ManyToManySmartUpdater::class],
 		],
-		'softHits_ids' => 		[Soft::class,'hits_ids','deletable'=>true,
-			'updater' => ['class' => ManyToManySmartUpdater::class,],
-		],
-
 		'maintenance_reqs_ids'=>[MaintenanceReqs::class,'comps_ids'],
 		'maintenance_jobs_ids'=>[MaintenanceJobs::class,'comps_ids'],
 	];
@@ -299,9 +291,7 @@ class Comps extends ArmsModel
 			],
 			'tags' => [
 				'Теги',
-				'hint' => 'ОС получает теги от сервисов, которые на ней работают, и от подразделений '
-					.'пользователей, закреплённых за ОС или её АРМ. Учитываются только теги, '
-					.'назначенные непосредственно этим сервисам и подразделениям.',
+				'hint' => 'Теги сервисов и подразделений пользователей ОС и АРМ. В списке также показаны теги установок ПО. Поиск по имени тега.',
 				'indexHint' => '{same}',
 				'ref' => Tags::class, 'refMulti' => true,
 			],
@@ -855,6 +845,43 @@ class Comps extends ArmsModel
 		}
 	}
 
+	/** Уникальные обнаруженные продукты для совместимости со старой связью. */
+	public function getSoftHits_ids(): array
+	{
+		return array_values(array_unique(array_column($this->softHits,'id')));
+	}
+
+	/** Установки с версиями, без паспортных назначений. */
+	public function getSoftInstallations(): ActiveQuery
+	{
+		return $this->hasMany(SoftHits::class,['comp_id'=>'id']);
+	}
+
+	/** Уникальные теги установок для вывода. В наследовании тегов ОС они не участвуют. */
+	public function getSoftwareTags(): ActiveQuery
+	{
+		$links = SoftHits::taggedQuery()->select(['h.comp_id','l.tag_id'])->distinct();
+		return $this->hasMany(Tags::class,['id'=>'tag_id'])
+			->viaTable('software_tags',['comp_id'=>'id'],
+				static fn($query)=>$query->from(['software_tags'=>$links]));
+	}
+
+	/** Загружает назначения только при выводе колонки на текущей странице. */
+	public static function loadSoftwareTags(array $comps): void
+	{
+		self::loadRelatedModels($comps, 'softwareTags');
+	}
+
+	/** Объединяет источники только для колонки списка ОС. */
+	public function getDisplayTags(): array
+	{
+		$tags = [];
+		foreach (array_merge($this->tags, $this->softwareTags) as $tag) {
+			if (!$tag->archived) $tags[$tag->id] = $tag;
+		}
+		return array_values($tags);
+	}
+
 	/** @return Tags[] Уникальные теги сервисов ОС и непосредственных подразделений пользователей ОС и АРМ. */
 	public function getTags(): array
 	{
@@ -1229,7 +1256,7 @@ class Comps extends ArmsModel
 			//живёт здесь, как у Techs: мимо beforeSave не пишет никто
 			$this->mac=MacsHelper::fixList($this->mac);
 
-			/* Распознавание ПО (softHits_ids из raw_soft+soft_ids) нужно только когда
+			/* Распознавание ПО из raw_soft нужно только когда
 			   менялся отпечаток софта или паспортное ПО; рядовое сохранение записи
 			   (правка полей руками, пуш с неизменным отпечатком) скан не запускает.
 			   soft_ids проверяется по значению (attributeLinkChanged), а не по dirty-флагу:
@@ -1249,7 +1276,6 @@ class Comps extends ArmsModel
 			) {
 				// На том же объекте мог остаться список от предыдущего отпечатка.
 				$this->swList_obj=null;
-				$this->softHits_ids=array_keys($this->swList->items);
 				$this->rescanPerformed=true;
 			}
 
@@ -1311,10 +1337,8 @@ class Comps extends ArmsModel
 			return false;
 		}
 
-		//отключаем рескан чтобы при сохранении софт не привязался обратно
-		Soft::$disable_rescan=true;
-		$this->softHits_ids=[];
-		$this->silentSave(false);
+		// Полиморфные назначения удаляем до удаления ОС.
+		SoftHits::removeInstallations(['comp_id'=>$this->id]);
 
 		//отрываем IP от удаляемого компа
 		foreach ($this->netIps as $ip) {
@@ -1338,11 +1362,18 @@ class Comps extends ArmsModel
 	{
 		parent::afterSave($insert,$changedAttributes);
 
+		if (!$this->rescanPerformed && array_key_exists('os', $changedAttributes) && !$insert) {
+			// Формат правила может зависеть от семейства и выпуска ОС.
+			SoftHits::retag(['h.comp_id'=>$this->id]);
+		}
+
 		//ОС ушла в архив — сама она свои сессии уже не закроет
 		if (!$insert && array_key_exists('archived',$changedAttributes) && $this->archived) {
 			LoginJournal::closeLost($this->id,[]);
 		}
 		if ($this->rescanPerformed) {
+			SoftHits::syncForComp($this);
+			unset($this->softHits, $this->softInstallations, $this->softwareTags);
 			//скан выполнен - все ранее запланированные задания на рескан отработаны
 			foreach ($this->softRescans as $queue) $queue->delete();
 		} elseif ($this->rescanNeeded) {

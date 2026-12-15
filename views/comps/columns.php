@@ -86,7 +86,12 @@ return [
 		},
 	],
 	'services_ids',
-	'tags' => ['filter'=>false],
+	'tags' => [
+		'filterAttribute'=>'tagName',
+		'preparePage'=>[Comps::class, 'loadSoftwareTags'],
+		'format'=>'raw',
+		'value'=>static fn(Comps $comp)=>\app\components\TagsWidget::widget(['tags'=>$comp->displayTags]),
+	],
 	'segments' => [
 		'filterAttribute' => 'segmentName',
 		'preparePage' => [Comps::class, 'loadSegments'],

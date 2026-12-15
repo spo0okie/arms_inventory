@@ -12,6 +12,7 @@ use app\helpers\ArrayHelper;
 use app\helpers\RestHelperException;
 use app\models\base\ArmsModel;
 use app\models\Soft;
+use app\models\Comps;
 use yii\console\Controller;
 use app\helpers\RestHelper;
 use yii\db\Connection;
@@ -502,8 +503,6 @@ class SyncController extends Controller
 	 */
 	public function actionSoft(string $url, string $user='', string $pass='')
 	{
-		Soft::$disable_cache=true;
-		Soft::$disable_rescan=true;
 		$this->initRemote($url,$user,$pass);
 		$this->loadRemote('manufacturers-dict');
 		$this->loadRemote('manufacturers');
@@ -515,12 +514,25 @@ class SyncController extends Controller
 		if (!$mutex->acquire(__METHOD__,30)) {
 			throw new ConsoleException('Не удалось получить блокировку импорта справочника ПО.');
 		}
+		$cache = Soft::$disable_cache;
+		$rescan = Soft::$disable_rescan;
+		Soft::$disable_cache = Soft::$disable_rescan = true;
 		try {
+			// Во время импорта не сканируем один и тот же отпечаток для каждой карточки.
+			$before = Soft::recognitionRows();
 			[$added,$deleted]=$this->replace
 				? $this->replaceSoftCatalog($db,$remoteCards)
 				: $this->syncSoftCatalog($db,$remoteCards);
+			$changed = $before != Soft::recognitionRows();
 		} finally {
+			Soft::$disable_cache = $cache;
+			Soft::$disable_rescan = $rescan;
 			$mutex->release(__METHOD__);
+		}
+		if ($changed && !$rescan) {
+			Soft::resetRecognitionCache();
+			// Новые маски могут совпасть даже на ОС без прежних обнаружений.
+			Soft::rescanHosts(Comps::find()->select('id')->where(['not',['raw_soft'=>null]])->column());
 		}
 		if ($added!==null) {
 			$this->stdout("Добавлено связей компонентов ПО: $added.\n");

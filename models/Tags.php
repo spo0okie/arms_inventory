@@ -36,41 +36,39 @@ class Tags extends ArmsModel
 	public function taggedInstallations(?int $compId=null, ?int $softId=null, array $excludeProcessed=[]): array
 	{
 		if ($this->archived) return [];
-		$rulesByProduct = [];
-		$names = [];
-		foreach ($this->getVersionRules()->with('soft.manufacturer')->all() as $rule) {
-			// Для совпадений используем тот же алгоритм, что и в карточке продукта.
-			$rule->populateRelation('tag', $this);
-			foreach ($rule->soft as $product) {
-				if ($softId !== null && (int)$product->id !== $softId) continue;
-				$rulesByProduct[$product->id][] = $rule;
-				$names[$product->id] = $product->name;
-			}
-		}
+		$hits = SoftHits::taggedQuery()->select(['h.comp_id','h.soft_id','h.version'])
+			->andWhere(['l.tag_id'=>$this->id])->andFilterWhere(['h.comp_id'=>$compId,'h.soft_id'=>$softId])
+			->orderBy(['h.soft_id'=>SORT_ASC,'h.comp_id'=>SORT_ASC,'h.id'=>SORT_ASC])->all();
+		$products = Soft::find()->where(['id'=>array_unique(array_column($hits,'soft_id'))])
+			->with('manufacturer')->indexBy('id')->all();
 		$result = [];
-		$hits = (new Query())->from('soft_hits')
-			->innerJoin('comps', 'comps.id = soft_hits.comp_id')
-			->select(['comp_id', 'soft_id', 'hits', 'os'])
-			->where(['soft_id'=>array_keys($rulesByProduct)])
-			->andFilterWhere(['comp_id'=>$compId])
-			->andWhere(['not', ['hits'=>null]])->orderBy(['soft_id'=>SORT_ASC]);
-		foreach ($hits->each() as $hit) {
-			$productId = $hit['soft_id'];
-			$packages = json_decode($hit['hits'], true)['packages'] ?? [];
-			SoftVersionTagRule::matchingTags($rulesByProduct[$productId], $packages, $hit['os'] ?? '', $versions);
-			foreach ($versions[$this->id] ?? [] as $version) {
-				$decision = $excludeProcessed[$this->id][$hit['comp_id']][$productId][$version] ?? null;
-				if ($decision && SoftTagDecision::STATUSES[$decision->status]['processed']) continue;
-				$result[$hit['comp_id']][$productId]['name'] = $names[$productId];
-				$result[$hit['comp_id']][$productId]['versions'][$version] = $version;
-			}
+		foreach ($hits as $hit) {
+			$id = $hit['comp_id'];
+			$product = $hit['soft_id'];
+			$version = $hit['version'];
+			$decision = $excludeProcessed[$this->id][$id][$product][$version] ?? null;
+			if ($decision && SoftTagDecision::STATUSES[$decision->status]['processed']) continue;
+			$result[$id][$product]['name'] = $products[$product]->name;
+			$result[$id][$product]['versions'][$version] = $version;
 		}
 		return $result;
+	}
+
+	/** При восстановлении актуализируем назначения, включая удалённые за время архивации правила. */
+	public function afterSave($insert, $changedAttributes)
+	{
+		parent::afterSave($insert, $changedAttributes);
+		if (!$insert && !$this->archived && !empty($changedAttributes['archived'])) {
+			$old = SoftHits::taggedQuery()->select('h.soft_id')->andWhere(['l.tag_id'=>$this->id])->distinct()->column();
+			$products = $this->getSoft()->select('soft.id')->column();
+			SoftHits::retag(['h.soft_id'=>array_unique(array_merge($old,$products))]);
+		}
 	}
 
 	/** Удаляет правила версий, ссылавшиеся на удалённый тег. */
 	public function afterDelete()
 	{
+		links\TagsLinks::deleteAll(['tag_id'=>$this->id,'model_class'=>SoftHits::class]);
 		SoftVersionTagRule::deleteForTag($this->id);
 		parent::afterDelete();
 	}

@@ -38,6 +38,8 @@ $this->params['headerContent']=$this->render('header',['model'=>$model]);
 $badge='<span class="badge rounded-pill p-1 m-1 bg-warning">';
 
 $tabs=[];
+// Статусы выводятся по сохранённым назначениям текущей страницы.
+$searchModel->loadVersionTags(array_column($dataProvider->models,'id'));
 // Решения подгружаем только для тегов с включённым набором статусов.
 $statusTags = [];
 foreach ($versionRules as $rule) {
@@ -60,8 +62,8 @@ $tabs[]=[
 				'label'=>'Теги установки','format'=>'raw','filter'=>false,
 				'contentOptions'=>['class'=>'text-wrap text-break'],
 				'headerOptions'=>['style'=>'width:21%'],
-				'value'=>function ($comp) use ($searchModel, $versionRules, $decisions, $model) {
-					$tags = $searchModel->versionTags($comp->id, $versionRules, $versions);
+				'value'=>function ($comp) use ($searchModel, $decisions, $model) {
+					$tags = $searchModel->versionTags($comp->id, $versions);
 					$lines = [];
 					foreach ($tags as $tag) {
 						$line = $tag->renderItem($this);

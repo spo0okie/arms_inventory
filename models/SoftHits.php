@@ -12,6 +12,8 @@ use Yii;
  * @property int $soft_id
  * @property int $comp_id
  * @property int $manufacturers_id
+ * @property string $version Версия пакета, пустая строка при отсутствии версии
+ * @property-read Tags[] $tags
  * @property string $hits
  * @property array $strings
  * @property array $additional_strings
@@ -25,6 +27,8 @@ use Yii;
  */
 class SoftHits extends ArmsModel
 {
+	use traits\SoftwareInstallationsTrait;
+
 	public $linksSchema = [
 		'comp_id' => Comps::class,
 		'soft_id' => Soft::class,
@@ -65,6 +69,7 @@ class SoftHits extends ArmsModel
 			'id' => ['ID','hint'=>'Внутренний идентификатор записи'],
 			'comp_id' => ['Комп','hint'=>'ОС, в отпечатке софта которой найден продукт'],
 			'soft_id' => ['Продукт','hint'=>'Распознанный программный продукт'],
+			'version' => ['Версия'],
 			'hits' => ['Совпадения','hint'=>'Найденные совпадения выражений продукта со строками отпечатка'],
 		]);
 	}
@@ -95,6 +100,7 @@ class SoftHits extends ArmsModel
             [['soft_id', 'comp_id', 'hits'], 'required'],
             [['id', 'soft_id', 'comp_id'], 'integer'],
             [['hits'], 'string'],
+			['version','string','max'=>512],
             [['comp_id'], 'exist', 'skipOnError' => true, 'targetClass' => Comps::className(), 'targetAttribute' => ['comp_id' => 'id']],
             [['soft_id'], 'exist', 'skipOnError' => true, 'targetClass' => Soft::className(), 'targetAttribute' => ['soft_id' => 'id']],
         ];
