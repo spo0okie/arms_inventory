@@ -67,7 +67,7 @@ if (!isset($static_view)) $static_view=false;
 						<?php } ?>
 					</ul>
 				<?php } else { ?>
-					<h5 class="card-title"><?= ModelWidget::widget(['model'=>$model,'options'=>['static_view'=>true]])?></h5>
+					<h5 class="card-title"><?= ModelWidget::widget(['model'=>$model,'options'=>['static_view'=>true,'noIcon'=>1]])?></h5>
 					<div class="row">
 						<div class="btn-group " role="group">
 							<?=  Html::a('<span class="fas fa-plus"></span>',[
