@@ -1,5 +1,5 @@
 <?php
-/** Замер одного списка в отдельном процессе. Примеры запуска в docs/dev/table-sql.md. */
+/** Замер одного списка в отдельном процессе. Примеры запуска в tests/grids.md. */
 use app\components\DynaGridWidget;
 use app\tests\_support\GridModelCounter;
 use kartik\dynagrid\DynaGrid;

@@ -165,11 +165,13 @@ arms/
 
 #### Колонки Grid
 
-[`components/gridColumns/`](components/gridColumns) - кастомные колонки для таблиц:
-
-- Колонки с кастомной фильтрацией
-- Редактируемые колонки inline
-- Связанные колонки (отображение данных из связанных таблиц)
+В [components/gridColumns/](components/gridColumns) находятся
+[DefaultColumn](components/gridColumns/DefaultColumn.php) для значений,
+[ItemColumn](components/gridColumns/ItemColumn.php) для ссылок,
+[ColumnWrap](components/gridColumns/ColumnWrap.php) для режимов ячейки
+и [ExpandableCardColumn](components/gridColumns/ExpandableCardColumn.php) для прежних таблиц.
+Фильтры, редакторы и вывод связанных объектов задаются в
+[каталогах колонок](docs/dev/grids.md#каталог-колонок).
 
 ---
 
@@ -264,19 +266,19 @@ GET    /api/comps/search       # Поиск
 
 ### `/views` - Представления (Views)
 
-Каждая модель имеет набор стандартных представлений:
+В каталоге модели могут находиться следующие представления.
 
 ```text
 views/{model-name}/
-├── index.php        # Список (таблица)
+├── index.php        # Локальная страница списка, если нужна
 ├── view.php         # Просмотр одного объекта
 ├── create.php       # Создание нового
 ├── update.php       # Редактирование
 ├── _form.php        # Форма (переиспользуется в create/update)
 ├── item.php         # Краткое представление (для списков)
 ├── ttip.php         # Всплывающая подсказка
-├── card.php         # Карточка объекта
-└── columns.php      # Определение колонок для таблицы
+├── card.php         # Необязательная общая карточка для view и ttip
+└── columns.php      # Каталог колонок, в том числе для общего index
 ```
 
 **Общие layouts:**
@@ -407,14 +409,10 @@ if (Yii::$app->user->can('edit-comps')) {
 
 ### 6. DynaGrid - динамические таблицы
 
-Пользователи могут настраивать:
-
-- Какие колонки показывать
-- Порядок колонок
-- Сортировку по умолчанию
-- Фильтры
-
-Настройки сохраняются в БД на пользователя.
+[Общий шаблон](views/layouts/index.php) подключает [DynaGridWidget](components/DynaGridWidget.php).
+Персональная раскладка содержит набор, порядок колонок, сортировку и фильтры.
+[UiTablesCols](models/ui/UiTablesCols.php) хранит ширину и режим отображения.
+См. [стандарт таблиц](docs/dev/grids.md) и [пользовательскую справку](docs/help/guides/tables.md).
 
 ---
 
@@ -611,6 +609,7 @@ docker-compose up -d
 ## Документация
 
 - [Структура проекта](structure.md)
+- [Документация для разработчиков](docs/dev/README.md)
 - [Стандарты кодирования](standards.md)
 - [Тесты](tests/readme.md)
 - [Swagger/OpenAPI](swagger/readme.md)

@@ -9,12 +9,13 @@
 - **Единая схема связей `linksSchema` + LinkerBehavior** — декларативное описание связей, авто-подключение many-to-many поведения и загрузчиков. Файл: `models/base/traits/AttributeLinksModelTrait.php`.
 - **Генерация OpenAPI-аннотаций на основе метаданных** — единый способ описания схем API. Файл: `models/base/traits/AttributeAnnotationModelTrait.php`.
 - **Единый механизм внешних ссылок/JSON-связей** — работа с `external_links` и связями во внешних ИС. Файл: `models/base/traits/ExternalDataModelTrait.php`.
-- **История изменений через `HistoryModel` и `{Model}History`** — единый базовый класс журнала и стандартный набор history-моделей. Файлы: `models/HistoryModel.php`, `models/*History.php`.
-- **Search-модели по шаблону `{Model}Search`** — унифицированный слой поиска/фильтрации. Файлы: `models/*Search.php`.
+- [История изменений](docs/dev/queries.md#чтение-истории) — `HistoryModel`, `{Model}History` и `HistoryReader`.
+- [Запросы списков](docs/dev/queries.md) — `{Model}Search`, `QueryHelper` и `ArmsModel::prepareSearch()`.
+- [Подготовка страницы и иерархий](docs/dev/queries.md#подготовка-страницы) — `preparePage` и `GridRelationsTrait`.
 - **Набор трейтов вычисляемых полей (`*CalcFieldsTrait`)** — унификация расчётных полей по доменам. Файлы: `models/traits/*CalcFieldsTrait.php`.
 - **Теги через `TaggableTrait` и `TagsLinks`** — единый механизм тегирования и связей. Файлы: `models/traits/TaggableTrait.php`, `models/links/TagsLinks.php`.
 - **Модели связующих таблиц (many-to-many)** — типовые AR-модели для таблиц связей. Файлы: `models/links/*.php`.
-- **UI-настройки таблиц (колонки/ширины)** — единое хранение пользовательских настроек таблиц. Файл: `models/ui/UiTablesCols.php`.
+- [Персональные настройки колонок](docs/dev/grids.md#персональные-настройки) — ширины и режимы в [UiTablesCols](models/ui/UiTablesCols.php).
 
 ## Контроллеры и доступ
 
@@ -52,11 +53,11 @@
   - `StripedAlertWidget` — вариант alert с полосой/акцентом. Использовать для статусных сообщений.
   - `StripedRowWidget` — стилизованные строки (например, в списках/карточках). Использовать для табличных/списочных элементов.
   - `CollapsableCardWidget` — сворачиваемые карточки. Использовать для блоков с большим количеством опций/деталей.
-  - `ExpandableCardWidget` — разворачиваемые карточки. Использовать для “подробностей по требованию”.
+  - `ExpandableCardWidget` — разворачиваемые карточки. [Раскрытие в таблице](docs/dev/grids.md#высота-и-раскрытие).
   - `TabsWidget` — унифицированные вкладки. Использовать для view‑страниц с несколькими логическими блоками.
   - `RackWidget` — визуализация стойки. Использовать на страницах стоек/оборудования.
   - `RackConstructorWidget` — конструктор/редактор стойки. Использовать в формах/настройках стойки.
-  - `DynaGridWidget` — унифицированные таблицы с настройкой колонок. Использовать в `index.php` и табличных блоках view.
+  - [DynaGridWidget](components/DynaGridWidget.php) — настраиваемые таблицы в списках и карточках.
   - `HistoryWidget` — показ истории изменений. Использовать в view‑страницах моделей с журналированием.
   - `IsHistoryObjectWidget` — индикатор/метка “есть история”. Использовать рядом с объектами, имеющими журнал.
   - `IsArchivedObjectWidget` — индикатор статуса архива. Использовать в view/item/ttip где нужен статус.
@@ -64,7 +65,7 @@
   - `ItemObjectWidget` — стандартный рендер имени объекта. Использовать в списках/вставках.
   - `LinkObjectWidget` — стандартная ссылка на объект (с корректным названием/tooltip). Использовать в связях.
   - `ListObjectsWidget` — список связанных объектов. Использовать для M2M/1‑N в view.
-  - `DeleteObjectWidget` — стандартная кнопка удаления. Использовать вместо кастомных delete‑кнопок.
+  - `DeleteObjectWidget` — стандартная кнопка удаления объекта. [Где допустимо удаление](docs/dev/grids.md#действия).
   - `UpdateObjectWidget` — стандартная кнопка редактирования. Использовать вместо кастомных edit‑кнопок.
   - `TagsWidget` — отображение/редактирование тегов. Использовать для моделей с `TaggableTrait`.
   - `ModelFieldWidget` — рендер одного атрибута по `attributeData(type)`. Использовать в view/item/ttip как базовый способ вывода.
@@ -141,10 +142,9 @@
   (`HintIconWidget`) — у неё клик открывает документацию, pin не
   применяется; объектные тултипы (`qtip_ajxhrf`, мини-карточки) — это
   тултипы объекта, не подсказки атрибута.
-- **DynaGrid и колонки моделей** — стандарт настраиваемых списков. Обычный
-  экран может получить таблицу из общего index, партиала или асинхронной
-  вкладки. [Правила формирования и предложения](ui-sources.md#2-список-объектов-index-dynagrid),
-  [реестр способов вывода и представлений](docs/dev/table-views.md).
+- [Таблицы и колонки моделей](docs/dev/grids.md) — общий список, `columns.php`,
+  `DefaultColumn`, `ItemColumn`, `ColumnWrap` и `TabsWidget`.
+  [Указатель представлений](docs/dev/audits/table-views.md#указатель-файлов).
 - **Общие view‑шаблоны и layout‑фоллбеки** — единая структура views и базовые layouts для `index/view/create/update/ttip/item`. Файлы: `views/layouts/*.php`.  
   Оценка применения: `ASSUMPTION` ≈100% для контроллеров, наследующих `ArmsBaseController`, т.к. fallback встроен в базовый рендер.
 - **View‑партиалы для компонентов** — стандартизированные шаблоны рендера UI‑компонентов. Файлы: `components/views/**`.  
@@ -164,9 +164,12 @@
 
 ## Документация стандартов
 
-- **Свод правил и соглашений** — описывает обязательные базовые классы, структуру views и др. Файлы: `standards.md`, `structure.md`.
+- [Общие правила и указатель стандартов](standards.md#порядок-изменения-стандартов).
+- [Структура проекта](structure.md) и [источники данных интерфейса](ui-sources.md).
 
 ## План перехода к “attributeData = SSOT” для вывода и ввода
+
+Черновик работ по формам и карточкам. Связанная задача описана в [плане унификации карточек](plans/view-modelfieldwidget-unification.md).
 
 Цель: **везде** использовать `ModelFieldWidget` для вывода атрибутов и `ArmsForm`/`ActiveField` для ввода, опираясь на `attributeData` (особенно `type`).
 

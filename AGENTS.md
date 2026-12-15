@@ -35,7 +35,7 @@ ArmsBaseController (base) → Domain Controllers
 - Автоматическое журналирование истории (`afterSave`, `afterDelete`)
 
 **Критичные зоны:**
-- [`models/base/ArmsModel.php`](models/base/ArmsModel.php) — базовая модель с 4 трейтами
+- [`models/base/ArmsModel.php`](models/base/ArmsModel.php) — базовая модель, в том числе для [подготовки данных таблиц](docs/dev/queries.md#подготовка-страницы)
 - [`models/base/traits/`](models/base/traits) — метаданные, связи, внешние данные
 - [`components/llm/LlmClient.php`](components/llm/LlmClient.php) — интеграция LLM (провайдеры OpenAI / GigaChat)
 - Синхронизация с удалёнными системами (`console/commands/SyncController.php`)
@@ -73,6 +73,9 @@ tests/      → Codeception
 ## 4. Ограничения для ИИ
 
 **DO:**
+- При изменении таблиц сверяться со [стандартом таблиц](docs/dev/grids.md),
+  [правилами запросов](docs/dev/queries.md) и [методикой проверки](tests/grids.md).
+  Общие решения фиксировать по [порядку изменения стандартов](standards.md#порядок-изменения-стандартов).
 - Для каждой новой или изменённой возможности обновить [реестр DEMO](FEATURES.md).
   Если нужны данные, добавить воспроизводимый пример, пересохранить тестовый дамп
   и проверить сценарий по [стандарту DEMO](tests/_data/readme.md).

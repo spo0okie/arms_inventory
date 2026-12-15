@@ -1434,7 +1434,7 @@ class Techs extends ArmsModel
 		//via('relation')-связи заново популирует linkPort СВЕЖИМИ экземплярами
 		//(ActiveRelationTrait::populateRelation) и вложенный linkPort.tech теряется;
 		//лечится порядком (via-связь первой), но полагаться на него хрупко -
-		//см. ui-sources.md §2.1
+		//см. docs/dev/queries.md#загрузка-связей
 		if (!$this->isRelationPopulated('ports'))
 			$this->populateRelation('ports',
 				$this->getPorts()->with(['linkPort.tech','tech'])->all()

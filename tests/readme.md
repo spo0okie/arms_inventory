@@ -2,6 +2,9 @@
 
 Документация по тестовой инфраструктуре системы автоматизированного тестирования ARMS.
 
+[Проверка таблиц и поисковых запросов](grids.md) — тесты поисковых моделей,
+контрольные данные, проверка интерфейса и замер SQL.
+
 ---
 
 ## 1. Обзор тестовой инфраструктуры
@@ -43,7 +46,7 @@ tests/
 | [`acceptance/`](acceptance/) | Функциональные тесты страниц через браузер | PageAccessCest, HistoryPagesCest |
 | [`acceptance-extra/`](acceptance-extra/) | Расширенные acceptance тесты | PageAccessCest |
 | [`functional/`](functional/) | Функциональные тесты контроллеров | — |
-| [`rest/`](rest/) | REST API эндпоинты | BaseCrudCest, CompsCest |
+| [`rest/`](rest/) | REST API эндпоинты | RestAccessCest |
 | [`migrations/`](migrations/) | Тесты миграций БД | MigrationTest |
 
 ---
@@ -104,7 +107,7 @@ php vendor/bin/codecept run migrations
 # Конкретный тест
 php vendor/bin/codecept run unit models/TagsTest
 php vendor/bin/codecept run acceptance PageAccessCest
-php vendor/bin/codecept run rest CompsCest
+php vendor/bin/codecept run rest RestAccessCest
 
 # С детализацией
 php vendor/bin/codecept run unit --debug
@@ -125,9 +128,9 @@ php vendor/bin/codecept run --coverage
 
 | Файл | Назначение |
 |------|------------|
-| [`codeception.yml`](codeception.yml) | Основная конфигурация Codeception |
-| [`config/test-web.php`](config/test-web.php) | Конфигурация веб-приложения: acceptance, functional, rest **и unit** (unit-тесты гоняют web-приложение из CLI — см. §7) |
-| [`config/test-console.php`](config/test-console.php) | Конфигурация консольного приложения (suite `migrations`, `tests/bin/yii`) |
+| [`codeception.yml`](../codeception.yml) | Основная конфигурация Codeception |
+| [`config/test-web.php`](../config/test-web.php) | Конфигурация веб-приложения: acceptance, functional, rest **и unit** (unit-тесты гоняют web-приложение из CLI — см. §7) |
+| [`config/test-console.php`](../config/test-console.php) | Конфигурация консольного приложения (suite `migrations`, `tests/bin/yii`) |
 
 ### Suite конфигурации
 
@@ -174,8 +177,7 @@ php vendor/bin/codecept run --coverage
 
 | Тест | Файл | Описание |
 |------|------|----------|
-| BaseCrudCest | [`rest/BaseCrudCest.php`](rest/BaseCrudCest.php) | Базовые CRUD операции для REST API |
-| CompsCest | [`rest/CompsCest.php`](rest/CompsCest.php) | Тестирование API компьютеров |
+| RestAccessCest | [`rest/RestAccessCest.php`](rest/RestAccessCest.php) | [Сценарии REST-контроллеров](rest.md), включая операции с ОС |
 
 ### Миграционные тесты
 

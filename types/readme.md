@@ -19,11 +19,11 @@
 Каждый тип реализует:
 
 - `public static function name(): string`
-- `public function renderInput(View $view, ArmsModel $model, string $attribute, array $options = []): mixed`
+- `public function renderInput(\app\components\Forms\ActiveField $field, array $options = []): mixed`
 - `public function renderOutput(View $view, ArmsModel $model, string $attribute, array $options = []): mixed`
 - `public function apiSchema(): array`
 - `public function gridColumnClass(): ?string`
-- `public const GRID_WRAP_MODE` — начальный режим в таблице, унаследованное `false` отключает управление.
+- `public const GRID_WRAP_MODE` — см. [колонки и элементы списка](#колонки-и-элементы-списка).
 - `public function samples(): array`
 - `public function generate(AttributeContext $context): mixed`
 - `public function rules(AttributeRuleContext $context): array`
@@ -180,14 +180,21 @@ API-атрибуты (read-поверхность `attributes() + extraFields()`
 - `rules()` типов — объявлены, но пока **не** подключены в `Model::rules()` (задел).
 - `ActiveField::autoInput()` вызывает `renderInput()`, а `ModelFieldWidget`
   использует `renderOutput()` для типизированного значения, в том числе в `DefaultColumn`.
-- `DynaGridWidget::defaultColumn()` учитывает `gridColumnClass()`. Например,
-  `BooleanType` выбирает `BooleanColumn`. Порядок выбора колонки описан в
-  [§2 карты UI](../ui-sources.md#2-список-объектов-index-dynagrid).
-- Для строк тип задаёт `GRID_WRAP_MODE = 'inline'`, для длинного текста — `'wrap'`,
-  для набора значений — `'list'`. В режиме `$options['gridItems']` сохранять
-  границы элементов в массиве готовых HTML-строк. Разделители выбирает таблица.
-  [Порядок переопределений](../docs/dev/table-views.md#как-проверить-режимы-ячеек).
 - Для `JsonType`, `UrlsType`, `SerialNumberType`, `IpsType`, `IpNetType` часть поведения — через наследование.
+
+## Колонки и элементы списка
+
+- `gridColumnClass()` возвращает имя класса или `null`, чтобы выбор остался
+  за `DynaGridWidget::defaultColumn()`. Например, `BooleanType` возвращает
+  `BooleanColumn`. [Источники значения ячейки](../ui-sources.md#2-список-объектов-index-dynagrid).
+- `GRID_WRAP_MODE` объявлен в [AttributeTypeInterface](AttributeTypeInterface.php).
+  Унаследованное `false` отключает управление на уровне типа. `StringType` задаёт
+  `inline`, `TextType` — `wrap`, `IpsType`, `MacsType`, `UrlsType`, `StringArrayType`
+  и `SwListType` — `list`. [Переопределения для связи, поля и экрана](../docs/dev/grids.md#режимы-ячеек).
+- Если `renderOutput()` обрабатывает коллекцию с `$options['gridItems']`,
+  верните массив готовых HTML-элементов, по одному на значение.
+  Экранируйте пользовательский текст внутри элемента. Разделители выбирает
+  таблица. Примеры — [IpsType](IpsType.php) и [MacsType](MacsType.php).
 
 ---
 

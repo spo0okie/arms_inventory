@@ -33,6 +33,8 @@ MariaDB 10
 
 ## Дополнительная документация
 
+- [Справка пользователя](docs/help/README.md)
+- [Документация для разработчиков](docs/dev/README.md)
 - [Структура проекта](structure.md)
 - [Стандарты кодирования](standards.md)
 - [Тесты](tests/readme.md)
