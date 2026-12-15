@@ -3,7 +3,6 @@
 use app\components\TabsWidget;
 use app\components\widgets\page\CornerWidget;
 use app\components\TextFieldWidget;
-use kartik\markdown\Markdown;
 use yii\helpers\Url;
 use yii\web\YiiAsset;
 
@@ -88,7 +87,7 @@ if ($showSegment) {
 	$tabs[]=[
 		'id'=>'segment-description',
 		'label'=>'Описание сегмента',
-		'content'=>Markdown::convert($model->segment->history??''),
+		'content'=>$segmentRender,
 	];
 }
 

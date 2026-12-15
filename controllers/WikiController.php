@@ -2,6 +2,7 @@
 
 namespace app\controllers;
 
+use app\helpers\InventoryLinkHelper;
 use app\helpers\StringHelper;
 use app\helpers\WikiHelper;
 use app\helpers\WikiLinksScanner;
@@ -11,6 +12,7 @@ use Yii;
 use yii\filters\auth\HttpBasicAuth;
 use yii\web\Controller;
 use yii\filters\VerbFilter;
+use yii\helpers\HtmlPurifier;
 
 class WikiController extends Controller
 {
@@ -20,9 +22,12 @@ class WikiController extends Controller
 	 */
 	public function accessMap() {
 		return [
+			// У редактора могут быть только предметные права. Доступ к каждой цели проверяет хелпер.
+			ArmsBaseController::PERM_AUTHENTICATED=>['preview-markdown'],
 			ArmsBaseController::PERM_VIEW=>[
 				'page',
 				'render-field',
+				'preview-markdown',
 				'invalidate-page',
 				'tooltip-css',
 			],
@@ -33,6 +38,16 @@ class WikiController extends Controller
 		];
 	}
 
+
+	/** Предпросмотр повторяет вывод Markdown в карточке и фильтрацию HTML редактором Kartik. */
+	public function actionPreviewMarkdown(): \yii\web\Response
+	{
+		$source = Yii::$app->request->post('source', '');
+		$html = is_string($source) && $source !== ''
+			? InventoryLinkHelper::renderText($source, markdown: true)
+			: Yii::$app->request->post('nullMsg', '');
+		return $this->asJson(HtmlPurifier::process(is_string($html) ? $html : ''));
+	}
 
 	/** Возвращает текущие стили карточек для внешней вики. */
 	public function actionTooltipCss()
@@ -49,13 +64,12 @@ class WikiController extends Controller
 	public function behaviors()
 	{
 		$behaviors=[
-			/* Это была задумка на метод который отрендерит текст переданный в POST
-			 * 'verbs' => [
+			'verbs' => [
 				'class' => VerbFilter::class,
 				'actions' => [
-					'render' => ['POST'],
+					'preview-markdown' => ['POST'],
 				],
-			],*/
+			],
 			'authenticator' => [
 				'class' => HttpBasicAuth::class,
 				'optional'=> ['*'],

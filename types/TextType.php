@@ -5,9 +5,8 @@ namespace app\types;
 use app\components\Forms\ActiveField;
 use app\components\WikiTextWidget;
 use app\generation\context\AttributeContext;
+use app\helpers\InventoryLinkHelper;
 use app\models\base\ArmsModel;
-use kartik\markdown\Markdown;
-use Yii;
 use yii\helpers\Html;
 use yii\web\View;
 
@@ -29,7 +28,7 @@ class TextType extends BaseType
 	/**
 	 * Готовый HTML значения: по настройке params['textFields'] атрибут
 	 * рендерится как markdown, dokuwiki или простой многострочный текст
-	 * (ntext). Единственная точка этой логики: TextFieldWidget делегирует
+	 * со ссылками inventory. Единственная точка этой логики: TextFieldWidget делегирует
 	 * сюда. options['outerClass'] — css-класс обёртки (ntext/dokuwiki).
 	 */
 	public function renderOutput(View $view, ArmsModel $model, string $attribute, array $options = []): mixed
@@ -37,7 +36,7 @@ class TextType extends BaseType
 		$outerClass=$options['outerClass']??'';
 		switch (ActiveField::textFieldType(get_class($model),$attribute)) {
 			case 'markdown':
-				return Markdown::convert($model->$attribute);
+				return InventoryLinkHelper::renderText($model->$attribute, markdown: true);
 			case 'dokuwiki':
 				return WikiTextWidget::widget([
 					'model'=>$model,
@@ -45,7 +44,7 @@ class TextType extends BaseType
 					'outerClass'=>$outerClass,
 				]);
 			default:
-				$text=Yii::$app->formatter->asNtext($model->$attribute);
+				$text=InventoryLinkHelper::renderText($model->$attribute);
 				return $outerClass?
 					Html::tag('div',$text,['class'=>$outerClass]):
 					$text;

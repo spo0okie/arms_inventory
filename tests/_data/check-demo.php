@@ -9,6 +9,8 @@ use app\models\Tags;
 	$db = Yii::$app->db;
 	// Проверяем связи и разные состояния одного объекта, где одной строки недостаточно.
 	$checks = [
+		'Ссылки Markdown в описании сети' => "SELECT 1 FROM networks WHERE id=12 AND notepad LIKE '%{{inventory:service:6|сервис сети}}%`{{inventory:service:6}}`%'",
+		'Ссылки из записной книжки VPN' => "SELECT 1 FROM services WHERE id=17 AND notebook LIKE '%{{inventory:service:6}}%{{inventory:service:14|внутренний DNS}}%'",
 		'Компоновка рабочего места' => 'SELECT COUNT(*)>=3 FROM techs WHERE arms_id=5',
 		'Обе стороны стойки' => 'SELECT COUNT(DISTINCT installed_back)=2 FROM techs WHERE installed_id=18',
 		'Агрегированные порты' => "SELECT 1 FROM ports WHERE techs_id=12 AND aggr='Po1' AND link_ports_id IS NOT NULL",

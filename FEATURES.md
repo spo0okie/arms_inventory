@@ -58,6 +58,8 @@ DEMO-CVE-001 — учебный бюллетень о вымышленных п�
 
 | Что открыть | Что проверить | Данные |
 |---|---|---|
+| [Описание сети №12](https://inventory.reviakin.net/networks/view?id=12) | В Markdown «сервис сети» ведёт к сервису №6, пример внутри кода остаётся текстом. В форме редактирования открыть [подсказку редактора](docs/help/types/text.md) и проверить предпросмотр. | 20 |
+| [Пользовательский VPN](https://inventory.reviakin.net/services/view?id=17) | В записной книжке в режиме `text` навести курсор на «Маршрутизация» и «внутренний DNS». Проверить подсказки и переходы к сервисам №6 и №14. Первая подпись берётся из карточки, вторая задана в тексте. | 20 |
 | [Оргструктура](https://inventory.reviakin.net/org-struct/index), [сотрудник](https://inventory.reviakin.net/users/view?id=3), [отсутствия](https://inventory.reviakin.net/absences/index) | Иерархия, руководители, кадровые данные, история сотрудника, типы и источники отсутствий. | 05 |
 | [Дерево сервисов](https://inventory.reviakin.net/services/index-tree), [сервис 17](https://inventory.reviakin.net/services/view?id=17) | Сравнить подчинённость и зависимости от сервисов 6 и 14, посмотреть персонал и типовой доступ. | база, 01 |
 | [Ответственные](https://inventory.reviakin.net/services/index-by-users), [без двух сотрудников](https://inventory.reviakin.net/services/index-by-users?disabled_ids%5B1%5D=6&disabled_ids%5B2%5D=9) | Сравнить обеспеченность сервисов поддержкой при отсутствии сотрудников 6 и 9. | база, 05 |

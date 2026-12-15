@@ -5,7 +5,7 @@ use app\components\widgets\page\CornerWidget;
 use app\components\widgets\page\ModelWidget;
 use app\models\Networks;
 use app\models\Segments;
-use kartik\markdown\Markdown;
+use app\components\ModelFieldWidget;
 use yii\web\YiiAsset;
 
 /* @var $this yii\web\View */
@@ -22,7 +22,6 @@ $this->title = $model->name;
 //крошки собираются автоматически в layout (views/layouts/main.php)
 YiiAsset::register($this);
 
-$segmentRender=Markdown::convert($model->history??'');
 $segmentLines=count(explode("\n",trim($model->history??'')));
 $segmentCompact=$segmentLines<=Yii::$app->params['networkInlineDescriptionLimit'];
 
@@ -45,7 +44,7 @@ if ($model->history && !$segmentCompact) {
 	$tabs[]=[
 		'label'=>'Подробное описание',
 		'id'=>'description',
-		'content'=> Markdown::convert($model->history??''),
+		'content'=> ModelFieldWidget::renderFieldValue($model, 'history'),
 	];
 }
 

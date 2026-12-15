@@ -12,7 +12,6 @@ use app\helpers\ArrayHelper;
 use app\helpers\StringHelper;
 use app\models\base\ArmsModel;
 use kartik\datecontrol\DateControl;
-use kartik\markdown\MarkdownEditor;
 use kartik\select2\Select2;
 use yii\helpers\Html;
 use yii\helpers\Url;
@@ -342,13 +341,22 @@ class ActiveField extends \yii\bootstrap5\ActiveField
 	 */
 	public function text($options=[])
 	{
-		switch (self::textFieldType(get_class($this->model),$this->attribute)) {
+		$type = self::textFieldType(get_class($this->model), $this->attribute);
+		if ($type !== 'dokuwiki') {
+			// Справка открывается поверх формы без потери набранного текста.
+			$help = Html::a('Как вставить ссылку на объект', ['/docs/page', 'path'=>'types/text.md'], [
+				'class'=>'small open-in-modal-form',
+			]);
+			$this->template = str_replace('{input}', '{input}'.$help, $this->template);
+		}
+		switch ($type) {
 			case 'markdown':
 				ArrayHelper::remove($options,'rows');
 				//kartik MarkdownEditor не переваривает null-значение (trim(null) deprecated)
 				if ($this->model->{$this->attribute}===null) $this->model->{$this->attribute}='';
 				return $this->widget(\app\components\formInputs\MarkdownEditorFix::class,array_merge([
 					'showExport'=>false,
+					'previewAction'=>['/wiki/preview-markdown'],
 					'footer'=>false
 				],$options));
 			case 'dokuwiki':
