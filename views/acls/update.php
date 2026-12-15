@@ -16,7 +16,11 @@ Url::remember();
 ?>
 <div class="acls-update">
 
-    <h1><?= Html::encode($this->title) ?><?= \app\components\CopyObjectWidget::widget(['model'=>$model]) ?></h1>
+    <h1><?= Html::encode($this->title) ?><?= \app\components\CopyObjectWidget::widget([
+		'model'=>$model,
+		//Для нескольких ACE кнопка открывает существующую группу.
+		'copyHint'=>count($model->aces)>1 ? 'Редактировать ресурсы группы' : null,
+	]) ?></h1>
 
     <?= $this->render('_form2', [
         'model' => $model,

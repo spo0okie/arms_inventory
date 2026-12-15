@@ -108,7 +108,8 @@ if ($model->isNewRecord) {
 	//предзаполнение сервисов из GET (ссылки «создать доступ» со страницы сервиса):
 	//применяем дефолты сразу при открытии, но только если галочки ещё не выставлены
 	//(POST-перерисовка после ошибок валидации восстанавливает выбор пользователя)
-	$this->registerJs(
+	//В копии сохраняем и пустой набор типов, пока пользователь сам не поменяет сервис.
+	if (Yii::$app->controller->action->id!=='copy') $this->registerJs(
 		'if (!$(\'input[name="Aces[access_types_ids][]"]:checked\').length) fetchServiceDefaultAccessTypes();'
 	);
 }

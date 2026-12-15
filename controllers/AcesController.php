@@ -8,6 +8,7 @@ use app\helpers\ArrayHelper;
 use app\models\AccessTypes;
 use app\models\Aces;
 use app\models\Acls;
+use app\models\base\ArmsModel;
 use app\models\Services;
 use Yii;
 
@@ -36,6 +37,13 @@ class AcesController extends ArmsBaseController
 			['/scheduled-access/view','id'=>$schedules_id]:
 			['/scheduled-access/index'];
     }
+
+	/** Включает копирование ACE в том же ACL через обычную форму создания. */
+	public function copyViewParams(ArmsModel $model): array
+	{
+		//В копии уже заданы типы и порты образца, включая пустой выбор.
+		return parent::copyViewParams($model);
+	}
 
 	/**
 	 * Создаёт ACE в заданном ACL.

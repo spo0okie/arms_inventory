@@ -173,6 +173,61 @@ class AclsController extends ArmsBaseController
 		return null;
 	}
 
+	/** Открывает создание по образцу, а для нескольких ACE — редактор ресурсов группы. */
+	public function actionCopy(int $id)
+	{
+		//Отправленная форма содержит уже отредактированные пользователем ACL и ACE.
+		if (Yii::$app->request->isPost) return $this->actionCreate();
+
+		/** @var Acls $source */
+		$source=$this->findModel($id);
+		if (count($source->aces)>1) {
+			return $this->redirect(['group-resources','id'=>$id]);
+		}
+
+		$this->view->registerAssetBundle(ArmsFormAsset::class);
+		$model=new Acls();
+		$model->scenario=Acls::SCENARIO_GROUP;
+		$model->schedules_id=$source->schedules_id;
+		$model->notepad=$source->notepad;
+		//У старых ACL описание рядом с объектным ресурсом не должно создавать второй ресурс.
+		[$field,$value]=$this->aclResourceKey($source);
+		if ($field!=='') $model->$field=$value;
+		$this->prefillResources($model);
+
+		$ace=new Aces();
+		if ($source->aces) $source->aces[0]->copyContentTo($ace);
+		return $this->defaultRender('create',compact('model','ace'));
+	}
+
+	/** Проверяет выбор формы по числу ACE в конкретном ACL. */
+	public function testCopy(): array
+	{
+		$scenarios=parent::testCopy();
+		$fixture=$this->buildGroupFixture();
+		if (!$fixture) return $scenarios;
+
+		//Два ресурса группы с одной ACE каждый по-прежнему копируются по одному.
+		[$single,,$multiple]=$fixture;
+		$scenarios[]=[
+			'name'=>'single entry',
+			'GET'=>['id'=>$single],
+			'response'=>200,
+			'assert'=>static function (\AcceptanceTester $I) {
+				$I->seeResponseContains('name="Aces[comment]"');
+				$I->seeResponseContains('исходный доступ');
+				$I->seeResponseContains('ресурс-1');
+			},
+		];
+		$extra=new Aces();
+		$extra->acls_id=$multiple;
+		$extra->comment='второй доступ';
+		if ($extra->save()) {
+			$scenarios[]=['name'=>'multiple entries','GET'=>['id'=>$multiple],'response'=>302];
+		}
+		return $scenarios;
+	}
+
 	/**
 	 * Создаёт один или несколько ACL (групповой ACL) с одинаковым набором ACE.
 	 *
@@ -271,15 +326,21 @@ class AclsController extends ArmsBaseController
 
 		//первичное отображение формы (GET-предзаполнение)
 		$model->load(Yii::$app->request->get());
+		$this->prefillResources($model);
+		$ace->load(Yii::$app->request->get());
+		if ($schedule) $schedule->load(Yii::$app->request->get());
+		return $this->defaultRender('create', compact('model','ace','schedule'));
+	}
+
+	/** Переносит ресурс из ссылки или образца в мультиселект формы создания. */
+	private function prefillResources(Acls $model): void
+	{
 		//форма создания групповая (ресурсы — мультиселекты *_ids), но ссылки могут
 		//предзаполнять одиночный ресурс Acls[*_id] — переносим его в мультиселект,
 		//иначе предзаполнение не видно в форме
 		foreach (static::GROUP_RESOURCE_MAP as $plural=>$single) {
 			if (!empty($model->$single) && empty($model->$plural)) $model->$plural=[$model->$single];
 		}
-		$ace->load(Yii::$app->request->get());
-		if ($schedule) $schedule->load(Yii::$app->request->get());
-		return $this->defaultRender('create', compact('model','ace','schedule'));
 	}
 
 	/**
