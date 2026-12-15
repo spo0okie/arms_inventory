@@ -111,13 +111,14 @@ class CollationConsistencyTest extends Unit
 			[':db' => $db, ':coll' => self::COLLATION]
 		)->queryAll();
 
-		// Версия входит в уникальный ключ решения. Регистр важен и при чтении его истории.
+		// Версия входит в уникальные ключи установки и решения. Регистр важен и в истории.
 		$actual = [];
 		foreach ($rows as $row) {
 			$actual[$row['tbl'].'.'.$row['col']] = $row['charset'].'/'.$row['coll'];
 		}
 		ksort($actual);
 		$this->assertSame([
+			'soft_hits.version' => 'utf8mb4/utf8mb4_bin',
 			'soft_tag_decisions.version' => 'utf8mb4/utf8mb4_bin',
 			'soft_tag_decisions_history.version' => 'utf8mb4/utf8mb4_bin',
 		], $actual, 'Все прочие строковые столбцы должны использовать '.self::COLLATION);
