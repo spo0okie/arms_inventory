@@ -959,6 +959,8 @@ class Aces extends ArmsModel
 	public function afterSave($insert, $changedAttributes)
 	{
 		parent::afterSave($insert, $changedAttributes);
+		// Вкладка входящих соединений перечитывает типы доступа после изменения связей.
+		static::$accessLinksCache=null;
 		static::resetTransitCache();
 	}
 
@@ -968,6 +970,7 @@ class Aces extends ArmsModel
 	public function afterDelete()
 	{
 		parent::afterDelete();
+		static::$accessLinksCache=null;
 		static::resetTransitCache();
 	}
 

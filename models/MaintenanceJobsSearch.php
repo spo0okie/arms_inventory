@@ -44,7 +44,7 @@ class MaintenanceJobsSearch extends MaintenanceJobs
 		$query=MaintenanceJobs::find();
 		// Сохраняем ограничения вкладки при ошибке в пользовательских фильтрах.
 		if ($this->ids!==null) $query->andWhere(['in','maintenance_jobs.id',$this->ids]);
-		if (!$this->archived) $query->andWhere(['not',['maintenance_jobs.archived'=>1]]);
+		QueryHelper::filterArchived($query,$this->archived);
 
 		$provider=new ActiveDataProvider([
 			'query'=>$query,

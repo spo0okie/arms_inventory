@@ -76,11 +76,14 @@ class GridSearchResultsTest extends Unit
 				ModelFactory::create(Soft::class,['empty'=>true])->id,
 			],
 		]]);
-		$other=ModelFactory::create(Comps::class,['empty'=>true]);
-		$search=new CompsSearch();
+		$other=ModelFactory::create(Comps::class,['empty'=>true,'overrides'=>['archived'=>1]]);
+		// Включаем архив явно для проверки полного каталога. Ошибка поля не меняет режим.
+		$search=new CompsSearch(['archived'=>true]);
 		$provider=$search->search([$search->formName()=>['domain_id'=>'invalid']]);
 		$this->assertTrue($search->hasErrors('domain_id'));
 		$this->assertSame((int)Comps::find()->count(),$provider->totalCount);
+		$active=(new CompsSearch(['archived'=>false]))->search([$search->formName()=>['domain_id'=>'invalid']]);
+		$this->assertFalse($active->query->andWhere(['comps.id'=>$other->id])->exists());
 
 		// Проверяем LIMIT на двух созданных ОС независимо от состава демонстрационной БД.
 		$provider->query->andWhere(['comps.id'=>[$comp->id,$other->id]])->orderBy('comps.id');

@@ -56,7 +56,10 @@ class TagsSearch extends Tags
             ],
         ]);
 
-        $this->load($params);
+        // У списка режим задан контроллером. В отдельном поиске остаётся точный фильтр формы.
+        $grid = $this->archived !== null;
+        if ($grid) QueryHelper::filterArchived($query, $this->archived);
+        QueryHelper::loadGridFilters($this, $params);
 
         if (!$this->validate()) {
             return $dataProvider;
@@ -66,7 +69,7 @@ class TagsSearch extends Tags
         $query->andFilterWhere([
             'tags.id' => $this->id,
             'tags.usage_count' => $this->usage_count,
-            'tags.archived' => $this->archived,
+            'tags.archived' => $grid ? null : $this->archived,
             'tags.inheritable' => $this->inheritable,
         ]);
 

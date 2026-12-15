@@ -7,6 +7,7 @@ use app\generation\context\GenerationContext;
 use app\generation\ModelFactory;
 use app\models\base\ArmsModel;
 use app\helpers\StringHelper;
+use yii\validators\InlineValidator;
 
 /**
  * ValidationGenerationTrait
@@ -76,26 +77,23 @@ trait ValidationGenerationTrait
     }
 
     /**
-     * Apply validateRequireOneOf rules during generation.
-     * Fills the first suitable attribute if none are filled.
+     * Заполняет случайное поле только в полностью пустой группе validateRequireOneOf.
      *
      * @param array $options Generation options
      */
     protected function applyRequireOneOfRules(GenerationContext $context, array $options = []): void
     {
-        foreach ($this->rules() as $rule) {
-            if (($rule[1] ?? null) !== 'validateRequireOneOf') {
-                continue;
-            }
+		// Yii исключает правила других сценариев, например группового выбора ресурсов ACL.
+		foreach ($this->getActiveValidators() as $validator) {
+			if (!$validator instanceof InlineValidator) continue;
+			$method=$validator->method;
+			if ($method!=='validateRequireOneOf' && $method!==[$this,'validateRequireOneOf']) continue;
+			$attrs=$validator->params['attrs']??[];
+			if (!$attrs) continue;
 
-            $attrs = $rule['params']['attrs'] ?? null;
-            if (!is_array($attrs) || empty($attrs)) {
-                continue;
-            }
-
-            foreach ($attrs as $attr) {
-				//если атрибут не пустой, то вот и славно
-				if (!static::attrIsEmpty($this, $attr)) continue;
+			foreach ($attrs as $attr) {
+				// Переходим к следующему правилу, сохраняя значение из роли или overrides.
+				if (!static::attrIsEmpty($this, $attr)) continue 2;
 			}
 
 			// Выбираем случайный атрибут из набора для заполнения, остальные оставляем пустыми

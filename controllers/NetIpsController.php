@@ -30,14 +30,14 @@ class NetIpsController extends ArmsBaseController
     public function actionIndex()
     {
         $searchModel = new NetIpsSearch();
-        $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
+		$this->archivedSearchInit($searchModel,$dataProvider,$switchArchivedCount);
 	
 		$networkProvider=null;
         if (!$dataProvider->totalCount && ($ip_addr=$searchModel->text_addr)) {
 			$ip=new NetIps(['text_addr'=>$ip_addr]);
 			if ($ip->validate()) { //если тут валидный адрес, то можно подобрать сетку
 				$ip->beforeSave(true);
-				if (is_object($ip->network)) {
+				if (is_object($ip->network) && ($searchModel->archived || !$ip->network->archived)) {
 					$networkProvider= new ArrayDataProvider([
 						'allModels'=>[$ip->network],
 						'pagination'=>false,
@@ -50,6 +50,7 @@ class NetIpsController extends ArmsBaseController
             'searchModel' => $searchModel,
             'dataProvider' => $dataProvider,
 			'networkProvider' => $networkProvider,
+			'switchArchivedCount' => $switchArchivedCount,
         ]);
     }
     

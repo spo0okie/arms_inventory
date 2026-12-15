@@ -1,7 +1,9 @@
 <?php
 
 use app\components\DynaGridWidget;
+use app\components\ShowArchivedWidget;
 use app\components\TabsWidget;
+use app\helpers\QueryHelper;
 use app\models\Comps;
 use app\models\SoftTagDecision;
 use yii\data\ActiveDataProvider;
@@ -12,6 +14,7 @@ use yii\helpers\Html;
 
 $this->params['headerContent'] = $this->render('/layouts/view', ['model'=>$model]);
 $this->params['tabsParams'] = ['cookieName'=>'tags-view-tab-'.$model->id];
+$showArchived = ShowArchivedWidget::isOn();
 
 $ruleContext = ['tagId'=>$model->id];
 $softItemOptions = ['static_view'=>true];
@@ -47,6 +50,7 @@ foreach ([
 	],
 ] as $id=>[$label, $query, $viewDir, $defaultOrder]) {
 	$modelClass = $query->modelClass;
+	QueryHelper::filterArchived($query, $showArchived);
 	$dataProvider = new ActiveDataProvider([
 		'query'=>$query,
 		'sort'=>false,
@@ -86,7 +90,7 @@ foreach ([
 	if ($id === 'soft' && $model->status_set) {
 		// Фильтруем версии до подсчёта ОС и разбиения списка на страницы.
 		$filter = Html::a($pending ? 'Все совпадения' : 'Требуют внимания',
-			['/tags/view','id'=>$model->id,'pending'=>$pending ? null : 1],
+			['/tags/view','id'=>$model->id,'pending'=>$pending ? null : 1,'showArchived'=>$showArchived],
 			['class'=>'btn btn-outline-primary mb-2']);
 	}
 	$tabs[] = [

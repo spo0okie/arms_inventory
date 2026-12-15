@@ -2,9 +2,8 @@
 
 namespace tests\unit\models;
 
-use app\controllers\ArmsBaseController;
+use app\generation\ModelFactory;
 use app\helpers\ModelHelper;
-use app\helpers\StringHelper;
 use app\tests\_support\GridQueryCountTrait;
 use Codeception\Test\Unit;
 use Yii;
@@ -107,19 +106,14 @@ class SearchQueryTest extends Unit
 		}
 	}
 
-	/** Штатный actionIndex переключает archived даже при отсутствии архивных строк в БД. */
+	/** Проверяем и специальные списки, и модуль расписаний, даже если в БД нет архивных строк. */
 	public function testArchiveSwitchChangesQuery(): void
 	{
 		$ignored=[];
 		foreach ($this->searchModels() as [$class]) {
 			$model=new $class();
-			if (!$model->hasAttribute('archived') && !$model->canSetProperty('archived')) continue;
-
-			// actionIndex ищет {modelClass}Search. Родитель Search может быть другой моделью.
-			$controller=StringHelper::class2Controller(substr($class,0,-strlen('Search')));
-			if (!method_exists($controller,'actionIndex')) continue;
-			$index=new \ReflectionMethod($controller,'actionIndex');
-			if ($index->getDeclaringClass()->getName()!==ArmsBaseController::class) continue;
+			if (!$model->canGetProperty('archived')) continue;
+			$this->assertTrue($model->canSetProperty('archived'),$class);
 
 			// Сравниваем SQL с подставленными параметрами. Число строк может совпадать.
 			$model->archived=false;
@@ -128,8 +122,75 @@ class SearchQueryTest extends Unit
 			$model->archived=true;
 			$all=$model->search([])->query->createCommand()->rawSql;
 			if ($active===$all) $ignored[]=$class;
+			// Поле из сохранённого URL не должно отменять режим контроллера и его обратный подсчёт.
+			if ($model->isAttributeSafe('archived')) {
+				foreach ([0=>$active,1=>$all] as $show=>$sql) {
+					$model=new $class(['archived'=>(bool)$show]);
+					$params=[$model->formName()=>['archived'=>1-$show]];
+					if ($sql!==$model->search($params)->query->createCommand()->rawSql || (bool)$model->archived!==(bool)$show)
+						$ignored[]=$class.' (форма)';
+				}
+			}
 		}
 		$this->assertEmpty($ignored,'Переключение архива не меняет SQL у '.implode(', ',$ignored));
+	}
+
+	/** Ошибка другого поля не должна возвращать архивные записи в действующую выборку. */
+	public function testArchiveOnInvalidInput(): void
+	{
+		$ignored=[];
+		foreach ([
+			\app\models\CompsSearch::class=>'domain_id',
+			\app\models\TechsSearch::class=>'places_id',
+			\app\models\UsersSearch::class=>'Persg',
+			\app\models\AclsSearch::class=>'id',
+			\app\modules\schedules\models\SchedulesAclSearch::class=>'id',
+		] as $class=>$field) {
+			$sql=[];
+			foreach ([false,true] as $show) {
+				$model=new $class(['archived'=>$show]);
+				$sql[]=$model->search([$model->formName()=>[$field=>'invalid']])->query->createCommand()->rawSql;
+				$this->assertTrue($model->hasErrors($field));
+			}
+			if ($sql[0]===$sql[1]) $ignored[]=$class;
+		}
+		$this->assertEmpty($ignored,implode("\n",$ignored));
+	}
+
+	/** Включённый архив добавляет строки. Проверяем данные и у поисков с собственным actionIndex. */
+	public function testArchiveIncludesActiveRows(): void
+	{
+		$errors=[];
+		$history=[];
+		$transaction=Yii::$app->db->beginTransaction();
+		try {
+			foreach ($this->searchModels() as [$class]) {
+				$column=$class::getTableSchema()->getColumn('archived');
+				if (!$column) continue;
+				// Проверяем одну и ту же запись, чтобы остальные фильтры и связи были одинаковыми.
+				$modelClass=get_parent_class($class);
+				$row=ModelFactory::create($modelClass,['empty'=>true,'overrides'=>['archived'=>0]]);
+				if (in_array($modelClass::tableName(),['networks','segments'],true)) {
+					$history[$modelClass::tableName().'_history']=$row->id;
+				}
+				foreach ($column->allowNull ? [0,null,1] : [0,1] as $status) {
+					$row->updateAttributes(['archived'=>$status]);
+					foreach ([false,true] as $show) {
+						$search=new $class(['archived'=>$show]);
+						$query=$search->search([])->query;
+						$query->andWhere([$modelClass::tableName().'.id'=>$row->id]);
+						if ($query->exists()!==($show || !$status)) {
+							$errors[]=$class.' archived='.var_export($status,true).' showArchived='.(int)$show;
+						}
+					}
+				}
+			}
+		} finally {
+			$transaction->rollBack();
+			// В дампе история сетей и сегментов хранится в MyISAM и не откатывается.
+			foreach ($history as $table=>$id) Yii::$app->db->createCommand()->delete($table,['master_id'=>$id])->execute();
+		}
+		$this->assertEmpty($errors,implode("\n",$errors));
 	}
 
 	/** Берём все поиски, получающие от грида раскладку отдельным параметром. */

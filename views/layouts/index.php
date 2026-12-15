@@ -16,7 +16,6 @@ use yii\widgets\Pjax;
 Url::remember();
 
 $modelClass=get_class($model);
-$searchClass=StringHelper::className($modelClass).'Search';
 $classId=StringHelper::class2Id($modelClass);
 
 if (!isset($additionalCreateButton)) $additionalCreateButton='';
@@ -52,21 +51,6 @@ if (isset($modelClass::$indexCreateFrom)) {
 	]);
 }
 
-//если у нас есть разница от переключения флажка "архивные"
-if (isset($switchArchivedCount)) {
-	//считаем дельту
-	$switchArchivedDelta=$switchArchivedCount-$dataProvider->totalCount;
-	if ($switchArchivedDelta>0) $switchArchivedDelta='+'.$switchArchivedDelta;
-} else {
-	$switchArchivedDelta=null;
-}
-
-$filtered=false;
-//если у нас есть фильтры, которые мы применили
-if (isset(Yii::$app->request->get()[$searchClass])) {
-	foreach (Yii::$app->request->get()[$searchClass] as $field) if ($field) $filtered=true;
-}
-
 ?>
 <div class="<?= $classId ?>-index">
 	<?php
@@ -84,12 +68,10 @@ if (isset(Yii::$app->request->get()[$searchClass])) {
 		// Без Search метаданные нужны и на пустой странице, до загрузки первой строки.
 		'model' => $gridModel,
 		'filterModel' => $searchModel??null,
-		'toolButton'=> $additionalToolButton.($hasArchive ? Html::tag('div',ShowArchivedWidget::widget([
-			'labelBadgeBg'=>$filtered?'bg-danger':'bg-secondary',
-			'labelBadge'=>$switchArchivedDelta,
-			// Search может сам включить архив, если среди текущих записей ничего не найдено.
-			'state'=>$searchModel->archived??Yii::$app->request->get('showArchived',$controller->defaultShowArchived),
-		]),['class'=>'p-2']):''),
+		'toolButton'=>$additionalToolButton.($hasArchive ? Html::tag('div',
+			ShowArchivedWidget::forGrid($searchModel??null,$dataProvider,$switchArchivedCount??null),
+			['class'=>'p-2']
+		):''),
 	]) ?>
 	<?php if ($pjax) Pjax::end(); ?>
 </div>

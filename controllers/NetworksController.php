@@ -2,6 +2,7 @@
 
 namespace app\controllers;
 
+use app\helpers\QueryHelper;
 use app\models\AcesSearch;
 use app\models\NetIps;
 use app\models\Networks;
@@ -110,10 +111,9 @@ class NetworksController extends ArmsBaseController
 		
 		$ids=array_keys($aces);
 
-		$dataProvider = $searchModel->search(array_merge(
-			Yii::$app->request->queryParams,
-			['AcesSearch'=>['ids'=>$ids]]
-		));
+		// Запрос карточки ограничивает и множество доступов, и видимость архива.
+		$dataProvider=QueryHelper::searchInContext($searchModel,Yii::$app->request->queryParams,['ids'=>$ids]);
+		Yii::$app->response->headers->set('X-Pagination-Total-Count',$dataProvider->totalCount);
 		
 		return $this->renderAjax('aces-list', [
 			'searchModel'=>$searchModel,

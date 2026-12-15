@@ -1,5 +1,6 @@
 <?php
 
+use app\components\ShowArchivedWidget;
 use app\components\TabsWidget;
 use app\components\widgets\page\CornerWidget;
 use app\components\TextFieldWidget;
@@ -15,6 +16,7 @@ $this->title = $model->sname;
 //крошки собираются автоматически в layout (views/layouts/main.php)
 YiiAsset::register($this);
 
+$corner=CornerWidget::widget(['model'=>$model,'archivedOptions'=>['reload'=>true]]);
 $showEmpty= Yii::$app->request->get('showEmpty',false);
 
 
@@ -57,7 +59,7 @@ $this->params['headerContent'] =
 			$this->params['headerContent']
 			.= '</div>'
 		.'<div class="pe-0 text-nowrap">'
-			.CornerWidget::widget(['model'=>$model,'archived'=>false])
+			.$corner
 			.$this->render('calc',['model'=>$model])
 		.'</div>'
 	.'</div>';
@@ -71,7 +73,7 @@ $tabs[]=[
 ];
 
 $tabs[]=TabsWidget::asyncDynagridTab('incomingConnections','network-connections-list','Вх. соединения',
-	['/networks/incoming-connections-list','id'=>$model->id]
+	['/networks/incoming-connections-list','id'=>$model->id,'showArchived'=>ShowArchivedWidget::isOn()]
 );
 
 if ($notepad&&!$notepadCompact) {

@@ -1,5 +1,6 @@
 <?php
 
+use app\components\ShowArchivedWidget;
 use app\components\TabsWidget;
 use app\components\widgets\page\ModelWidget;
 use yii\helpers\Html;
@@ -21,7 +22,7 @@ $this->params['headerContent']=$this->render('header',['model'=>$model]);
 $tabs=[];
 
 $tabs[]=TabsWidget::asyncDynagridTab('children','maintenance-jobs-index','Состав',
-	['/maintenance-jobs/children-tree','id'=>$model->id],
+	['/maintenance-jobs/children-tree','id'=>$model->id,'showArchived'=>ShowArchivedWidget::isOn()],
 	Html::a('Добавить дочернюю операцию',[
 		'create','MaintenanceJobs'=>['parent_id'=>$model->id]
 	],[

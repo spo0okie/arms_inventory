@@ -39,10 +39,7 @@ if (!$tree) {
 		'state'=>(bool)$searchModel->parent_id,
 	]);
 }
-$links[]=ShowArchivedWidget::widget([
-	'labelBadgeBg'=>$badge,
-	'labelBadge'=>$delta($switchArchivedCount-$dataProvider->totalCount),
-]);
+$links[]=ShowArchivedWidget::forGrid($searchModel,$dataProvider,$switchArchivedCount);
 $links[]=Html::a('Распределение по сотрудникам','index-by-users');
 $links[]=$tree ? Html::a('Список','index') : Html::a('Дерево','index-tree');
 ?>

@@ -2,6 +2,8 @@
 
 use app\components\LinkObjectWidget;
 use app\components\DynaGridWidget;
+use app\components\ShowArchivedWidget;
+use app\helpers\QueryHelper;
 use app\models\TechTypes;
 use yii\data\ActiveDataProvider;
 use yii\helpers\Html;
@@ -16,10 +18,13 @@ Url::remember();
 $this->title = $model->name;
 //крошки собираются автоматически в layout (views/layouts/main.php)
 
-$techModels=$model->techModels;
+$switch=ShowArchivedWidget::widget();
+$models=$model->getTechModels();
+QueryHelper::filterArchived($models,ShowArchivedWidget::isOn());
+$techModels=$models->all();
 
 // Общая шапка учитывает модели оборудования через обратную связь tech_models_ids.
-$this->params['headerContent'] = '<h2>'.LinkObjectWidget::widget([
+$this->params['headerContent'] = '<div class="float-end">'.$switch.'</div><h2>'.LinkObjectWidget::widget([
 	'model' => $model,
 	'name' => Html::encode($this->title),
 	'hideUndeletable' => false,

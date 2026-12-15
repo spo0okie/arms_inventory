@@ -1,6 +1,7 @@
 <?php
 
 use app\components\ModelFieldWidget;
+use app\components\ShowArchivedWidget;
 use app\components\TabsWidget;
 use app\models\Users;
 use app\models\UsersSearch;
@@ -21,6 +22,7 @@ YiiAsset::register($this);
 
 //шапка страницы: карточка контрагента + его файлы и услуги
 $this->params['headerContent']=
+	'<div class="float-end">'.ShowArchivedWidget::widget().'</div>'.
 	'<div class="d-flex flex-row flex-wrap">'
 		.'<div class="pe-5 flex-fill">'
 			.$this->render('card',['model'=>$model])

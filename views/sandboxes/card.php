@@ -18,7 +18,7 @@ if (!isset($static_view)) $static_view=false;
 <?= IsArchivedObjectWidget::widget(['model'=>$model]) ?>
 
 <?php if(!$static_view) { ?>
-	<?= CornerWidget::widget(['model'=>$model,'archived'=>false]) ?>
+	<?= CornerWidget::widget(['model'=>$model,'archivedOptions'=>['reload'=>true]]) ?>
 <?php } ?>
 
 <h1>

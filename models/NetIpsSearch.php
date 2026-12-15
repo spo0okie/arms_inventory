@@ -16,6 +16,8 @@ class NetIpsSearch extends NetIps
 	
 	public $network;
 	public $attached;
+	/** В гриде это режим показа, у самого адреса статус вычисляется по сети. */
+	public $archived;
 	public $vlan;
     /**
      * {@inheritdoc}
@@ -66,6 +68,7 @@ class NetIpsSearch extends NetIps
 		]);
 		// Ошибочный ввод не должен менять единицу выдачи или отключать выбранную сортировку.
 		QueryHelper::joinForSort($dataProvider,$relations);
+		QueryHelper::filterArchived($query,$this->archived);
 		$this->load($params);
 		if (!$this->validate()) return $dataProvider;
 

@@ -282,21 +282,19 @@ ID основного грида по умолчанию — `{model-id}-index`.
 `$this->archivedSearchInit($searchModel, $dataProvider, $switchArchivedCount, $columns)`
 и передайте результат в представление. Метод обновляет первые три аргумента по ссылке.
 
-В локальном шаблоне передайте результат в `'toolButton' => $toolButton`
-грида. Число рядом с подписью показывает, сколько строк добавится или исчезнет.
+В локальном шаблоне используйте тот же метод, что и в [общем списке](../../views/layouts/index.php).
+Число рядом с подписью показывает, сколько строк добавится или исчезнет.
 `$switchArchivedCount` — число строк в противоположном режиме с теми же фильтрами.
 
 ```php
-$delta = $switchArchivedCount - $dataProvider->totalCount;
-$toolButton = ShowArchivedWidget::widget([
-    'state' => (bool)$searchModel->archived,
-    'labelBadge' => $delta > 0 ? '+'.$delta : $delta,
-]);
+'toolButton' => ShowArchivedWidget::forGrid($searchModel, $dataProvider, $switchArchivedCount),
 ```
 
 При нулевой разнице число скрыто. [Как получить счётчик](queries.md#счётчики-и-агрегаты).
-Без Search опустите расчёт разницы и `labelBadge`. В `state` передайте
-`(bool)Yii::$app->request->get('showArchived', Yii::$app->controller->defaultShowArchived)`.
+Без Search вызовите `ShowArchivedWidget::forGrid(null, $dataProvider)`.
+Метод возьмёт состояние из URL или настройки контроллера и пропустит расчёт разницы.
+Если на панели два переключателя, каждый счётчик меняет только свой режим.
+Пример — [архив и компоненты ПО](../../controllers/SoftController.php).
 При [PJAX](#pjax) обновляйте панель вместе с таблицей, чтобы
 переключатель сохранял текущие фильтры.
 
@@ -314,20 +312,23 @@ $cornerWidget = CornerWidget::widget([
 $showArchived = ShowArchivedWidget::isOn();
 ```
 
-**Синхронные вкладки.** В контроллере прочитайте режим один раз и передайте его
-каждой поисковой модели до поиска. Сохраните [ограничения карточки](queries.md#контекст-карточки).
+**Синхронные вкладки.** Передайте в `searchInContext()` параметры страницы целиком.
+Метод сам задаст режим поиску вместе с [ограничениями карточки](queries.md#контекст-карточки).
 Пример из [SegmentsController](../../controllers/SegmentsController.php) для вкладки сетей.
 
 ```php
 $params = Yii::$app->request->queryParams;
-$showArchived = (bool)($params['showArchived'] ?? false);
-$networksSearch = new NetworksSearch(['archived' => $showArchived]);
+$networksSearch = new NetworksSearch();
 $networksProvider = QueryHelper::searchInContext($networksSearch, $params, ['segments_id' => $id]);
 ```
 
-Если [dynagridTab()](../../components/TabsWidget.php) получает запрос связи,
-примените условие архива к запросу **до** передачи во вкладку. Метод сам
-считает строки, но режим архива к запросу не добавляет.
+При передаче запроса связи в [dynagridTab()](../../components/TabsWidget.php)
+метод сам применяет [условие архива](queries.md#архив) до подсчёта и пагинации.
+Пример — [требования к обслуживанию](../../views/maintenance-reqs/view.php).
+Готовый провайдер вкладка использует как есть. Если собираете его вручную,
+ограничьте запрос до первого чтения `totalCount`, как в [карточке тега](../../views/tags/view.php).
+При серверном отборе не скрывайте строки повторно через `rowOptions`.
+Иначе в счётчик и пагинацию попадут строки, которых пользователь не увидит.
 
 ### Архив в AJAX-вкладках
 

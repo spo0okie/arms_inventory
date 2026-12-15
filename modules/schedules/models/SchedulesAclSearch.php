@@ -56,7 +56,8 @@ class SchedulesAclSearch extends Schedules
 		// Условия одной записи должны совпасть в одном ACL. Несколько совпадений дают одно расписание.
 		$filter=Acls::find()->select('acls.schedules_id')->where(['not',['acls.schedules_id'=>null]]);
 		$query=Schedules::find()->where(['schedules.override_id'=>null,'schedules.id'=>$filter]);
-        $this->load($params);
+		QueryHelper::loadGridFilters($this,$params);
+		if (!$this->archived) $query->andWhere(Schedules::activeCondition());
 		
 		$dataProvider = new ActiveDataProvider([
 			'query' => $query,
@@ -67,7 +68,6 @@ class SchedulesAclSearch extends Schedules
 			return $dataProvider;
         }
 	
-		if (!$this->archived) $query->andWhere(Schedules::activeCondition());
 		$query->andFilterWhere(['or like', 'CONCAT(IFNULL(schedules.name,""),IFNULL(schedules.description,""),IFNULL(schedules.history,""))', StringHelper::explode($this->name,'|',true,true)]);
 
 		QueryHelper::joinForFilter($filter,$this,[

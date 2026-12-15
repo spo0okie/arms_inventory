@@ -87,16 +87,9 @@ class UsersSearch extends Users
 
         $this->load($params);
 
-        if (!$this->validate()) {
-            // uncomment the following line if you do not want to return any records when validation fails
-            // $query->where('0=1');
-            return $dataProvider;
-        }
-        
-        if (!$this->archived) {
-			$filter
-				->andWhere(static::notResignedCondition());
-		}
+		// Дата увольнения относится к основной записи и не зависит от фильтров по связям.
+		if (!$this->archived) $query->andWhere(static::notResignedCondition());
+		if (!$this->validate()) return $dataProvider;
 		
 		// Скрытие колонки не должно убирать связь, по которой продолжается поиск из URL.
 		$orgRelations=['org_name'=>'org','orgStruct_name'=>'orgStruct'];

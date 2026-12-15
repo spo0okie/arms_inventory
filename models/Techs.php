@@ -187,6 +187,15 @@ class Techs extends ArmsModel
         return 'techs';
     }
 
+	/** В поиске и во вкладках скрываем оборудование в архивном состоянии. Без состояния оно остаётся видимым. */
+	public static function applyActiveScope(ActiveQuery $query): void
+	{
+		$query->joinWith(['state'],false)->andWhere(['or',
+			['tech_states.archived'=>0],
+			['tech_states.archived'=>null],
+		]);
+	}
+
 	public $linksSchema=[
 		'contracts_ids' => 			[Contracts::class,'techs_ids'],
 		'services_ids' => 			[Services::class,'techs_ids'],

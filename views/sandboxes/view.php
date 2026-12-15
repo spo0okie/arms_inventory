@@ -13,6 +13,7 @@ $this->title = $model->name;
 //крошки собираются автоматически в layout (views/layouts/main.php)
 YiiAsset::register($this);
 
+$card=$this->render('card',['model'=>$model]);
 $tabs=[];
 $tabs[]=TabsWidget::dynagridTab('computers','ОС / ВМ',$model->getComps(),[
 	'id'=>'reqs-comps',
@@ -24,7 +25,7 @@ $tabs[]=TabsWidget::dynagridTab('computers','ОС / ВМ',$model->getComps(),[
 ]);
 ?>
 <div class="sandboxes-view">
-	<?= $this->render('card',['model'=>$model]) ?>
+	<?= $card ?>
 </div>
 
 

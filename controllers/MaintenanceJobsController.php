@@ -116,10 +116,12 @@ class MaintenanceJobsController extends ArmsBaseController
 			'disablePagination'=>true,
 		]);
 		$dataProvider=$searchModel->search(Yii::$app->request->queryParams);
+		$tree=ArrayHelper::treeProvider($dataProvider,$model->parent_id);
+		Yii::$app->response->headers->set('X-Pagination-Total-Count',$tree->totalCount);
 
 		return $this->renderAjax('/layouts/children-tree',[
 			'model'=>$model,
-			'dataProvider'=>ArrayHelper::treeProvider($dataProvider,$model->parent_id),
+			'dataProvider'=>$tree,
 		]);
 	}
 

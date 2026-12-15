@@ -14,6 +14,8 @@ use app\helpers\StringHelper;
 class SoftSearch extends Soft
 {
 	public $soft_lists_ids;
+	/** В карточках список ПО включает компоненты. В каталоге есть отдельный переключатель. */
+	public bool $showComponents=true;
 
     /**
      * @inheritdoc
@@ -46,6 +48,11 @@ class SoftSearch extends Soft
     {
 		// Подписи нужен производитель. Счётчики получают количества через loaderCount().
 		$query=Soft::find()->with('manufacturer');
+		QueryHelper::filterArchived($query,$this->archived);
+		if (!$this->showComponents) {
+			$link=(new Query())->from('soft_components')->where('soft_components.component_id = soft.id');
+			$query->andWhere(['not exists',$link]);
+		}
 		$dataProvider=new ActiveDataProvider([
 			'query'=>$query,
 			'sort'=>[

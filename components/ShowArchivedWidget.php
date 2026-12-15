@@ -2,9 +2,26 @@
 namespace app\components;
 
 use Yii;
+use yii\base\Model;
+use yii\data\DataProviderInterface;
 
+/** Переключатель видимости архива на странице или в панели списка. */
 class ShowArchivedWidget extends UrlParamSwitcherWidget
 {
+	/** Состояние после поиска и изменение числа строк при переключении с теми же фильтрами. */
+	public static function forGrid(?Model $searchModel,DataProviderInterface $dataProvider,?int $switchArchivedCount=null): string
+	{
+		// Без поиска базовый контроллер отбирает строки непосредственно по параметру URL.
+		$state=$searchModel->archived??Yii::$app->request->get('showArchived',Yii::$app->controller->defaultShowArchived??false);
+		$delta=$switchArchivedCount===null ? null : $switchArchivedCount-$dataProvider->getTotalCount();
+		$filtered=$searchModel && array_filter((array)Yii::$app->request->get($searchModel->formName(),[]));
+		return static::widget([
+			'state'=>(bool)$state,
+			'labelBadgeBg'=>$filtered?'bg-danger':'bg-secondary',
+			'labelBadge'=>$delta>0?'+'.$delta:$delta,
+		]);
+	}
+
 	/*
 	 * Такой финт ушами. По умолчанию мы считаем что все архивные элементы на страничке надо рисовать
 	 * Но если на страничке рисуется этот виджет - значит архивные по умолчанию спрятаны

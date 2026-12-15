@@ -4,6 +4,7 @@
 namespace app\components;
 
 
+use app\helpers\QueryHelper;
 use app\helpers\StringHelper;
 use app\models\base\ArmsModel;
 use Yii;
@@ -36,6 +37,8 @@ class TabsWidget extends Tabs
 		$query=$source instanceof ActiveQuery ? $source : $source->query;
 		$grid['model']??=$grid['filterModel']??new $query->modelClass();
 		if ($source instanceof ActiveQuery) {
+			// Готовый провайдер уже отфильтрован поиском. У связи своего поиска нет.
+			QueryHelper::filterArchived($source,(bool)Yii::$app->request->get('showArchived',false));
 			/** @var ArmsModel $model */
 			$model=$grid['model'];
 			$columns=DynaGridWidget::fetchVisibleAttributes($model,$grid['id'],$grid['defaultOrder']??null);

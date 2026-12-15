@@ -43,11 +43,7 @@ class SegmentsController extends ArmsBaseController
 	public function actionList() {
 		// Цветовой маркер нужен имени каждого сегмента и в компактном списке.
 		$query=($this->modelClass)::find()->with('marker');
-		$model= new $this->modelClass();
-		if ($model->hasAttribute('archived')) {
-			if (!Yii::$app->request->get('showArchived',$this->defaultShowArchived))
-				$query->where(['not',['IFNULL(archived,0)'=>1]]);
-		}
+		QueryHelper::filterArchived($query,(bool)Yii::$app->request->get('showArchived',$this->defaultShowArchived));
 
 		$dataProvider = new ActiveDataProvider([
 			'query' => $query,
@@ -94,8 +90,7 @@ class SegmentsController extends ArmsBaseController
 	public function actionMatrix()
 	{
 		$query=Segments::find()->orderBy(['name'=>SORT_ASC]);
-		if (!Yii::$app->request->get('showArchived',false))
-			$query->where(['not',['IFNULL(archived,0)'=>1]]);
+		QueryHelper::filterArchived($query,(bool)Yii::$app->request->get('showArchived',false));
 
 		$this->view->params['layout-container'] = 'container-fluid';
 
@@ -136,10 +131,9 @@ class SegmentsController extends ArmsBaseController
     {
 		// Обе вкладки относятся к текущему сегменту и используют общий переключатель архива.
 		$params=Yii::$app->request->queryParams;
-		$archived=$params['showArchived']??false;
-		$networksSearch=new NetworksSearch(['archived'=>$archived]);
+		$networksSearch=new NetworksSearch();
 		$networksProvider=QueryHelper::searchInContext($networksSearch,$params,['segments_id'=>$id]);
-		$servicesSearch=new ServicesSearch(['archived'=>$archived]);
+		$servicesSearch=new ServicesSearch();
 		$servicesProvider=QueryHelper::searchInContext($servicesSearch,$params,['segment_id'=>$id]);
 
 

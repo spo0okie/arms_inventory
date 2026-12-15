@@ -1,6 +1,7 @@
 <?php
 
 use app\components\DynaGridWidget;
+use app\components\ShowArchivedWidget;
 use app\components\UrlParamSwitcherWidget;
 use yii\helpers\Html;
 
@@ -9,6 +10,7 @@ use yii\helpers\Html;
 /* @var $dataProvider yii\data\ActiveDataProvider */
 /* @var $showComponents bool */
 /* @var $componentDelta int */
+/* @var $switchArchivedCount int */
 
 
 $this->title = 'Программное обеспечение';
@@ -27,6 +29,7 @@ $columns['descr']['value'] = function ($model) {
 <div class="soft-index">
     <?= DynaGridWidget::widget([
 		'id'=>'soft-index',
+		'toolButton'=>ShowArchivedWidget::forGrid($searchModel,$dataProvider,$switchArchivedCount),
         'header'=>$this->title,
         'createButton'=>Html::a('Добавить', ['create'], ['class' => 'btn btn-success']) .
 			' // '.UrlParamSwitcherWidget::widget([

@@ -68,18 +68,23 @@ class AclsSearch extends Acls
 			'attributes'=>['id']
 		];
 
-        $this->load($params);
+		QueryHelper::loadGridFilters($this,$params);
 
 		$dataProvider = new ActiveDataProvider([
 			'query' => $query,
 			'sort' => $sort,
 		]);
 
-        if (!$this->validate()) {
-            // uncomment the following line if you do not want to return any records when validation fails
-            // $query->where('0=1');
-            return $dataProvider;
-        }
+		// Истёкшие расписания и архивные ресурсы скрываем и при ошибке полей формы.
+		if (!$this->archived) {
+			$filter->joinWith(array_merge(['schedule'],Acls::resourceJoins()),false);
+			$filter->andWhere(Acls::activeScheduleCondition());
+			$filter->andWhere(Acls::aliveResourceCondition());
+		}
+		if (!$this->validate()) {
+			if ($filter->where) $query->andWhere(['in',$table.'.id',$filter]);
+			return $dataProvider;
+		}
 
         // grid filtering conditions
         $query->andFilterWhere([
@@ -95,14 +100,6 @@ class AclsSearch extends Acls
             ->andFilterWhere(['like', $table.'.notepad', $this->notepad]);
 
 		// Отбираем ID отдельно, чтобы несколько подходящих ACE не занимали места на странице.
-
-		//архивный список доступа - это доступ к тому, чего уже нет: ресурс ушел
-		//в архив (списан/архивирован) либо истекло расписание временного доступа
-		if (!($this->archived ?? false)) {
-			$filter->joinWith(array_merge(['schedule'],Acls::resourceJoins()),false);
-			$filter->andWhere(Acls::activeScheduleCondition());
-			$filter->andWhere(Acls::aliveResourceCondition());
-		}
 
 		if (strlen((string)$this->subjects)) {
 			$filter->joinWith(['aces.users','aces.comps','aces.services','aces.netIps','aces.networks','aces.segments'],false);

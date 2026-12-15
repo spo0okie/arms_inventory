@@ -4,6 +4,7 @@ namespace app\controllers;
 
 use app\components\ModelFieldWidget;
 use app\helpers\ArrayHelper;
+use app\helpers\QueryHelper;
 use app\models\AcesSearch;
 use app\models\CompsSearch;
 use app\models\TechsSearch;
@@ -484,27 +485,20 @@ class ServicesController extends ArmsBaseController
 		/** @var Services $model */
 		$model=$this->findModel($id);
 		
-		// Модели полноценного поиска нужны для подгрузки всех joinWith
-		$compsSearch=new CompsSearch();
-		$techsSearch=new TechsSearch();
-		
-		// через compsRecursive и techsRecursive найдем нужные объекты и через search модели подгрузим джойны
-		$comps=$model->compsRecursive;
-		$techs=$model->techsRecursive;
-		
-		//по умолчанию не можем передать списки id в search модели, т.к. пустой поиск найдет все вместо ничего
+		$show=(bool)Yii::$app->request->get('showArchived',false);
 		$allModels=[];
-		
-		if (count($comps)) $allModels=array_merge(
-			$allModels,
-			$compsSearch->search(['CompsSearch'=>['ids'=>array_keys($comps)]])->models
-		);
-		
-		if (count($techs)) $allModels=array_merge(
-			$allModels,
-			$techsSearch->search(['TechsSearch'=>['ids'=>array_keys($techs)]])->models
-		);
-		
+		// Только итоговый список управляет пагинацией. Не обрезаем каждую часть до первой страницы.
+		if ($comps=$model->compsRecursive) {
+			$search=new CompsSearch(['archived'=>$show]);
+			$allModels=$search->search(['CompsSearch'=>['ids'=>array_keys($comps)]])->query->all();
+		}
+		if ($techs=$model->techsRecursive) {
+			// Явный список ID обходит обычный фильтр состояний в TechsSearch.
+			$query=(new TechsSearch())->search(['TechsSearch'=>['ids'=>array_keys($techs)]])->query;
+			QueryHelper::filterArchived($query,$show);
+			$allModels=array_merge($allModels,$query->all());
+		}
+
 		$dataProvider=new ArrayDataProvider([
 			'allModels' => $allModels,
 			'key'=>'id',

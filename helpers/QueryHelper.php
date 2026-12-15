@@ -22,6 +22,10 @@ class QueryHelper
 	public static function searchInContext(Model $search,array $params,array $context,...$options): ActiveDataProvider
 	{
 		$form=$search->formName();
+		// Вкладки подчиняются переключателю карточки, даже если у самого поиска другой дефолт.
+		if ($search->canSetProperty('archived')) {
+			$context+=['archived'=>(bool)($params['showArchived']??false)];
+		}
 		// В запросе могут быть поля нескольких вкладок. Меняем только локальную копию своей формы.
 		$params[$form]=array_diff_key((array)($params[$form]??[]),$context);
 		$missing=false;
@@ -39,13 +43,27 @@ class QueryHelper
 		return $provider;
 	}
 
-	/** Фильтр штатного переключателя для основной таблицы без псевдонима с полем archived. */
+	/** Загружает фильтры, сохраняя режим архива, заданный контроллером для списка или счётчика. */
+	public static function loadGridFilters(Model $search,array $params): void
+	{
+		// Вне грида остаётся совместимость с формами, передающими archived напрямую.
+		if (isset($search->archived)) unset($params[$search->formName()]['archived']);
+		$search->load($params);
+	}
+
+	/** Ограничивает запрос списка или связи до подсчёта строк. Основная таблица без псевдонима. */
 	public static function filterArchived(ActiveQuery $query, ?bool $showArchived): void
 	{
-		// Включённый архив дополняет активные записи. У старых активных записей флаг бывает NULL.
 		if ($showArchived) return;
-		$field=$query->modelClass::tableName().'.archived';
-		$query->andWhere(["IFNULL($field,0)"=>0]);
+		$class=$query->modelClass;
+		// Вычисляемый признак (например, состояние оборудования) определяет сама модель.
+		if (method_exists($class,'applyActiveScope')) {
+			$class::applyActiveScope($query);
+		} elseif ($class::getTableSchema()->getColumn('archived')) {
+			$field=$class::tableName().'.archived';
+			// Старые записи с NULL считаем действующими.
+			$query->andWhere(["IFNULL($field,0)"=>0]);
+		}
 	}
 
 	/**

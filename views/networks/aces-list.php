@@ -7,15 +7,11 @@
 
 use app\components\DynaGridWidget;
 use app\components\ListObjectsWidget;
-use app\components\ShowArchivedWidget;
 use app\models\Aces;
 use app\models\Comps;
 use app\models\NetIps;
 use app\models\Networks;
 
-//эта страничка вызывается из другой, где есть этот виджет,
-//поэтому хак со сменой поведения архивных элементов по умолчанию делаем руками, а не автоматом
-ShowArchivedWidget::$defaultValue=false;
 $static_view=false;
 $columns=include Yii::getAlias('@app').'/views/aces/columns.php';
 unset($columns['resource_nodes']);
@@ -89,10 +85,6 @@ $columns['network_hosts']=[
 				'enablePushState'=>false,
 				'enableReplaceState'=>false,
 			]],
-			'rowOptions'=>function($data){return[
-				'class'=> ShowArchivedWidget::archivedClass($data),
-				'style'=> ShowArchivedWidget::archivedDisplay($data),
-			];}
 		],
 	]) ?>
 </div>

@@ -25,7 +25,7 @@ $this->params['breadcrumbs'][] = $this->title;
 $static_view=false;
 ?>
 <div class="tech-models-view">
-<?php CornerWidget::begin(['model'=>$model,'archived'=>false]) ?>
+<?php CornerWidget::begin(['model'=>$model,'archivedOptions'=>['reload'=>true]]) ?>
 	<h1><?= Html::a('<i class="fas fa-images"></i>',['uploads','id'=>$model->id],[
 		'qtip_ttip'=>'Редактировать изображения/фото этой модели оборудования',
 		'qtip_side'=>'top'

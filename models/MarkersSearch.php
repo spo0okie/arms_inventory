@@ -2,6 +2,7 @@
 
 namespace app\models;
 
+use app\helpers\QueryHelper;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
 
@@ -52,7 +53,10 @@ class MarkersSearch extends Markers
 			],
 		]);
 
-		$this->load($params);
+		// В гриде режим задан контроллером, вне грида допустим точный фильтр формы.
+		$grid=$this->archived!==null;
+		if ($grid) QueryHelper::filterArchived($query,$this->archived);
+		QueryHelper::loadGridFilters($this,$params);
 
 		if (!$this->validate()) {
 			return $dataProvider;
@@ -60,7 +64,7 @@ class MarkersSearch extends Markers
 
 		$query->andFilterWhere([
 			'markers.id' => $this->id,
-			'markers.archived' => $this->archived,
+			'markers.archived' => $grid ? null : $this->archived,
 			'markers.border_style' => $this->border_style,
 		]);
 

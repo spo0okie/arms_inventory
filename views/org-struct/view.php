@@ -1,6 +1,7 @@
 <?php
 
 use app\components\DynaGridWidget;
+use app\components\ShowArchivedWidget;
 use app\models\Users;
 use yii\helpers\Html;
 use yii\widgets\DetailView;
@@ -18,6 +19,7 @@ $this->render('breadcrumbs',['partner'=>$model->partner,'model'=>$model]);
 
 ?>
 <div class="org-struct-view">
+	<div class="float-end"><?= ShowArchivedWidget::widget() ?></div>
 	<h1>
 		<?= \app\components\LinkObjectWidget::widget([
 			'model'=>$model,

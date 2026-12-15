@@ -284,7 +284,8 @@ class CompsSearch extends Comps
 			],'comps.id'),
 		];
 
-		$this->load($params);
+		QueryHelper::loadGridFilters($this,$params);
+		QueryHelper::filterArchived($query,$this->archived);
 		if ($this->validate()) {
 			$this->applyFilters($query);
 		} elseif ($this->linkedSoft_ids || $this->segmentName !== '' || ($this->segmentId !== null && $this->segmentId !== '')) {
@@ -327,9 +328,6 @@ class CompsSearch extends Comps
 			'services_ids'=>'services','places_id'=>'arm.place','soft_ids'=>'soft',
 			'softHits_ids'=>'softHits','linkedSoft_ids'=>['soft','softHits'],
 		]);
-		if (!$this->archived) {
-			$query->andWhere(['not',['comps.archived'=>1]]);
-		}
 
         $query
 			->andFilterWhere(['comps.id'=>$this->ids])

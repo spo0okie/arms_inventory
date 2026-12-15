@@ -600,6 +600,14 @@ class NetIps extends ArmsModel
 		return true;
 	}
 
+	/** В списке скрываем адреса архивных сетей. Адрес без сети остаётся действующим. */
+	public static function applyActiveScope(ActiveQuery $query): void
+	{
+		// Не присоединяем справочник сетей ради одного признака.
+		$archived=Networks::find()->select('id')->where(['archived'=>1]);
+		$query->andWhere(['or',['net_ips.networks_id'=>null],['not in','net_ips.networks_id',$archived]]);
+	}
+
 	public function getArchived() {
 		//archived дергается на каждый IP в списках: сеть из общего кэша справочника
 		$network=$this->isRelationPopulated('network')?

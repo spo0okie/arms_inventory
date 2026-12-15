@@ -61,8 +61,8 @@ class NetworksSearch extends Networks
 		QueryHelper::joinForSort($dataProvider,$relations);
 
 		$this->load($params);
+		QueryHelper::filterArchived($query,$this->archived);
 		if (!$this->validate()) return $dataProvider;
-		if (!$this->archived) $query->andWhere(['not',['IFNULL(networks.archived,0)'=>1]]);
 		QueryHelper::joinForFilter($query,$this,$relations);
 		$query
 			->andFilterWhere(['or like', 'concat(networks.text_addr,"/",networks.mask,"(",IFNULL(networks.name,""))', StringHelper::explode($this->name,'|',true,true)])

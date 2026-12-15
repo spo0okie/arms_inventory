@@ -1,6 +1,7 @@
 <?php
 
 use app\components\DynaGridWidget;
+use app\components\ShowArchivedWidget;
 use yii\helpers\Html;
 
 /* @var $this yii\web\View */
@@ -13,6 +14,7 @@ $this->title = $model->descr;
 $renderer=$this;
 ?>
 <div class="soft-lists-view">
+	<div class="float-end"><?= ShowArchivedWidget::widget() ?></div>
 
     <?= $this->render('card',['model'=>$model]) ?>
 

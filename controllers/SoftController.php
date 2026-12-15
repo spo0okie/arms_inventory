@@ -10,7 +10,6 @@ use Yii;
 use app\models\Soft;
 use app\models\SoftSearch;
 use app\models\SoftVersionTagRule;
-use yii\db\Query;
 use yii\web\NotFoundHttpException;
 use yii\helpers\Url;
 
@@ -36,26 +35,31 @@ class SoftController extends ArmsBaseController
 	public function actionIndex()
 	{
 		$request = Yii::$app->request;
-		$showComponents = $request->get('showComponents');
-		$searchModel = new SoftSearch();
-		$allProducts = $searchModel->search($request->queryParams);
+		$showComponents=$request->get('showComponents');
+		$searchModel=new SoftSearch(['showComponents'=>(bool)$showComponents]);
+		$this->archivedSearchInit($searchModel,$dataProvider,$switchArchivedCount);
 
-		$withoutComponents = clone $allProducts;
-		$withoutComponents->query = clone $allProducts->query;
-		$componentLink = (new Query())->from('soft_components')->where('soft_components.component_id = soft.id');
-		$withoutComponents->query->andWhere(['not exists', $componentLink]);
-
-		$componentCount = $allProducts->totalCount - $withoutComponents->totalCount;
-		// Как в списке сервисов, показываем найденные компоненты при пустой выдаче без них.
-		$showComponents = $showComponents === null
-			? !$withoutComponents->totalCount && $componentCount > 0
-			: (bool)$showComponents;
-
-		return $this->render('index', [
+		// Каждый счётчик меняет только свой переключатель.
+		$other=clone $searchModel;
+		$other->showComponents=!$searchModel->showComponents;
+		if ($showComponents===null && !$dataProvider->totalCount) {
+			// Единственный результат может быть архивным компонентом. Явный выбор сохраняем.
+			$this->archivedSearchInit($other,$expanded,$expandedArchiveCount);
+			$otherCount=0;
+			if ($expanded->totalCount) {
+				$searchModel=$other;
+				$dataProvider=$expanded;
+				$switchArchivedCount=$expandedArchiveCount;
+			}
+		} else {
+			$otherCount=$other->search($request->queryParams)->totalCount;
+		}
+		return $this->render('index',[
 			'searchModel'=>$searchModel,
-			'dataProvider'=>$showComponents ? $allProducts : $withoutComponents,
-			'showComponents'=>$showComponents,
-			'componentDelta'=>$showComponents ? -$componentCount : $componentCount,
+			'dataProvider'=>$dataProvider,
+			'switchArchivedCount'=>$switchArchivedCount,
+			'showComponents'=>$searchModel->showComponents,
+			'componentDelta'=>$otherCount-$dataProvider->totalCount,
 		]);
 	}
 	
@@ -96,7 +100,7 @@ class SoftController extends ArmsBaseController
 		// Переключатель «Архивные» в шапке управляет и выборкой ОС на вкладке обнаружений.
 		$params=Yii::$app->request->queryParams;
 		$dataProvider=QueryHelper::searchInContext($searchModel,$params,[
-			'linkedSoft_ids'=>$id,'archived'=>(bool)($params['showArchived']??false),
+			'linkedSoft_ids'=>$id,
 		]);
 		$licProvider=QueryHelper::searchInContext(new LicGroupsSearch(),$params,['soft_ids'=>$id]);
 		

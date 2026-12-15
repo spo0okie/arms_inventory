@@ -137,6 +137,53 @@ class IndexGridTest extends Unit
 		}
 	}
 
+	/** Без параметра URL и общий, и локальные шаблоны обязаны показать итоговый режим поиска. */
+	public function testArchiveSearchToolbar(): void
+	{
+		$app=Yii::$app;
+		$before=$app->request->queryParams;
+		$controller=$app->controller;
+		$previous=Url::previous();
+		$archive=ShowArchivedWidget::$defaultValue;
+		$viewParams=$app->view->params;
+		$pages=['schedules/scheduled-access/index'=>\app\modules\schedules\models\SchedulesAclSearch::class,
+			'techs/arms'=>\app\models\TechsSearch::class,'services/index-tree'=>\app\models\ServicesSearch::class];
+		foreach (ModelHelper::getModelClasses() as $class) {
+			$id=StringHelper::class2Id($class);
+			$search=$class.'Search';
+			if (!is_file(Yii::getAlias('@app/views/'.$id.'/columns.php')) || !class_exists($search)) continue;
+			if ((new $search())->canSetProperty('archived')) $pages[$id.'/index']=$search;
+		}
+		$errors=[];
+		try {
+			$app->request->setQueryParams([]);
+			foreach ($pages as $route=>$search) {
+				[$page,$action]=$app->createController($route);
+				$app->controller=$page;
+				$page->action=$page->createAction($action);
+				$class=get_parent_class($search);
+				$view=is_file($page->getViewPath().'/index.php')?'index':'/layouts/index';
+				foreach ([false,true] as $show) {
+					$html=$page->renderPartial($view,[
+						'model'=>new $class(),'searchModel'=>new $search(['archived'=>$show]),
+						'dataProvider'=>new ArrayDataProvider(['allModels'=>[]]),'switchArchivedCount'=>0,
+						'tree'=>$action==='index-tree','switchParentCount'=>0,'showComponents'=>false,'componentDelta'=>0,
+						'networkProvider'=>null,
+					]);
+					if (preg_match_all('~<input\b[^>]*id="showArchivedSwitchWidget"[^>]*>~',$html,$matches)!==1
+						|| str_contains($matches[0][0],' checked')!==$show) $errors[]=$route.' archived='.(int)$show;
+				}
+			}
+		} finally {
+			$app->controller=$controller;
+			$app->request->setQueryParams($before);
+			$app->view->params=$viewParams;
+			ShowArchivedWidget::$defaultValue=$archive;
+			Url::remember($previous);
+		}
+		$this->assertEmpty($errors,implode("\n",$errors));
+	}
+
 	/** Доступность создания и архива на пустой странице определяется контроллером и моделью. */
 	public function testIndexToolbar(): void
 	{

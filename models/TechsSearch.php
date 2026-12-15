@@ -110,7 +110,7 @@ class TechsSearch extends Techs
 			'user.orgStruct','model.manufacturer','model.type','state.marker',
 			'partner','department','contracts','services',
 		]);
-		$this->load($params);
+		QueryHelper::loadGridFilters($this,$params);
 	
 		//строка полной маркировки такая сложная, т.к. надо проверить что каждая компонента не NULL
 		//т.к. CONCAT в который передали хоть один NULL верент ответом также NULL
@@ -142,7 +142,12 @@ class TechsSearch extends Techs
 			],'techs.id'),
 		];
 
-		if ($this->validate()) $this->applyFilters($query,$num,$mark);
+		$valid=$this->validate();
+		// Только корректный явный выбор состояний или ID имеет приоритет над режимом каталога.
+		if (!$valid || (empty($this->state_id) && empty($this->ids))) {
+			QueryHelper::filterArchived($query,$this->archived);
+		}
+		if ($valid) $this->applyFilters($query,$num,$mark);
 		$total=(clone $query)->count('distinct(techs.id)');
 		// Несколько IP одной ОС могут совпасть с фильтром. Оборудование занимает одну строку.
 		$provider=new ActiveDataProvider([
@@ -169,22 +174,8 @@ class TechsSearch extends Techs
 			$query->leftJoin('ips_in_comps comp_ips_link','comp_ips_link.comps_id = comps.id')
 				->leftJoin('net_ips comp_ips','comp_ips.id = comp_ips_link.ips_id');
 		}
-		
-		
-		//по умолчанию не показываем оборудование в архивных состояниях
-		//(tech_states.archived=1). Показать их можно переключателем "Архивные"
-		//(URL-параметр showArchived -> $this->archived), выбором конкретного
-		//статуса, либо запросом явного списка id (напр. связанное с сервисом
-		//оборудование — там пользователь ждёт все выбранные записи).
-		//NULL (оборудование без состояния) остаётся видимым за счёт LEFT JOIN.
-		if (!$this->archived && empty($this->state_id) && empty($this->ids)) {
-			$query->joinWith(['state'],false)->andWhere(['or',
-				['tech_states.archived'=>0],
-				['tech_states.archived'=>null],
-			]);
-		}
 
-        $query
+		$query
 			->andFilterWhere(['techs.id'=>$this->ids])
 			->andFilterWhere(QueryHelper::querySearchString($num, $this->num))
 			->andFilterWhere(QueryHelper::querySearchString('techs.hostname', $this->hostname))

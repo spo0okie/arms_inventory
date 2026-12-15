@@ -5,15 +5,11 @@
 /* @var $model Services */
 
 use app\components\DynaGridWidget;
-use app\components\ShowArchivedWidget;
 use app\models\Comps;
 use app\models\Services;
 use app\models\Techs;
 use kartik\editable\Editable;
 
-//эта страничка вызывается из другой, где есть этот виджет,
-//поэтому хак со сменой поведения архивных элементов по умолчанию делаем руками, а не автоматом
-ShowArchivedWidget::$defaultValue=false;
 $static_view=false;
 $compColumns=include Yii::getAlias('@app').'/views/comps/columns.php';
 $techsColumns=include Yii::getAlias('@app').'/views/techs/columns.php';
@@ -159,10 +155,6 @@ $vmRes=[
 				'enablePushState'=>false,
 				'enableReplaceState'=>false,
 			]],
-			'rowOptions'=>function($data){return[
-				'class'=> ShowArchivedWidget::archivedClass($data),
-				'style'=> ShowArchivedWidget::archivedDisplay($data),
-			];}
 		],
 	]) ?>
 </div>

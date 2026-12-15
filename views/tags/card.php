@@ -1,6 +1,7 @@
 <?php
 
 use app\components\ModelFieldWidget;
+use app\components\widgets\page\CornerWidget;
 
 /**
  * Карточка тега для view и tooltip
@@ -12,6 +13,7 @@ use app\components\ModelFieldWidget;
 
 
 $textColor = $model->getTextColor();
+$corner = $static_view ? '' : CornerWidget::widget(['model'=>$model,'archivedOptions'=>['reload'=>true]]);
 ?>
 
 <div class="tags-card d-flex">
@@ -24,9 +26,7 @@ $textColor = $model->getTextColor();
 				'hideUndeletable'=>false,
 			]) ?>
 		</h1>
-		<?php if (!$static_view): ?>
-			<?= \app\components\HistoryWidget::widget(['model'=>$model]) ?>
-		<?php endif ?>
+		<?= $corner ?>
 		<?php if ($model->status_set): ?>
 			<div><?= \yii\helpers\Html::encode(\app\models\SoftTagDecision::SETS[$model->status_set]) ?></div>
 		<?php endif ?>
