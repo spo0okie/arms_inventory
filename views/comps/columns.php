@@ -90,7 +90,9 @@ return [
 		'filterAttribute'=>'tagName',
 		'preparePage'=>[Comps::class, 'loadSoftwareTags'],
 		'format'=>'raw',
-		'value'=>static fn(Comps $comp)=>\app\components\TagsWidget::widget(['tags'=>$comp->displayTags]),
+		// В списке ОС к наследуемым тегам добавляются теги установок ПО.
+		'wrapMode'=>null,
+		'value'=>static fn(Comps $comp)=>ListObjectsWidget::grid($comp->displayTags),
 	],
 	'segments' => [
 		'filterAttribute' => 'segmentName',

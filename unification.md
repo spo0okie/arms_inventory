@@ -67,7 +67,7 @@
   - `ListObjectsWidget` — список связанных объектов. Использовать для M2M/1‑N в view.
   - `DeleteObjectWidget` — стандартная кнопка удаления объекта. [Где допустимо удаление](docs/dev/grids.md#действия).
   - `UpdateObjectWidget` — стандартная кнопка редактирования. Использовать вместо кастомных edit‑кнопок.
-  - `TagsWidget` — отображение/редактирование тегов. Использовать для моделей с `TaggableTrait`.
+  - Для тегов в карточках используйте `ListObjectsWidget::inline($model->tags, glue: ' ')`, в ячейках с собственным `value` — `ListObjectsWidget::grid()` и `'wrapMode'=>null`.
   - `ModelFieldWidget` — рендер одного атрибута по `attributeData(type)`. Использовать в view/item/ttip как базовый способ вывода.
   - `AttributeHintWidget` — отображение подсказок атрибутов. Использовать рядом с полями где нужны подсказки.
   - `SearchFieldWidget` — единый поиск/фильтр для таблиц/списков. Использовать на index/поисковых формах.

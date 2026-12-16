@@ -8,7 +8,6 @@ use app\components\LinkObjectWidget;
 use app\components\ListObjectsWidget;
 use app\components\ModelFieldWidget;
 use app\components\StripedAlertWidget;
-use app\components\TagsWidget;
 use app\components\TextFieldWidget;
 use app\components\UrlListWidget;
 use app\models\Services;
@@ -34,7 +33,7 @@ $contracts=$model->contracts;
 echo IsArchivedObjectWidget::widget(['model'=>$model]);
 if(!$static_view) {
 	CornerWidget::begin(['model'=>$model,'archivedOptions'=>['reload'=>true]]) ?>
-	<span class="me-3"><?= TagsWidget::widget(['model'=>$model]) ?></span>
+	<span class="me-3"><?= ListObjectsWidget::inline($model->tags, glue: ' ') ?></span>
 <?php
 	CornerWidget::end();
 } ?>

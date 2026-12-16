@@ -1,5 +1,6 @@
 <?php
 
+use app\components\ListObjectsWidget;
 use yii\helpers\Html;
 use yii\widgets\DetailView;
 
@@ -12,7 +13,7 @@ use app\components\widgets\page\ModelWidget;
 <h1>
 	<?= Html::encode($model->name) ?>
 </h1>
-<?= \app\components\TagsWidget::widget(['model' => $model]) ?>
+<?= ListObjectsWidget::inline($model->tags, glue: ' ') ?>
 
 <?php
 //единая цепочка положения: организация (partner) → путь по оргструктуре (self-chain)

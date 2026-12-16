@@ -3,6 +3,7 @@
 use app\components\IsArchivedObjectWidget;
 use app\components\IsHistoryObjectWidget;
 use app\components\LinkObjectWidget;
+use app\components\ListObjectsWidget;
 use app\components\ModelFieldWidget;
 use app\components\TextFieldWidget;
 use app\components\widgets\page\ModelWidget;
@@ -57,7 +58,7 @@ $remoteControl=(is_object($model->sandbox)&&!$model->sandbox->network_accessible
 	]) ?>
 </h1>
 <?php if (!($model instanceof HistoryModel)) { ?>
-	<?= \app\components\TagsWidget::widget(['model' => $model]) ?>
+	<?= ListObjectsWidget::inline($model->tags, glue: ' ') ?>
 <?php } ?>
 
 <div>
