@@ -685,6 +685,19 @@ class Soft extends ArmsModel
 			->all();
 	}
 
+	/** Заменяет поля каталога независимо от даты. Возвращает null, если запись не нужна. */
+	public function replaceSyncFields(array $remote, string &$log): ?bool
+	{
+		// Локальный ID и связи не входят в перечень полей синхронизации.
+		foreach (static::$syncableFields as $field) {
+			$this->$field=$remote[$field];
+		}
+		$changed=$this->getDirtyAttributes(static::$syncableFields);
+		if (!$changed) return null;
+		$log.='Заменены поля: '.implode(', ',array_keys($changed));
+		return $this->silentSave(false);
+	}
+
 	/** Удаление продукта и его обнаружений выполняется в одной транзакции. */
 	public function transactions(): array
 	{

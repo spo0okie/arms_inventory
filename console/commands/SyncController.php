@@ -210,6 +210,12 @@ class SyncController extends Controller
 		//$localSearch=$classPath::find()->where([$name=>$remote[$name]])->all();
 		if (!isset($this->local[$className][$remote[$name]])) {
 			$localSearch=$classPath::syncFindLocal($remote[$name]);
+			if ($this->replace && $classPath===Soft::class && count($localSearch)>1) {
+				// Остальные дубли пройдут штатную проверку перед удалением.
+				$cards=ArrayHelper::index($localSearch,'id');
+				$protected=self::passportSoftIds()->andWhere(['p.soft_id'=>array_keys($cards)])->column();
+				$localSearch=[$cards[min($protected ?: array_keys($cards))]];
+			}
 			
 			//если в качестве ключа выбран $name, то по нему не должно искаться несколько объектов
 			if (count($localSearch)>1) throw new ConsoleException('Got multiple objects with same name',[
@@ -258,6 +264,9 @@ class SyncController extends Controller
 			echo "Local {$remote[$name]} missing! ";
 			$local=$class::syncCreate($remote,$overrides,$log,$this->remote);
 			$sync=$local->silentSave(false);
+		} elseif ($this->replace && $class===Soft::class) {
+			// При замене источник определяет содержимое даже для более старых карточек.
+			$sync=$local->replaceSyncFields($remote,$log);
 		} else {
 			//иначе обновляем
 			$sync=$local->syncFields($remote,$overrides,$log,$this->remote);
@@ -596,6 +605,14 @@ class SyncController extends Controller
 		return [$added,$deleted];
 	}
 
+	/** Карточки из паспортов действующих ОС имеют приоритет при выборе и защищены от удаления. */
+	private static function passportSoftIds(): Query
+	{
+		return (new Query())->select('p.soft_id')->distinct()->from(['p'=>'soft_in_comps'])
+			->leftJoin(['c'=>'comps'],'c.id=p.comp_id')
+			->where(['or',['c.archived'=>null],['<>','c.archived',1]]);
+	}
+
 	/** Удаляет отсутствующие карточки штатным методом модели вместе с их привязками. */
 	private function deleteMissingSoft(Connection $db, array $localIds, array &$listLinks): int
 	{
@@ -604,9 +621,7 @@ class SyncController extends Controller
 			throw new ConsoleException('Не удалось однозначно сопоставить карточки ПО. Замена отменена.');
 		}
 		// В SERIALIZABLE проверка защищает паспортные связи от новых записей до конца замены.
-		$protected=(new Query())->select('p.soft_id')->distinct()->from(['p'=>'soft_in_comps'])
-			->leftJoin(['c'=>'comps'],'c.id=p.comp_id')
-			->where(['or',['c.archived'=>null],['<>','c.archived',1]])
+		$protected=self::passportSoftIds()
 			->andWhere(['not in','p.soft_id',$localIds])->orderBy('p.soft_id')->column($db);
 		if ($protected) {
 			throw new ConsoleException('Замена отменена. Сначала сохраните в источнике или перенесите паспортные привязки ПО: '.implode(', ',$protected));
