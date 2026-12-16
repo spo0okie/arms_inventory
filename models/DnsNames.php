@@ -93,11 +93,10 @@ class DnsNames extends ArmsModel
 	public function rules()
 	{
 		return [
-			//порядок принципиален: фильтр host умеет вытащить зону из FQDN-ввода
-			//(www.example.com → зона example.com + host www), поэтому идёт до required у domain_id
 			[['host'], 'default', 'value' => ''],
-			[['host'], 'string', 'max' => 128],
-			[['host'], 'filter', 'filter' => function ($value) {return $this->filterHost($value);}],
+			// Только сервер знает зоны. Проверяем длину имени после отделения зоны от FQDN.
+			[['host'], 'filter', 'filter' => fn($value) => is_string($value) ? $this->filterHost($value) : $value],
+			[['host'], 'string', 'max' => 128, 'enableClientValidation' => false],
 			[['domain_id'], 'required'],
 			[['domain_id'], 'integer'],
 			[['domain_id'], 'exist', 'skipOnError' => true, 'targetClass' => Domains::class, 'targetAttribute' => ['domain_id' => 'id']],

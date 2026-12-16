@@ -64,6 +64,21 @@ class DnsNamesTest extends Unit
 		$this->assertSame('www2.taburetka.ru', $name->fqdn);
 	}
 
+	/** Лимит поля host применяется к имени внутри зоны, даже если на входе полный FQDN. */
+	public function testHostLengthAfterZoneSplit(): void
+	{
+		// Внутренние точки остаются частью имени в зоне.
+		$host = str_repeat('a', 62) . '.' . str_repeat('b', 63) . '.c';
+		$name = new DnsNames(['host' => $host . '.taburetka.ru']);
+		$this->assertTrue($name->validate(), print_r($name->errors, true));
+		$this->assertSame($host, $name->host);
+		$this->assertSame(9000, (int)$name->domain_id);
+
+		$long = new DnsNames(['host' => $host . 'd.taburetka.ru']);
+		$this->assertFalse($long->validate());
+		$this->assertTrue($long->hasErrors('host'));
+	}
+
 	public function testLongestZoneWins()
 	{
 		//lab1.taburetka.local (2) вложена в taburetka.local (1): берётся самая длинная
