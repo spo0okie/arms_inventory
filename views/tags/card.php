@@ -10,23 +10,23 @@ use app\components\widgets\page\CornerWidget;
  * @var app\models\Tags $model
  * @var $static_view
  */
-
-
-$textColor = $model->getTextColor();
-$corner = $static_view ? '' : CornerWidget::widget(['model'=>$model,'archivedOptions'=>['reload'=>true]]);
 ?>
 
-<div class="tags-card d-flex">
+<div class="tags-card d-flex flex-wrap column-gap-5">
+	<?php if (!$static_view): ?>
+		<?php // Угол относится ко всей шапке. При нехватке места он займёт первую строку. ?>
+		<?= CornerWidget::widget(['model'=>$model,'archivedOptions'=>['reload'=>true]]) ?>
+	<?php endif ?>
 
-	<div class="me-5">
+	<div>
 		<h1>
 			<?= $model->renderItem($this,[
+				'item_class'=>'badge text-wrap text-break',
 				'static_view'=>$static_view,
 				'noDelete'=>$static_view,
 				'hideUndeletable'=>false,
 			]) ?>
 		</h1>
-		<?= $corner ?>
 		<?php if ($model->status_set): ?>
 			<div><?= \yii\helpers\Html::encode(\app\models\SoftTagDecision::SETS[$model->status_set]) ?></div>
 		<?php endif ?>

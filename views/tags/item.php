@@ -25,7 +25,7 @@ if (is_object($model)) {
 			"hideUndeletable"=>$hideUndeletable??true,
 			'hrefOptions'=>['style'=>"color: {$textColor}"]
 		]),
-		'item_class' => 'badge',
+		'item_class' => $item_class ?? 'badge',
 		'style' => "background-color: {$model->color}; ",
 	]);
 }

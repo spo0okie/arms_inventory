@@ -22,7 +22,8 @@
 			for (var i=0;i<rects.length;i++)
 				if (rects[i].width && rects[i].height && intersects(br,rects[i])) return true;
 		}
-		var leafs=parent.querySelectorAll('i,svg,img,input,button');
+		// У плашки фон и иконки действий могут выходить за границы самого текста.
+		var leafs=parent.querySelectorAll('i,svg,img,input,button,.badge');
 		for (var j=0;j<leafs.length;j++) {
 			if (block.contains(leafs[j])) continue;
 			var r=leafs[j].getBoundingClientRect();
