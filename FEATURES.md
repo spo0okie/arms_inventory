@@ -104,7 +104,7 @@ DEMO-CVE-001 — учебный бюллетень о вымышленных п�
 | [Долг услуги](https://inventory.reviakin.net/services/view?id=1), [договор](https://inventory.reviakin.net/contracts/view?id=1), [счёт](https://inventory.reviakin.net/contracts/view?id=9800) | Дочерний счёт DEMO-9800 формирует долг 24 400 с 12 октября 2026 года. Услуга связана с родительским договором. | 17 |
 | [Привязка группы лицензий](https://inventory.reviakin.net/lic-groups/view?id=25) | Проверить комментарий к назначению на ОС 17. На копии с правами редактирования можно изменить комментарий или отвязать назначение. | 17 |
 | [Материалы по типам](https://inventory.reviakin.net/materials/type-groups), [по названию](https://inventory.reviakin.net/materials/name-groups) | Найти партии витой пары Cabeus. Сопоставить остатки по местам хранения, проверить фильтр остатка в общем списке. | база, 17 |
-| [Возврат](https://inventory.reviakin.net/materials/view?id=2), [источник перемещения](https://inventory.reviakin.net/materials/view?id=3), [получатель](https://inventory.reviakin.net/materials/view?id=4) | Из 300 м выдали 10 м и вернули 2 м, осталось 292 м. Другую партию 150 м переместили полностью, в исходном месте осталось 0 м. | база, 17 |
+| [Возврат](https://inventory.reviakin.net/materials/view?id=2), [источник перемещения](https://inventory.reviakin.net/materials/view?id=3), [получатель](https://inventory.reviakin.net/materials/view?id=4) | Из 300 м выдали 10 м и вернули 2 м, осталось 292 м. На копии DEMO в [карточке оборудования 41](https://inventory.reviakin.net/techs/view?id=41) нажать «Изъять ЗИП», вернуть ещё 1 м и проверить остаток 293 м. Другую партию 150 м переместили полностью, в исходном месте осталось 0 м. | база, 17 |
 
 ## Общие функции и зависимости от окружения
 

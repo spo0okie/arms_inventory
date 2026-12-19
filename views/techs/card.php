@@ -5,6 +5,7 @@ use app\components\LinkObjectWidget;
 use app\components\ModelFieldWidget;
 use app\components\UrlListWidget;
 use app\helpers\ArrayHelper;
+use yii\helpers\Html;
 
 use app\components\widgets\page\ModelWidget;
 /** @var yii\web\View $this */
@@ -183,8 +184,21 @@ if (is_object($model->state)) { ?>
     <?php
 	$materialsUsages=$model->materialsUsages;
 	ArrayHelper::multisort($materialsUsages,'date',SORT_DESC);
+	// Для каждой партии предлагаем изъятие один раз, с учётом прошлых возвратов.
+	$balances=[];
+	foreach ($materialsUsages as $usage) {
+		$balances[$usage->materials_id]=($balances[$usage->materials_id]??0)+$usage->count;
+	}
 	foreach($materialsUsages as $materialsUsage) {
-        echo ModelWidget::widget(['model'=>$materialsUsage,'options'=>['material'=>true,'count'=>true,'cost'=>true,'date'=>true]]).'<br />';
+        echo ModelWidget::widget(['model'=>$materialsUsage,'options'=>['material'=>true,'count'=>true,'cost'=>true,'date'=>true]]);
+		$id=$materialsUsage->materials_id;
+		if (!$static_view && $model instanceof \app\models\Techs && $materialsUsage->count>0 && ($balances[$id]??0)>0) {
+			echo Html::a('Изъять ЗИП', ['/materials-usages/create', 'MaterialsUsages'=>[
+				'techs_id'=>$model->id, 'materials_id'=>$id, 'returnCount'=>1, 'date'=>date('Y-m-d'),
+			]], ['class'=>'ms-2']);
+			unset($balances[$id]);
+		}
+		echo '<br />';
     } ?>
 </p>
 

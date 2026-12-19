@@ -27,7 +27,34 @@ use app\models\traits\MaterialUsagesModelCalcFieldsTrait;
 class MaterialsUsages extends ArmsModel
 {
 	use MaterialUsagesModelCalcFieldsTrait;
+
+	/** @var int|string|null Положительное количество для формы изъятия ЗИП. */
+	public $returnCount;
+
+	/** При изъятии возвращаем материал в исходную партию отрицательным расходом. */
+	public function beforeValidate(): bool
+	{
+		// AJAX-проверка и сохранение должны одинаково трактовать знак.
+		if ($this->returnCount !== null) {
+			$this->count = is_numeric($this->returnCount) ? -(int)$this->returnCount : null;
+		}
+		return parent::beforeValidate();
+	}
 	
+	/** Проверяет доступное количество по партии и оборудованию без редактируемой строки. */
+	public function validateReturnCount(): void
+	{
+		if ($this->hasErrors('materials_id') || $this->hasErrors('techs_id')) return;
+
+		// В сумму уже входят предыдущие изъятия со знаком минус.
+		$query=self::find()->where(['materials_id'=>$this->materials_id, 'techs_id'=>$this->techs_id]);
+		if (!$this->isNewRecord) $query->andWhere(['<>','id',$this->id]);
+		$available=max(0,(int)$query->sum('count'));
+		if ($this->returnCount > $available) {
+			$this->addError('returnCount', "Можно изъять не более $available.");
+		}
+	}
+
 	public static $title='Расход материалов';
 	public static $titles='Расход материалов';
 	/** Расход создают из карточки материала, у которого есть остаток. */
@@ -64,7 +91,10 @@ class MaterialsUsages extends ArmsModel
     {
         return [
             [['materials_id', 'count', 'date', 'comment'], 'required'],
-            [['materials_id', 'count', 'techs_id'], 'integer'],
+			[['materials_id', 'count', 'techs_id'], 'integer'],
+			[['returnCount', 'techs_id'], 'required', 'when'=>fn()=> $this->returnCount !== null],
+			['returnCount', 'integer', 'min'=>1],
+			['returnCount', 'validateReturnCount'],
             [['date','history'], 'safe'],
             [['comment','history'], 'string'],
             [['materials_id'], 'exist', 'skipOnError' => true, 'targetClass' => Materials::className(), 'targetAttribute' => ['materials_id' => 'id']],
@@ -85,6 +115,10 @@ class MaterialsUsages extends ArmsModel
 				'placeholder' => 'Выберите расходуемый материал',
 			],
 			'material' => ['alias'=>'materials_id',],
+			'returnCount' => [
+				'Количество',
+				'hint'=>'Сколько единиц изъять из оборудования и вернуть в выбранную партию',
+			],
 			'count' => [
 				'Количество',
 				// После числа выводится единица измерения типа материала.

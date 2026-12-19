@@ -25,12 +25,13 @@ if (is_object($model)) {
 		'item_class'=>'materials-usages-item cursor-default',
 		'name'=>
 			($date?$model->date.' ':'').
+			($model->count<0?'Возврат ':'').
 			($from?($model->material->place->fullName??''):'').
 			(($from&&$material)?' \ ':'').
 			($material?($model->material->typeName??'material_error'):'').
 			($count?(' <span class="badge bg-secondary">'.$model->count.($model->material->type->units??'').'</span>'):'').
 			($cost&&$model->cost?('<span class="badge bg-success">'.$model->cost.$model->currency->symbol.'</span>'):'').
-			(($count&$to)?' -&gt; ':'').
+			(($count && $to)?($model->count<0?' &lt;- ':' -&gt; '):'').
 			($to?$model->to:''),
 		'static'=>true,
 	]);
