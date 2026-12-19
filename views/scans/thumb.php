@@ -11,7 +11,7 @@ use yii\helpers\Html;
 	$model_id=$model->id;
 
 if (!isset($tile_class)) $tile_class='scans-thumb-tile';
-if (!isset($img_class)) $img_class='img-thumbnail';
+if (!isset($img_class)) $img_class='scans-thumb-img';
 
 if (!isset($static_view)) $static_view=false;
 ?>
@@ -21,15 +21,21 @@ if (!isset($static_view)) $static_view=false;
         <?php if (!$model->fileExists) {
             echo Html::img(Scans::noThumb(),['title'=>"Ошибка: файл ".$model->shortFname." не обнаружен!"]);
         } else {
-	        $hint = 'Файл в формате ' . strtoupper($model->format) . '. Размер ' . $model->humanFileSize;
+	        // PDF открывается в браузере, изображения — в диалоге на этой странице.
+			$isImage=strtolower($model->format)!=='pdf';
 			$img=$model->idxThumb;
 			echo match ($img) {
 				Scans::$NO_ORIG_ERR => Html::img(Scans::noThumb(), ['title' => "Ошибка: файл " . $model->shortFname . " не обнаружен!"]),
-				Scans::$RENDERING_ERR => Html::img(Scans::noThumb(), ['title' => "Ошибка: файл " . $model->shortFname . " не удается отрисовать!"]),
+				// Если генератор миниатюр не справился, оставляем доступ к оригиналу.
+				Scans::$RENDERING_ERR => Html::a(
+					Html::img(Scans::noThumb(), ['title'=>"Открыть файл ".$model->shortFname,'alt'=>$model->shortFname]),
+					$model->url,
+					['data-pjax'=>'0']
+				),
 				default => Html::a(
-					Html::img($model->idxThumb,
-						['title' => $hint]),
-					$model->url
+					Html::img($img,['alt'=>$model->noidxFname,'title'=>$model->noidxFname]),
+					$model->url,
+					['class'=>$isImage?'scan-image':null,'data-pjax'=>'0']
 				),
 			};
         }

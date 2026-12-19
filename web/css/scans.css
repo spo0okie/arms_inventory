@@ -1,80 +1,55 @@
+/* Сканы документов и фотографии оборудования. */
+iframe.scan-pdf-preview { width: 100%; height: 1000px; }
 
-
-/*
- * Сканы документов
- */
-iframe.scan-pdf-preview {width:100%; height:1000px;}
-
-/* внешний блок */
-div.scans-thumb-tiles{
-    text-align: left;
-    vertical-align: top;
-}
-
-/* плитка */
-div.scans-thumb-tile{
+/* Ширина плитки определяется пропорциями страницы. */
+.scans-thumb-tile {
     display: inline-block;
-    /*width: 164px;*/
-    height: 164px;
-    min-height: 164px;
-    margin: 8px;
-    text-align: center;
+    margin: 0 .25rem .25rem 0;
     vertical-align: top;
+    position: relative;
 }
-
-/* картинка в плитке */
-div.scans-thumb-img{
-    display: inline-block;
-    /*width: 162px;*/
-    min-height: 162px;
-    height: 162px;
-    text-align: center;
-    /*border: lightgrey solid 1px;
-    border-radius: 3px;
-    position: relative;*/
+.scans-thumb-tile img {
+    display: block;
+    max-width: 100%;
+    max-height: 160px;
 }
-div.scans-thumb-img > span.upload-scan {
-    font-size:24px;
-    margin-top:16px;
-}
-/* само изображение */
-div.scans-thumb-img img {
+.scans-thumb-ctrls {
     position: absolute;
-    margin: auto;
-    left: 0;
     top: 0;
-    bottom: 0;
-    right: -2px;
-}
-
-/* подпись к скану */
-div.scans-thumb-text{
-    font-size: 8px;
-    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-}
-
-/* элементы управления */
-div.scans-thumb-ctrls{
-    position: absolute;
-    width: 100%;
-    text-align: right;
-    font-size: 12px;
-    text-shadow: 0 0 2px white ;
+    right: 0;
+    padding: .25rem;
+    color: var(--bs-danger);
+    background: var(--bs-body-bg);
     display: none;
     cursor: pointer;
-    letter-spacing: 0;
 }
+.scans-thumb-tile:hover .scans-thumb-ctrls { display: block; }
 
-/* показывать инструменты при наведении мыши */
-div.scans-thumb-img:hover > div.scans-thumb-ctrls {
+a.scan-image { cursor: zoom-in; }
+.scan-viewer {
+    background: var(--bs-body-bg);
+    color: var(--bs-body-color);
+    border: 0;
+    padding: .5rem;
+    max-width: 98vw;
+    max-height: 98dvh;
+}
+.scan-viewer::backdrop { background: rgb(0 0 0 / 75%); }
+.scan-viewer img {
     display: block;
+    margin: auto;
+    max-width: 94vw;
+    max-height: calc(96dvh - 4rem);
+}
+.scan-viewer nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    margin-bottom: .5rem;
 }
 
-div.ttip-card a.scans-ttip {
-    float: right;
-    margin-left: 5px;
-}
-
+div.ttip-card a.scans-ttip,
 div.tech-model-view a.scans-ttip {
     float: right;
     margin-left: 5px;

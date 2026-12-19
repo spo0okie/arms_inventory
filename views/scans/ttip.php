@@ -13,5 +13,5 @@ if (is_object($model) && $model->fileExists)
 	echo Html::a(
 		Html::img((strtolower($model->format) == 'pdf') ? (Scans::pdfThumb()) : $model->idxThumb),
 		$model->url,
-		['class'=>'scans-ttip']
+		['class'=>strtolower($model->format)==='pdf'?'scans-ttip':'scans-ttip scan-image','data-pjax'=>'0']
 	);

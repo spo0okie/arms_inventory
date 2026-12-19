@@ -182,3 +182,64 @@ function contractFormSaveClick(mode) {
     $('#contracts-edit-form').submit();
 }
 */
+
+/** Открывает только изображения текущего блока, включая подгруженные через AJAX. */
+document.addEventListener('click', function (event) {
+    const link = event.target.closest('a.scan-image');
+    // Сохраняем обычное открытие ссылки в новой вкладке и работу без dialog.
+    if (!link || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey ||
+        event.shiftKey || event.altKey || !window.HTMLDialogElement) return;
+    event.preventDefault();
+
+    const group = link.closest('.scans-thumb-tile')?.parentElement;
+    const pages = group ? [...group.querySelectorAll(':scope > .scans-thumb-tile a.scan-image')]
+        .filter(page => page.getClientRects().length) : [link];
+    let index = pages.indexOf(link);
+    const dialog = document.createElement('dialog');
+    dialog.className = 'scan-viewer';
+    dialog.setAttribute('aria-label', 'Просмотр изображений');
+    dialog.innerHTML = '<nav>' +
+        '<button type="button" class="btn btn-sm btn-outline-secondary" aria-label="Предыдущая страница">←</button>' +
+        '<span aria-live="polite"></span>' +
+        '<button type="button" class="btn btn-sm btn-outline-secondary" aria-label="Следующая страница">→</button>' +
+        '<a target="_blank" rel="noopener">Оригинал</a>' +
+        '<button type="button" class="btn-close" aria-label="Закрыть" autofocus></button>' +
+        '</nav><img>';
+    const [prev, next, close] = dialog.querySelectorAll('button');
+    const image = dialog.querySelector('img');
+    const counter = dialog.querySelector('span');
+
+    /** Обновляет текущую страницу и доступные направления перехода. */
+    function show(i) {
+        if (i < 0 || i >= pages.length) return;
+        index = i;
+        const page = pages[index];
+        image.alt = page.querySelector('img').alt || 'Изображение';
+        // Например, TIFF браузер может показать только через подготовленную миниатюру.
+        image.onerror = () => {
+            image.onerror = null;
+            image.src = page.querySelector('img').src;
+        };
+        dialog.querySelector('a').href = page.href;
+        image.src = page.href;
+        counter.textContent = pages.length > 1 ? (index + 1) + ' / ' + pages.length : '';
+        prev.hidden = next.hidden = pages.length === 1;
+        prev.disabled = index === 0;
+        next.disabled = index === pages.length - 1;
+    }
+
+    prev.onclick = () => show(index - 1);
+    next.onclick = () => show(index + 1);
+    close.onclick = () => dialog.close();
+    dialog.onkeydown = e => {
+        if (e.key === 'ArrowLeft') show(index - 1);
+        if (e.key === 'ArrowRight') show(index + 1);
+    };
+    dialog.onclick = e => {
+        if (e.target === dialog) dialog.close();
+    };
+    dialog.onclose = () => dialog.remove();
+    document.body.append(dialog);
+    show(index);
+    dialog.showModal();
+});
