@@ -12,6 +12,26 @@ class HistoryPagesCest
 		Helper\Acceptance::$testsFailed = true;
 	}
 	
+	/** Ссылка на удалённый объект ведёт к журналу, даже когда карточки уже нет. */
+	public function deletedObject(AcceptanceTester $I): void
+	{
+		// Ищем удалённую запись в DEMO без привязки к конкретному ID.
+		$record=\app\models\AclsHistory::find()
+			->where(['changed_attributes'=>\app\models\HistoryModel::DELETED_FLAG])
+			->andWhere(['not in','master_id',\app\models\Acls::find()->select('id')])
+			->one();
+		Assert::assertNotNull($record);
+		foreach (['ttip','view'] as $action) {
+			$I->amOnPage("/acls/$action?id=".$record->master_id);
+			$I->seeResponseCodeIs(404);
+			$I->see('Объект удалён');
+			$I->seeLink('Открыть журнал изменений');
+		}
+		$I->click('Открыть журнал изменений');
+		$I->seeResponseCodeIs(200);
+		$I->see('Объект удалён','.badge');
+	}
+
 	protected function classesProvider()
 	{
 		Helper\Yii2::initFromFilename('test-web.php');

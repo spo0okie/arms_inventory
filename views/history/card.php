@@ -47,6 +47,8 @@ $renderSetItems=static function(HistoryModel $record,string $attr,array $items) 
 				— <?= ModelWidget::widget(['model'=>$user,'options'=>['short'=>true,'static_view'=>true]]) ?>
 			<?php elseif ($model->updated_by): ?>
 				— <?= Html::encode($model->updated_by) ?>
+			<?php elseif ($model->isDeletionRecord()): ?>
+				— автор не указан
 			<?php endif; ?>
 		</span>
 		<?php if ($model->isDeletionRecord()): ?>

@@ -240,7 +240,7 @@ function attach_qTip(el, force = false) {
 
 			if ($origin.data("loaded") !== true) {
 				// Первое открытие — тянем контент по ajax.
-				jQuery.get($url, function (data) {
+				const showContent = function (data) {
 					let st = instance.status();
 					if (st.destroyed || !st.open) return;
 
@@ -251,6 +251,12 @@ function attach_qTip(el, force = false) {
 					instance.content(data, true);
 					$origin.data("loaded", true);
 					finalize();
+				};
+				jQuery.get($url, showContent).fail(function (xhr) {
+					// Обычные страницы ошибок целиком в подсказку не вставляем.
+					if (xhr.status === 404 && xhr.getResponseHeader('X-Arms-Deleted') === '1') {
+						showContent(xhr.responseText);
+					}
 				});
 			} else {
 				// Повторное открытие — контент уже cached в tooltipster.

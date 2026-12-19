@@ -13,18 +13,22 @@ use yii\web\View;
 /** @var View $this */
 /** @var ActiveDataProvider $dataProvider */
 /** @var HistoryModel $instance */
-/** @var \app\models\base\ArmsModel $master */
+/** @var ArmsModel|null $master */
 /** @var string $class */
 
 $this->params['layout-container'] = 'container-fluid';
 /** @var ArmsModel $masterClass */
-$masterClass=get_class($master);
+$masterClass=$instance->masterClass;
 /** @noinspection PhpUndefinedFieldInspection */
 $classTitle=$class::$title;
 $classView=Inflector::camel2id(StringHelper::className($masterClass));
 
 // Правила и решения открываются в контексте тега, отдельной карточки у них нет.
-if ($master instanceof \app\models\SoftTagDecision || $master instanceof \app\models\SoftVersionTagRule) {
+if ($master===null) {
+	// У удалённого объекта нет карточки, но журнал остаётся доступен.
+	$this->params['breadcrumbs'][] = ['label'=>$masterClass::$titles, 'url'=>[$classView.'/index']];
+	$this->params['breadcrumbs'][] = 'Объект #'.(int)Yii::$app->request->get('id').' удалён';
+} elseif ($master instanceof \app\models\SoftTagDecision || $master instanceof \app\models\SoftVersionTagRule) {
 	$this->params['breadcrumbs'][] = ['label'=>'Теги', 'url'=>['/tags/index']];
 	$this->params['breadcrumbs'][] = ['label'=>'Тег #'.$master->tag_id, 'url'=>['/tags/view','id'=>$master->tag_id]];
 } else {
