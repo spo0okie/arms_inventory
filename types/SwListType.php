@@ -4,9 +4,11 @@ namespace app\types;
 
 use app\generation\context\AttributeContext;
 use app\models\base\ArmsModel;
+use app\models\SwList;
 use yii\helpers\Html;
 use yii\web\View;
 
+/** Отпечаток ПО и его представление в журнале изменений ОС. */
 class SwListType extends TextType
 {
 	/** Начальный режим табличной колонки. */
@@ -18,20 +20,22 @@ class SwListType extends TextType
 	}
 
 	/**
-	 * Разбирает отпечаток софта в список карточек [['publisher'=>..,'name'=>..],..]
+	 * Разбирает отпечаток ПО. У старых сборщиков версия может быть частью имени.
 	 * @return array|null null - значение не разбирается как список ПО
 	 */
 	public static function parseList(?string $value): ?array
 	{
 		if (!strlen(trim((string)$value))) return [];
-		$items=json_decode('['.$value.']',true);
+		$items=SwList::decodeRaw($value);
 		if (!is_array($items)) return null;
 		$list=[];
 		foreach ($items as $item) {
 			if (!is_array($item) || !isset($item['name'])) return null;
+			if (isset($item['version']) && !is_scalar($item['version'])) return null;
 			$list[]=[
 				'publisher'=>(string)($item['publisher']??''),
 				'name'=>(string)$item['name'],
+				'version'=>trim((string)($item['version']??'')),
 			];
 		}
 		return $list;
@@ -40,8 +44,7 @@ class SwListType extends TextType
 	/**
 	 * Diff отпечатков софта для журнала истории (issue #194): вместо пары
 	 * гигантских JSON показываем только изменения — установленное ПО (added),
-	 * удалённое (removed) и обновлённое (changed: вендор и имя с точностью
-	 * до цифровых фрагментов совпали — считаем сменой версии)
+	 * удалённое (removed) и обновлённое (changed).
 	 */
 	public function diffValues(?string $old, ?string $new): ?array
 	{
@@ -57,7 +60,9 @@ class SwListType extends TextType
 		$changed=[];
 		foreach ($removed as $ri=>$oldItem) {
 			foreach ($added as $ai=>$newItem) {
-				if (static::updateKey($oldItem)!==static::updateKey($newItem)) continue;
+				// При явной версии цифры в имени могут отличать один пакет от другого.
+				$explicit=$oldItem['version']!=='' || $newItem['version']!=='';
+				if (static::updateKey($oldItem,$explicit)!==static::updateKey($newItem,$explicit)) continue;
 				$changed[]=static::renderUpdate($oldItem,$newItem);
 				unset($removed[$ri],$added[$ai]);
 				break;
@@ -91,21 +96,22 @@ class SwListType extends TextType
 	}
 
 	/**
-	 * Ключ точного совпадения карточки ПО
+	 * Версии сравниваем с учётом регистра, в том числе у параллельных установок.
 	 */
 	protected static function itemKey(array $item): string
 	{
-		return mb_strtolower(trim($item['publisher']).'|'.trim($item['name']));
+		return serialize([static::updateKey($item,true),$item['version']]);
 	}
 
 	/**
-	 * Ключ опознания «то же ПО, другая версия»: вендор + имя без версионных
-	 * фрагментов. Отличить смену версии от полной замены ПО по отпечатку
-	 * нельзя, поэтому эвристика: совпало всё кроме версии — это обновление
+	 * Сопоставляет ПО по издателю и имени. Для старых отпечатков допускаем
+	 * смену версии внутри имени.
 	 */
-	protected static function updateKey(array $item): string
+	protected static function updateKey(array $item,bool $exactName): string
 	{
 		$base=$item['name'];
+		$publisher=mb_strtolower(trim($item['publisher']));
+		if ($exactName) return $publisher.'|'.mb_strtolower(trim($base));
 		//хвостовая версия пакетного стиля (python3-jwt-2.10.1-2+deb13u1):
 		//от разделителя и цифры до конца имени, включая буквенно-цифровые
 		//суффиксы ревизий (+deb13u1, ~rc1)
@@ -113,15 +119,16 @@ class SwListType extends TextType
 		$base=preg_replace('/\d[\d.,_-]*/u','',$base);	//цифровые фрагменты внутри имени
 		$base=preg_replace('/\(\s*\)/u','',$base);		//опустевшие скобки
 		$base=trim(preg_replace('/\s+/u',' ',$base));
-		return mb_strtolower(trim($item['publisher'])).'|'.mb_strtolower($base);
+		return $publisher.'|'.mb_strtolower($base);
 	}
 
 	/**
-	 * HTML карточки ПО: имя + вендор
+	 * При установке и удалении показываем версию конкретного экземпляра ПО.
 	 */
 	protected static function renderListItem(array $item): string
 	{
 		$html=Html::encode($item['name']);
+		if ($item['version']!=='') $html.=' '.Html::encode($item['version']);
 		if (strlen(trim($item['publisher'])))
 			$html.=' <span class="text-muted">('.Html::encode($item['publisher']).')</span>';
 		return $html;
@@ -135,6 +142,13 @@ class SwListType extends TextType
 	 */
 	protected static function renderUpdate(array $old,array $new): string
 	{
+		// В отдельном поле показываем обе версии целиком, включая ревизию пакета.
+		if ($old['version']!=='' || $new['version']!=='') {
+			return static::renderChange($new,$new['name'].' ',
+				$old['version']===''?'(не указана)':$old['version'],
+				$new['version']===''?'(не указана)':$new['version']);
+		}
+
 		$oldPieces=preg_split('/([-_ \/])/u',trim($old['name']),-1,PREG_SPLIT_DELIM_CAPTURE);
 		$newPieces=preg_split('/([-_ \/])/u',trim($new['name']),-1,PREG_SPLIT_DELIM_CAPTURE);
 		$max=min(count($oldPieces),count($newPieces));
@@ -146,7 +160,12 @@ class SwListType extends TextType
 		$prefix=implode('',array_slice($oldPieces,0,$common));
 		$oldTail=implode('',array_slice($oldPieces,$common));
 		$newTail=implode('',array_slice($newPieces,$common));
+		return static::renderChange($new,$prefix,$oldTail,$newTail);
+	}
 
+	/** Общая разметка смены версии в отдельном поле или в названии. */
+	private static function renderChange(array $new,string $prefix,string $oldTail,string $newTail): string
+	{
 		$html=Html::encode($prefix)
 			.'<del class="text-muted">'.Html::encode($oldTail).'</del>'
 			.' &rarr; '.Html::encode($newTail);

@@ -13,9 +13,7 @@ use Codeception\Test\Unit;
  * Сценарии ТЗ по отпечатку софта:
  * - ПО удалено — только строки пропавшего ПО;
  * - ПО установлено — только строки добавленного ПО;
- * - ПО обновлено — вендор сохранился, видно что поменялся кусок версии
- *   (эвристика: совпало всё кроме цифровых фрагментов имени — это смена версии,
- *   иначе — удаление одного ПО и установка другого).
+ * - ПО обновлено — версия изменилась в отдельном поле или внутри имени.
  *
  * Отпечаток железа — added/removed без обновлений (версий у железа нет).
  */
@@ -79,6 +77,46 @@ class ListTypesDiffTest extends Unit
 		$this->assertStringContainsString('<del class="text-muted">7.4.1.2</del>',$diff['changed'][0]);
 		$this->assertStringContainsString('&rarr; 7.5.0.3',$diff['changed'][0]);
 		$this->assertStringContainsString('The Document Foundation',$diff['changed'][0]);
+	}
+
+	/** В журнале видна смена ревизии пакета при неизменных имени и издателе. */
+	public function testHistoryShowsPackageRevision(): void
+	{
+		$old='{"publisher":"Debian","name":"sudo","version":"1.9.16p2-3+deb13u8"}';
+		$new='{"publisher":"Debian","name":"sudo","version":"1.9.16p2-3+deb13u9"}';
+		$record=new CompsHistory(['raw_soft'=>$new.','.self::SW_BASE]);
+		$record->setPreviousRecord(new CompsHistory(['raw_soft'=>self::SW_BASE.','.$old]));
+
+		$diff=$record->attributeTypedDiff('raw_soft');
+		$this->assertSame([],$diff['added']);
+		$this->assertSame([],$diff['removed']);
+		$this->assertCount(1,$diff['changed']);
+		$this->assertStringContainsString('sudo <del class="text-muted">1.9.16p2-3+deb13u8</del> &rarr; 1.9.16p2-3+deb13u9',$diff['changed'][0]);
+	}
+
+	/** Неизменившаяся версия сокращается, номер в имени отличает другой пакет. */
+	public function testSoftParallelVersionsAndNumericNames(): void
+	{
+		$kept='{"publisher":"Debian","name":"libfoo1","version":"2"}';
+		$diff=(new SwListType())->diffValues(
+			'{"publisher":"Debian","name":"libfoo1","version":"1"},'.$kept,
+			$kept.',{"publisher":"Debian","name":"libfoo2","version":"3"}'
+		);
+		$this->assertSame([],$diff['changed']);
+		$this->assertCount(1,$diff['removed']);
+		$this->assertCount(1,$diff['added']);
+		$this->assertStringContainsString('libfoo1 1',$diff['removed'][0]);
+		$this->assertStringContainsString('libfoo2 3',$diff['added'][0]);
+	}
+
+	/** Появление версии в отпечатке видно, её содержимое экранируется. */
+	public function testSoftVersionFirstReported(): void
+	{
+		$diff=(new SwListType())->diffValues(
+			'{"publisher":"Demo","name":"Reader"}',
+			'{"publisher":"Demo","name":"Reader","version":"0<rc>"}'
+		);
+		$this->assertStringContainsString('(не указана)</del> &rarr; 0&lt;rc&gt;',$diff['changed'][0]);
 	}
 
 	/**

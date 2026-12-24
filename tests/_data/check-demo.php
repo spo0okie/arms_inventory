@@ -34,6 +34,10 @@ use app\models\Tags;
 		'История решения' => 'SELECT COUNT(DISTINCT status)>=2 FROM soft_tag_decisions_history WHERE master_id=9401',
 		'Сохранённые назначения CVE' => "SELECT COUNT(*)=7 AND COUNT(DISTINCT h.comp_id)=3 FROM tags_links l JOIN soft_hits h ON h.id=l.model_id WHERE l.tag_id=9400 AND l.model_class='app\\\\models\\\\SoftHits'",
 		'Обновлённая ОС' => "SELECT 1 FROM soft_hits h JOIN comps c ON c.id=h.comp_id WHERE c.id=9403 AND h.soft_id=9400 AND h.version='2.4'",
+		'Обновление Reader в истории ОС' => "SELECT 1 FROM comps_history a JOIN comps_history b ON b.master_id=a.master_id
+			WHERE a.master_id=9403 AND a.updated_at<b.updated_at AND b.changed_attributes='raw_soft'
+			AND JSON_UNQUOTE(JSON_EXTRACT(a.raw_soft,'$.version'))='2.3'
+			AND JSON_UNQUOTE(JSON_EXTRACT(b.raw_soft,'$.version'))='2.4'",
 		'История сотрудника' => 'SELECT COUNT(*)>=2 FROM users_history WHERE master_id=3',
 		'Отсутствия' => 'SELECT COUNT(DISTINCT source)>=3 AND COUNT(DISTINCT type)>=6 FROM absences',
 		'Типовой доступ сервиса' => 'SELECT 1 FROM default_access_in_services WHERE services_id=17 AND ip_params IS NOT NULL',

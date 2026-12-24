@@ -16,6 +16,7 @@ DELETE FROM tags_links WHERE tag_id=9400;
 DELETE FROM tags_links WHERE id IN (9400,9401);
 DELETE FROM tags WHERE id IN (9400,9401);
 DELETE FROM soft_hits WHERE comp_id BETWEEN 9400 AND 9403;
+DELETE FROM comps_history WHERE master_id=9403 AND id IN (9400,9401);
 DELETE FROM comps WHERE id BETWEEN 9400 AND 9403;
 DELETE FROM soft_components WHERE id=9400;
 DELETE FROM soft WHERE id IN (9400,9401);
@@ -53,6 +54,12 @@ SELECT h.comp_id,1,CONCAT('DEMO-SW-',h.comp_id),'Windows 11',
  'Учебный пример проверки версий DemoLab',@done,'admin'
 FROM soft_hits h JOIN soft s ON s.id=h.soft_id
 WHERE h.comp_id BETWEEN 9400 AND 9403 GROUP BY h.comp_id;
+
+-- В истории 9403 меняется только поле version единственного пакета.
+INSERT INTO comps_history (id,master_id,domain_id,name,os,raw_soft,updated_at,updated_by,changed_attributes)
+SELECT 9400,id,domain_id,name,os,JSON_SET(raw_soft,'$.version','2.3'),@edited,'admin','domain_id,name,os,raw_soft' FROM comps WHERE id=9403
+UNION ALL
+SELECT 9401,id,domain_id,name,os,raw_soft,@done,'admin','raw_soft' FROM comps WHERE id=9403;
 
 INSERT INTO tags (id,name,slug,color,description,usage_count,inheritable,status_set,created_at,updated_at,updated_by) VALUES
 (9400,'DEMO-CVE-001','demo-cve-001','#a52a38','Учебный пример. DemoLab Reader и Preview с 2.0 до 2.4, исключая 2.4. Бюллетень вымышлен.',7,0,'vulnerability',@created,@edited,'admin'),
