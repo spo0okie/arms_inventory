@@ -1,0 +1,11 @@
+[Unit]
+Description=ARMS software rescan polling
+
+[Timer]
+OnActiveSec=1s
+# Отсчитываем паузу от завершения порции, включая выход с ошибкой.
+OnUnitInactiveSec=4s
+AccuracySec=100ms
+
+[Install]
+WantedBy=timers.target

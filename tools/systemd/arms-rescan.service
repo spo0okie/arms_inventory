@@ -1,0 +1,11 @@
+[Unit]
+Description=ARMS software rescan batch
+After=network.target
+
+[Service]
+Type=oneshot
+# Перед установкой проверьте пользователя и оба пути на этом узле.
+User=www-data
+WorkingDirectory=/opt/arms
+ExecStart=/usr/bin/php yii comps/rescan 5
+TimeoutStartSec=5min

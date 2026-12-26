@@ -598,11 +598,7 @@ class Soft extends ArmsModel
 	{
 		if (!$ids) return;
 		if (Yii::$app->params['soft.deferred_rescan']) {
-			$pending = CompsRescanQueue::find()->select('comps_id')->where(['soft_id'=>$softId])->column();
-			foreach (array_diff($ids, $pending) as $id) {
-				$job = new CompsRescanQueue(['soft_id'=>$softId,'comps_id'=>$id]);
-				if (!$job->save()) throw new \RuntimeException('Не удалось запланировать рескан ОС '.$id);
-			}
+			CompsRescanQueue::enqueue($ids, $softId);
 		} else {
 			foreach (Comps::find()->where(['id'=>$ids])->each() as $comp) {
 				$comp->forceRescan = true;

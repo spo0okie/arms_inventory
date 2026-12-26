@@ -9,6 +9,9 @@ namespace app\console\commands;
 
 use app\models\Comps;
 use app\models\CompsRescanQueue;
+use app\models\Soft;
+use yii\db\Transaction;
+use yii\mutex\MysqlMutex;
 use yii\console\Controller;
 use yii\console\ExitCode;
 
@@ -84,40 +87,67 @@ class CompsController extends Controller
 	}
 
 	/**
-	 * Обрабатывает очередь пересканирования ПК (CompsRescanQueue).
-	 *
-	 * Для каждой записи очереди вызывает silentSave() соответствующего ПК,
-	 * что инициирует повторное сканирование его данных.
-	 *
-	 * Использование: yii comps/rescan [count]
-	 *
-	 * @param int $count Максимальное количество записей очереди для обработки за один запуск (по умолчанию: 100)
-	 * @return int ExitCode::OK
+	 * Одна порция очереди. Для таймера запускать yii comps/rescan 5.
+	 * @param int $count Максимум ОС за запуск.
 	 */
-	public function actionRescan($count=100)
+	public function actionRescan($count=100): int
 	{
-		$queue=CompsRescanQueue::find()
-			->groupBy(['comps_id'])
-			->limit($count)
-			->all();
-		
-		foreach ($queue as $item) {
-			/** @var Comps $comp */
-			$comp=Comps::findOne($item->comps_id);
-			if (is_object($comp)) {
-				echo $comp->fqdn."\n";
-				//обработчик очереди обязан сканировать синхронно: без форса
-				//в отложенном режиме скан отложился бы снова и очередь зациклилась
-				$comp->forceRescan=true;
-				$comp->silentSave();
-			} else {
-				echo $item->comp_id." missing \n";
-			}
+		if (!filter_var($count, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]])) {
+			$this->stderr("Количество ОС должно быть положительным целым числом.\n");
+			return ExitCode::USAGE;
 		}
-		
-		return ExitCode::OK;
+		$mutex = new MysqlMutex();
+		$key = 'comps/rescan';
+		if (!$mutex->acquire($key)) {
+			$this->stdout("rescan busy\n");
+			return ExitCode::OK;
+		}
+
+		try {
+			$start = microtime(true);
+			$done = $failed = 0;
+			$batch = CompsRescanQueue::batch((int)$count);
+			Soft::resetRecognitionCache();
+			foreach ($batch as $id=>$jobs) {
+				try {
+					if ($this->rescanComp($id, $jobs)) $done++;
+				} catch (\Throwable $e) {
+					$failed++;
+					$this->stderr("rescan comps_id=$id failed: ".$e->getMessage()."\n");
+					CompsRescanQueue::retryLater($jobs);
+				}
+			}
+			$stats = CompsRescanQueue::find()->select([
+				'pending'=>'COUNT(DISTINCT comps_id)',
+				'age'=>'TIMESTAMPDIFF(SECOND, MIN(updated_at), NOW())',
+			])->asArray()->one();
+			$this->stdout(sprintf("rescan done=%d failed=%d seconds=%.3f pending=%d oldest_seconds=%s\n",
+				$done, $failed, microtime(true)-$start, $stats['pending'], $stats['age'] ?? '-'));
+			return $failed ? ExitCode::UNSPECIFIED_ERROR : ExitCode::OK;
+		} finally {
+			$mutex->release($key);
+		}
 	}
-	
+
+	/** Сохранение установок и подтверждение снимка коммитятся вместе. */
+	private function rescanComp(int $id, array $jobs): bool
+	{
+		// В READ COMMITTED подтверждение пропустит уже заменённые строки даже
+		// при innodb_snapshot_isolation=ON. Отпечаток защищён блокировкой ОС.
+		return Comps::getDb()->transaction(function ($db) use ($id, $jobs) {
+			// Та же блокировка, что в SoftHits::syncForComp, но до чтения отпечатка.
+			$db->createCommand('SELECT id FROM comps WHERE id=:id FOR UPDATE', [':id'=>$id])->queryScalar();
+			if (!CompsRescanQueue::find()->where(['id'=>$jobs])->exists()) return false;
+			$comp = Comps::findOne($id);
+			if (!$comp) throw new \RuntimeException('ОС не найдена');
+			$this->stdout($comp->fqdn."\n");
+			if (!$comp->rescanQueued($jobs)) {
+				throw new \RuntimeException('Рескан не выполнен. '.implode(' ', $comp->getFirstErrors()));
+			}
+			return true;
+		}, Transaction::READ_COMMITTED);
+	}
+
 	/**
 	 * Ищет ПК по имени (любому формату) и выводит его числовой идентификатор.
 	 *

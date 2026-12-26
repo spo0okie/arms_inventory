@@ -122,6 +122,8 @@ class Comps extends ArmsModel
 	private $rescanNeeded=false;
 	/** @var bool рескан ПО реально выполнен в этом цикле сохранения */
 	private $rescanPerformed=false;
+	/** @var int[]|null Задания, предшествующие текущему распознаванию. */
+	private ?array $rescanJobs=null;
     private $ip_cache=null;
 	private $ip_ignore_cache=null;
 	private $ip_filtered_cache=null;
@@ -1244,6 +1246,20 @@ class Comps extends ArmsModel
 
 
 
+	/** Выполняет только снимок очереди, полученный до чтения отпечатка и справочника. */
+	public function rescanQueued(array $jobs): bool
+	{
+		$this->rescanJobs = $jobs;
+		$force = $this->forceRescan;
+		$this->forceRescan = true;
+		try {
+			return $this->silentSave() && $this->rescanPerformed;
+		} finally {
+			$this->forceRescan = $force;
+			$this->rescanJobs = null;
+		}
+	}
+
 	/**
 	 * @inheritdoc
 	 */
@@ -1277,6 +1293,9 @@ class Comps extends ArmsModel
 				// На том же объекте мог остаться список от предыдущего отпечатка.
 				$this->swList_obj=null;
 				$this->rescanPerformed=true;
+				// Немедленный скан без worker также не должен удалять новые задания.
+				$this->rescanJobs ??= $insert ? [] : CompsRescanQueue::find()
+					->select('id')->where(['comps_id'=>$this->id])->column();
 			}
 
 			/* взаимодействие с NetIPs: в реестр адресов (а значит и в сегменты/сети
@@ -1374,13 +1393,12 @@ class Comps extends ArmsModel
 		if ($this->rescanPerformed) {
 			SoftHits::syncForComp($this);
 			unset($this->softHits, $this->softInstallations, $this->softwareTags);
-			//скан выполнен - все ранее запланированные задания на рескан отработаны
-			foreach ($this->softRescans as $queue) $queue->delete();
-		} elseif ($this->rescanNeeded) {
-			//скан требовался, но отложен - ставим задание на полный рескан (soft_id=null)
-			if (!CompsRescanQueue::find()->where(['comps_id'=>$this->id,'soft_id'=>null])->exists()) {
-				(new CompsRescanQueue(['comps_id'=>$this->id]))->save();
+			if ($this->rescanJobs) {
+				CompsRescanQueue::deleteAll(['comps_id'=>$this->id,'id'=>$this->rescanJobs]);
 			}
+			$this->rescanJobs = null;
+		} elseif ($this->rescanNeeded) {
+			CompsRescanQueue::enqueue([$this->id]);
 		}
 		//если в новом арме не назначена основная ОС, то назначим эту
 		if (!is_null($this->arm_id)) {

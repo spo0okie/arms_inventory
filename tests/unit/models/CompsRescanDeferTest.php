@@ -2,7 +2,10 @@
 
 namespace tests\unit\models;
 
+use app\console\commands\CompsController;
 use app\models\Comps;
+use yii\base\Event;
+use yii\console\ExitCode;
 use app\models\CompsRescanQueue;
 use app\models\Domains;
 use app\models\Manufacturers;
@@ -464,6 +467,55 @@ class CompsRescanDeferTest extends Unit
 			'обработчик очереди должен выполнить скан');
 		$this->assertCount(0, CompsRescanQueue::find()->where(['comps_id' => $comp->id])->all(),
 			'после выполненного скана очередь этой ОС должна быть очищена');
+	}
+
+	/** Повторный запрос того же продукта и полного скана после чтения ОС не теряется. */
+	public function testRequeueDuringRescan(): void
+	{
+		Yii::$app->params['soft.deferred_rescan'] = true;
+		CompsRescanQueue::deleteAll();
+		$comp = $this->makeComp(self::fingerprint('queue-package'));
+		Soft::rescanHosts([$comp->id], 899);
+		$before = CompsRescanQueue::batch(1)[$comp->id];
+		$this->assertCount(2, $before);
+		$push = static function () use ($comp) {
+			Soft::rescanHosts([$comp->id], 899);
+			CompsRescanQueue::enqueue([$comp->id]);
+		};
+		$controller = new CompsController('comps', Yii::$app);
+		Event::on(Comps::class, Comps::EVENT_BEFORE_VALIDATE, $push);
+		try {
+			$this->assertSame(ExitCode::OK, $controller->actionRescan(1));
+		} finally {
+			Event::off(Comps::class, Comps::EVENT_BEFORE_VALIDATE, $push);
+		}
+		$after = CompsRescanQueue::batch(1)[$comp->id];
+		$this->assertCount(2, $after);
+		$this->assertEmpty(array_intersect($before, $after));
+		$this->assertSame(ExitCode::OK, $controller->actionRescan(1));
+		$this->assertSame([], CompsRescanQueue::batch(1));
+	}
+
+	/** Отказ silentSave оставляет задание, но даёт следующей ОС пройти первой. */
+	public function testFailedRescanGoesToTail(): void
+	{
+		Yii::$app->params['soft.deferred_rescan'] = true;
+		CompsRescanQueue::deleteAll();
+		$comp = $this->makeComp(self::fingerprint('queue-package'));
+		CompsRescanQueue::enqueue([3]);
+		$reject = static function ($event) {
+			$event->isValid = false;
+		};
+		$controller = new CompsController('comps', Yii::$app);
+		Event::on(Comps::class, Comps::EVENT_BEFORE_VALIDATE, $reject);
+		try {
+			$this->assertSame(ExitCode::UNSPECIFIED_ERROR, $controller->actionRescan(1));
+		} finally {
+			Event::off(Comps::class, Comps::EVENT_BEFORE_VALIDATE, $reject);
+		}
+		$this->assertEquals([3, $comp->id], array_keys(CompsRescanQueue::batch(2)));
+		$this->assertSame(ExitCode::OK, $controller->actionRescan(2));
+		$this->assertSame([], CompsRescanQueue::batch(1));
 	}
 
 	/**
