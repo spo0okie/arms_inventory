@@ -22,7 +22,7 @@ if (!isset($static_view)) $static_view=false;
             echo Html::img(Scans::noThumb(),['title'=>"Ошибка: файл ".$model->shortFname." не обнаружен!"]);
         } else {
 	        // PDF открывается в браузере, изображения — в диалоге на этой странице.
-			$isImage=strtolower($model->format)!=='pdf';
+			$isImage=strtolower($model->format ?? '')!=='pdf';
 			$img=$model->idxThumb;
 			echo match ($img) {
 				Scans::$NO_ORIG_ERR => Html::img(Scans::noThumb(), ['title' => "Ошибка: файл " . $model->shortFname . " не обнаружен!"]),

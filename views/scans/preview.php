@@ -3,7 +3,7 @@
 use yii\helpers\Html;
 
 /** @var app\models\Scans $model */
-if (strtolower($model->format)!=='pdf') {
+if (strtolower($model->format ?? '')!=='pdf') {
 	echo $this->render('/scans/thumb',['model'=>$model,'static_view'=>true]);
 	return;
 }

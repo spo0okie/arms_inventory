@@ -329,7 +329,7 @@ class Scans extends ArmsModel
 	 * @return string
 	 */
 	public function getThumbExt(){
-		$ext=strtolower($this->format);
+		$ext=strtolower($this->format ?? '');
 		return self::formThumbFormat($ext);
 	}
 	
