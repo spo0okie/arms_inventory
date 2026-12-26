@@ -33,7 +33,9 @@ class OpenAiProvider implements LlmProviderInterface
 				]))
 				->make();
 		} else {
-			$this->client = OpenAI::client($key);
+			$this->client = OpenAI::factory()->withApiKey($key)
+				->withHttpClient(new \GuzzleHttp\Client(['timeout'=>30]))
+				->make();
 		}
 	}
 	

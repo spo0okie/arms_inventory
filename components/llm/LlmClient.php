@@ -2,7 +2,9 @@
 
 namespace app\components\llm;
 
-use OpenAI;
+use DomainException;
+use Yii;
+
 class LlmClient
 {
 	private LlmProviderInterface $provider;
@@ -13,19 +15,44 @@ class LlmClient
 	 */
 	public static function available(): bool
 	{
+		if (array_key_exists('llm.compatible', Yii::$app->params)) return CompatibleProvider::available();
 		return OpenAiProvider::available()
 			|| GigaChatProvider::available();
 	}
 	
-	public function __construct()
+	/** Явный совместимый endpoint исключает неявное переключение на облако. */
+	public function __construct(?LlmProviderInterface $provider = null, string $profile = 'basic')
 	{
-		if (OpenAiProvider::available()) {
+		if ($provider) {
+			$this->provider = $provider;
+		} elseif (array_key_exists('llm.compatible', Yii::$app->params)) {
+			$this->provider = new CompatibleProvider($profile);
+		} elseif (OpenAiProvider::available()) {
 			$this->provider = new OpenAiProvider();
 		} elseif (GigaChatProvider::available()) {
 			$this->provider = new GigaChatProvider();
 		} else {
 			throw new \RuntimeException('No LLM providers available');
 		}
+	}
+
+	/** Граница ожидания формы учитывает отдельный запрос авторизации GigaChat. */
+	public static function timeout(string $profile): int
+	{
+		if (array_key_exists('llm.compatible', Yii::$app->params)) return CompatibleProvider::timeout($profile);
+		return OpenAiProvider::available() ? 30 : 60;
+	}
+
+	/** Одиночный запрос. Контракт предметной области дополнительно проверяет вызывающий сервис. */
+	public function json(array $input, string $system): array
+	{
+		$user = json_encode($input, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+		if (strlen($user) > 65536) throw new DomainException('Контекст запроса превышает 64 КиБ.');
+		$text = $this->provider->prompt($user, $system);
+		if (!$text || strlen($text) > 65536) throw new DomainException('Недопустимый размер ответа ИИ.');
+		$result = json_decode(self::stripMarkdownJsonFence($text), true, 12, JSON_THROW_ON_ERROR);
+		if (!is_array($result) || array_is_list($result)) throw new DomainException('Ожидался JSON-объект ИИ.');
+		return $result;
 	}
 	
 	/**

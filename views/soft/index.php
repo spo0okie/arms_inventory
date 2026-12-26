@@ -27,6 +27,18 @@ $columns['descr']['value'] = function ($model) {
 };
 ?>
 <div class="soft-index">
+	<?php if (!Yii::$app->user->isGuest && Yii::$app->db->schema->getTableSchema('soft_hub_installations')
+		&& ($role = \app\components\softHub\Identity::installation(Yii::$app->db))) {
+		$admin = Yii::$app->user->can('admin');
+		$client = $role['hub_uuid'] && $role['hub_uuid'] !== $role['uuid'];
+		if ($admin) {
+			echo Html::a('Дубли ПО', ['/soft-hub/index'], ['class'=>'btn btn-link']);
+			if (!$client) echo Html::a('Очередь распознавания', ['/soft-hub-review/index'], ['class'=>'btn btn-link']);
+		}
+		if ($role['hub_uuid'] && ($admin || ($client && $role['revision'] && (Yii::$app->user->can('edit') || Yii::$app->user->can('edit-soft'))))) {
+			echo Html::a('Предложения хабу', ['/soft-hub-proposal/index'], ['class'=>'btn btn-link']);
+		}
+	} ?>
     <?= DynaGridWidget::widget([
 		'id'=>'soft-index',
 		'toolButton'=>ShowArchivedWidget::forGrid($searchModel,$dataProvider,$switchArchivedCount),

@@ -2707,7 +2707,7 @@ CREATE TABLE `migration` (
 
 LOCK TABLES `migration` WRITE;
 /*!40000 ALTER TABLE `migration` DISABLE KEYS */;
-INSERT INTO `migration` VALUES ('app\\migrations\\m000000_000000_base',1693800995),('app\\migrations\\m140506_102106_rbac_init',1693800996),('app\\migrations\\m170907_052038_rbac_add_index_on_auth_assignment_user_id',1693800996),('app\\migrations\\m180101_010101_initial',1693801002),('app\\migrations\\m180523_151638_rbac_updates_indexes_without_prefix',1693800996),('app\\migrations\\m190101_100000_update0',1693801003),('app\\migrations\\m190101_100001_update1',1693801003),('app\\migrations\\m190101_100002_update2',1693801004),('app\\migrations\\m190101_100003_update3',1693801004),('app\\migrations\\m190101_100004_update4',1693801004),('app\\migrations\\m190101_100005_update5',1693801004),('app\\migrations\\m190101_100006_update6',1693801005),('app\\migrations\\m190101_100007_update7',1693801005),('app\\migrations\\m190101_100008_update8',1693801006),('app\\migrations\\m190101_100009_update9',1693801006),('app\\migrations\\m191101_192502_departments',1693801006),('app\\migrations\\m191103_084000_alter_updatetAt_column_to_arms_table',1693801006),('app\\migrations\\m191103_084732_add_department_column_to_arms_table',1693801006),('app\\migrations\\m191103_100000_alter_users_columns_to_arms_table',1693801007),('app\\migrations\\m191103_203015_add_procedures_for_places',1693801007),('app\\migrations\\m191106_115822_add_total_column_to_contracts_table',1693801007),('app\\migrations\\m191119_145841_add_cost_column_to_org_inet_table',1693801007),('app\\migrations\\m191119_172027_add_charge_column_to_org_inet_table',1693801007),('app\\migrations\\m191119_172409_add_charge_column_to_contracts_table',1693801007),('app\\migrations\\m191120_062411_float_prices',1693801008),('app\\migrations\\m191120_095815_add_cost_column_to_org_phones_table',1693801008),('app\\migrations\\m191204_062411_decimal_prices',1693801009),('app\\migrations\\m191208_164401_add_default_ip_values_in_comps',1693801009),('app\\migrations\\m191208_173041_fix_many_2_many',1693801009),('app\\migrations\\m191208_173041_fix_users_id',1693801009),('app\\migrations\\m191219_100000_add_users_employ_date',1693801009),('app\\migrations\\m191219_100001_fix_materials_id',1693801009),('app\\migrations\\m191219_100002_fix_contracts_in_materials_id',1693801010),('app\\migrations\\m200121_080000_add_users_auth_key',1693801010),('app\\migrations\\m200317_033238_create_user_in_services',1693801010),('app\\migrations\\m200317_040048_create_table_schedules',1693801010),('app\\migrations\\m200317_043845_alter_services_table',1693801010),('app\\migrations\\m200409_110543_rbac_update_mssql_trigger',1693800996),('app\\migrations\\m200508_064827_create_table_segments',1693801010),('app\\migrations\\m200508_160608_alter_table_services',1693801011),('app\\migrations\\m200525_200810_create_table_techs_in_services',1693801011),('app\\migrations\\m200616_205619_alter_table_techs_format_mac',1693801011),('app\\migrations\\m200712_185556_add_permissions',1693801011),('app\\migrations\\m200727_123910_alter_table_comps_add_user',1693801011),('app\\migrations\\m201023_064548_contracts_sucessor_default',1693801011),('app\\migrations\\m201024_153753_add_tech_specs',1693801011),('app\\migrations\\m201025_174509_add_tech_model_specs',1693801011),('app\\migrations\\m201202_154535_alter_lic_types_add_links',1693801011),('app\\migrations\\m210214_154227_table_net_domains',1693801011),('app\\migrations\\m210216_155422_table_net_vlans',1693801011),('app\\migrations\\m210216_165001_table_networks',1693801011),('app\\migrations\\m210220_133458_alter_table_segments',1693801011),('app\\migrations\\m210220_171805_create_table_netAddr',1693801011),('app\\migrations\\m210222_174038_alter_table_net_ips',1693801011),('app\\migrations\\m210228_121450_table_ports',1693801012),('app\\migrations\\m210301_135145_alter_table_tech_models',1693801012),('app\\migrations\\m210302_161545_alter_table_net_ips',1693801012),('app\\migrations\\m210310_174301_move_vlans_link',1693801012),('app\\migrations\\m210310_184119_alter_comment_column_in_soft_table',1693801012),('app\\migrations\\m210612_143410_alter_techs_table',1693801012),('app\\migrations\\m210614_063518_create_table_schedules',1693801012),('app\\migrations\\m210614_150516_alter_table_schedules',1693801012),('app\\migrations\\m210617_064650_alter_table_segments',1693801013),('app\\migrations\\m210621_131426_alter_table_services',1693801013),('app\\migrations\\m210716_120416_alter_table_comps',1693801013),('app\\migrations\\m210824_132508_alter_table_scans',1693801013),('app\\migrations\\m210825_125020_create_table_access',1693801014),('app\\migrations\\m210825_130339_alter_table_scans',1693801014),('app\\migrations\\m210831_093619_alter_table_users',1693801014),('app\\migrations\\m210911_113706_alter_table_services',1693801014),('app\\migrations\\m210921_035506_create_table_currency',1693801014),('app\\migrations\\m211002_062719_alter_table_services',1693801014),('app\\migrations\\m211003_141509_alter_table_partners',1693801014),('app\\migrations\\m220117_054532_add_services_recursive_segment_search',1693801014),('app\\migrations\\m220303_120730_alter_table_orgphones',1693801014),('app\\migrations\\m220303_191454_alter_table_org_inets',1693801014),('app\\migrations\\m220327_073551_alter_table_comps',1693801014),('app\\migrations\\m220329_055419_alter_table_users',1693801014),('app\\migrations\\m220402_185406_alter_table_schedules',1693801015),('app\\migrations\\m220410_134409_alter_table_services',1693801015),('app\\migrations\\m220414_105653_alter_tables_lics',1693801015),('app\\migrations\\m220416_120817_alter_tables_lics',1693801015),('app\\migrations\\m220421_075705_alter_table_org_inets',1693801015),('app\\migrations\\m220504_172124_alter_tables_lics',1693801016),('app\\migrations\\m220525_125054_alter_tables_partners',1693801016),('app\\migrations\\m220630_173032_alter_tables_prov_tel',1693801016),('app\\migrations\\m220816_104950_add_weight_column_to_services_table',1693801016),('app\\migrations\\m220818_073405_alter_table_users',1693801016),('app\\migrations\\m220819_132459_alter_table_net_domains',1693801016),('app\\migrations\\m220916_122729_add_mac_column_to_arms_table',1693801016),('app\\migrations\\m220929_173411_add_cost_column_to_materials_table',1693801016),('app\\migrations\\m221007_163802_add_archive_columns',1693801016),('app\\migrations\\m221024_153826_add_comment_column_to_places_table',1693801016),('app\\migrations\\m221111_174828_alter_table_access_types',1693801016),('app\\migrations\\m221122_151334_alter_table_ports',1693801016),('app\\migrations\\m230109_130226_alter_table_techs',1693801016),('app\\migrations\\m230206_063303_alter_table_comps',1693801016),('app\\migrations\\m230223_090652_alter_table_techs',1693801017),('app\\migrations\\m230223_102334_alter_table_tech_types',1693801017),('app\\migrations\\m230224_080124_alter_table_tech_models_add_racks',1693801017),('app\\migrations\\m230224_081112_migrate_arms2techs',1693801017),('app\\migrations\\m230302_180857_create_tables_dynagrid',1693801017),('app\\migrations\\m230321_054524_alter_table_comps',1693801017),('app\\migrations\\m230413_101124_alter_table_techs_add_pos_end',1693801017),('app\\migrations\\m230511_094545_alter_table_login_journal',1693801017),('app\\migrations\\m230512_124513_alter_table_login_journal',1693801017),('app\\migrations\\m230513_125905_create_table_attaches',1693801018),('app\\migrations\\m230520_060357_alter_table_attaches',1693801018),('app\\migrations\\m230520_060415_users_in_contracts',1693801018),('app\\migrations\\m230520_101000_alter_table_attaches',1693801018),('app\\migrations\\m230526_181446_alter_table_services',1693801018),('app\\migrations\\m230527_052818_add_external_links',1693801018),('app\\migrations\\m230531_100639_alter_table_users',1693801018),('app\\migrations\\m230620_113027_create_table_ips_in_users',1693801018),('app\\migrations\\m230622_170155_alter_table_comps',1693801018),('app\\migrations\\m230628_041251_create_table_org_inets_in_networks',1693801018),('app\\migrations\\m230708_045732_alter_table_partners',1693801018),('app\\migrations\\m230713_070612_alter_table_techs',1693801018),('app\\migrations\\m230802_162919_alter_table_networks',1693801018),('app\\migrations\\m230821_160259_init_empty_tables',1693801019),('app\\migrations\\m230828_123950_sync_prepare_2',1693801019),('app\\migrations\\m230831_174800_sync_prepare_3',1693801019),('app\\migrations\\m230903_074600_sync_prepare_4',1693801019),('app\\migrations\\m230903_114346_local_auth',1693836271),('app\\migrations\\m230905_045527_sync_prepare_5',1694186973),('app\\migrations\\m230923_092107_user_sync_prepare',1696260413),('app\\migrations\\m231006_070638_user_rest_unify',1698205001),('app\\migrations\\m231020_074646_alter_table_org_struct',1698205001),('app\\migrations\\M231109084405FixAutoincrement',1701232623),('app\\migrations\\M231209133554AlterTableNetworks',1702308017),('app\\migrations\\M231217071124AlterTableSegments',1702809741),('app\\migrations\\M231226142737CreateTableJobs',1705863174),('app\\migrations\\M240123153514UpdateTableDocs',1707115301),('app\\migrations\\M240125162320UpdateTableTechs',1707115301),('app\\migrations\\M240127160603HistoryJournals',1707115302),('app\\migrations\\M240128150114HistoryJournalsContracts',1707115303),('app\\migrations\\M240129130314HistoryJournalsTechs',1707115303),('app\\migrations\\M240201144730MaintenanceUpdate',1707115304),('app\\migrations\\M240203053203HistoryJournalsMaterials',1707115307),('app\\migrations\\M240225074103HistoryJournalsAcls',1709223405),('app\\migrations\\M240229060301HistoryJournalsAclsFix',1709223405),('app\\migrations\\M240308075641PlacesMap',1710320479),('app\\migrations\\M240328034135CompsHistory',1722769178),('app\\migrations\\M240401113410ServiceConnections',1722769178),('app\\migrations\\M240518080913CreateSandboxes',1722769179),('app\\migrations\\M240526102940MaintenanceJobsReqsHistory',1722769179),('app\\migrations\\M240612053628AclExtend',1722769180),('app\\migrations\\M240725041322CleanUnused',1722769180),('app\\migrations\\M240730162325CompsAdmins',1722769180),('app\\migrations\\M240802093936PartnersAliases',1722769181),('app\\migrations\\M241015093726ContractsHistoryAddChildren',1746711711),('app\\migrations\\M241225123824MaintenanceDescr',1746711711),('app\\migrations\\M250205141617CompsRescanQueue',1746711711),('app\\migrations\\M250224152754TechsSupportService',1746711711),('app\\migrations\\M250413161054SoftAddLinks',1746711712),('app\\migrations\\M250414164449ScansAddSoft',1746711712),('app\\migrations\\M250425033845CompsSoftMediumtext',1746711712),('app\\migrations\\M250505122356WikiCache',1746711712),('app\\migrations\\M250514090728ContractsHistorySucessorFix',1747214006),('app\\migrations\\M250526150239MaintenanceJobsHierachy',1748273958),('app\\migrations\\M250805150713LoginJournalIndexes',1755942761),('app\\migrations\\M250806065520LoginJournalCalcTime',1755942761),('app\\migrations\\M250828100718AdditionalHistory',1756450679),('app\\migrations\\M251006102649SoftAddDescription',1765960846),('app\\migrations\\m251210_083000_create_tags_table',1765960846),('app\\migrations\\m251210_083100_create_tags_links_table',1765960846),('app\\migrations\\M251210083000_create_tags_table',1765980662),('app\\migrations\\M251210083100_create_tags_links_table',1765980662),('app\\migrations\\M251221163631ClearFk',1766335316),('app\\migrations\\m260420_033806_add_compiled_json_to_schedules',1783920810),('app\\migrations\\M260702104735NormalizeCollation',1783920810),('app\\migrations\\M260702165648NormalizeRoutinesCollation',1783920810),('app\\migrations\\M260710120000DropNetVlansSegmentId',1783920810),('app\\migrations\\m260711_000001_drop_user_groups',1783920810),('app\\migrations\\m260712_000001_users_manager_id_link',1783920810),('app\\migrations\\M260713060000CreateTableMarkers',1783920810),('app\\migrations\\M260713060100AddMarkerIdToDictionaries',1783920810),('app\\migrations\\M260713060200SeedMarkersFromLegacyCss',1783934673),('app\\migrations\\M260718120000CreateTableAbsences',1784539473),('app\\migrations\\M260718130000ScansAddUsersId',1784539480),('app\\migrations\\M260726110000CreateTableUsersHistory',1785048384),('app\\migrations\\m260729_000001_create_notifications',1785324840),('app\\migrations\\M260731100000CompsRescanQueueSoftIdNullable',1785456000),('app\\migrations\\M260801120000CreateDefaultAccessInServices',1785581352),('app\\migrations\\M260801150000AddCreatedFieldsToDicts',1785581353),('app\\migrations\\M260804120000AddExternalLinksMaintenance',1786111840),('app\\migrations\\m260807_000001_create_integrations_log',1786111840),('app\\migrations\\M260815120000CleanJunctionOrphans',1787474114),('app\\migrations\\m260822_000001_techs_ports_override',1787474114),('app\\migrations\\m260823_000001_ports_aggregation',1787474114),('app\\migrations\\m260823_000002_tech_models_ports_layout',1787474114),('app\\migrations\\m260823_000003_tech_states_operating',1787560000),('app\\migrations\\m260830_000001_normalize_mac_storage',1789705180),('app\\migrations\\M260918120000CreateTableDnsNames',1789705180),('app\\migrations\\M260919100000AccessTypesIsForward',1789709637),('app\\migrations\\M260919110000CreateAcesNextAces',1789711024),('app\\migrations\\M260919120000AclsSegments',1789711024),('app\\migrations\\M260920100000AcesIsForward',1789726307),('app\\migrations\\m261004_000001_login_journal_sessions',1791113385),('app\\migrations\\m261006_000001_users_resign_defer',1791284676),('app\\migrations\\M261123120000CreateSoftComponents',1795440806),('app\\migrations\\M261126120000CreateSoftVersionTagRules',1795694400),('app\\migrations\\M261201120000LinkSoftVersionTagRulesToProducts',1796126400),('app\\migrations\\M261201121000AddInheritableToTags',1796197193),('app\\migrations\\M261201122000AddLinksToTags',1796197193),('app\\migrations\\M261213120000SoftTagDecisions',1797228862),('app\\migrations\\M261215120000SoftwareInstallations',1797342503);
+INSERT INTO `migration` VALUES ('app\\migrations\\m000000_000000_base',1693800995),('app\\migrations\\m140506_102106_rbac_init',1693800996),('app\\migrations\\m170907_052038_rbac_add_index_on_auth_assignment_user_id',1693800996),('app\\migrations\\m180101_010101_initial',1693801002),('app\\migrations\\m180523_151638_rbac_updates_indexes_without_prefix',1693800996),('app\\migrations\\m190101_100000_update0',1693801003),('app\\migrations\\m190101_100001_update1',1693801003),('app\\migrations\\m190101_100002_update2',1693801004),('app\\migrations\\m190101_100003_update3',1693801004),('app\\migrations\\m190101_100004_update4',1693801004),('app\\migrations\\m190101_100005_update5',1693801004),('app\\migrations\\m190101_100006_update6',1693801005),('app\\migrations\\m190101_100007_update7',1693801005),('app\\migrations\\m190101_100008_update8',1693801006),('app\\migrations\\m190101_100009_update9',1693801006),('app\\migrations\\m191101_192502_departments',1693801006),('app\\migrations\\m191103_084000_alter_updatetAt_column_to_arms_table',1693801006),('app\\migrations\\m191103_084732_add_department_column_to_arms_table',1693801006),('app\\migrations\\m191103_100000_alter_users_columns_to_arms_table',1693801007),('app\\migrations\\m191103_203015_add_procedures_for_places',1693801007),('app\\migrations\\m191106_115822_add_total_column_to_contracts_table',1693801007),('app\\migrations\\m191119_145841_add_cost_column_to_org_inet_table',1693801007),('app\\migrations\\m191119_172027_add_charge_column_to_org_inet_table',1693801007),('app\\migrations\\m191119_172409_add_charge_column_to_contracts_table',1693801007),('app\\migrations\\m191120_062411_float_prices',1693801008),('app\\migrations\\m191120_095815_add_cost_column_to_org_phones_table',1693801008),('app\\migrations\\m191204_062411_decimal_prices',1693801009),('app\\migrations\\m191208_164401_add_default_ip_values_in_comps',1693801009),('app\\migrations\\m191208_173041_fix_many_2_many',1693801009),('app\\migrations\\m191208_173041_fix_users_id',1693801009),('app\\migrations\\m191219_100000_add_users_employ_date',1693801009),('app\\migrations\\m191219_100001_fix_materials_id',1693801009),('app\\migrations\\m191219_100002_fix_contracts_in_materials_id',1693801010),('app\\migrations\\m200121_080000_add_users_auth_key',1693801010),('app\\migrations\\m200317_033238_create_user_in_services',1693801010),('app\\migrations\\m200317_040048_create_table_schedules',1693801010),('app\\migrations\\m200317_043845_alter_services_table',1693801010),('app\\migrations\\m200409_110543_rbac_update_mssql_trigger',1693800996),('app\\migrations\\m200508_064827_create_table_segments',1693801010),('app\\migrations\\m200508_160608_alter_table_services',1693801011),('app\\migrations\\m200525_200810_create_table_techs_in_services',1693801011),('app\\migrations\\m200616_205619_alter_table_techs_format_mac',1693801011),('app\\migrations\\m200712_185556_add_permissions',1693801011),('app\\migrations\\m200727_123910_alter_table_comps_add_user',1693801011),('app\\migrations\\m201023_064548_contracts_sucessor_default',1693801011),('app\\migrations\\m201024_153753_add_tech_specs',1693801011),('app\\migrations\\m201025_174509_add_tech_model_specs',1693801011),('app\\migrations\\m201202_154535_alter_lic_types_add_links',1693801011),('app\\migrations\\m210214_154227_table_net_domains',1693801011),('app\\migrations\\m210216_155422_table_net_vlans',1693801011),('app\\migrations\\m210216_165001_table_networks',1693801011),('app\\migrations\\m210220_133458_alter_table_segments',1693801011),('app\\migrations\\m210220_171805_create_table_netAddr',1693801011),('app\\migrations\\m210222_174038_alter_table_net_ips',1693801011),('app\\migrations\\m210228_121450_table_ports',1693801012),('app\\migrations\\m210301_135145_alter_table_tech_models',1693801012),('app\\migrations\\m210302_161545_alter_table_net_ips',1693801012),('app\\migrations\\m210310_174301_move_vlans_link',1693801012),('app\\migrations\\m210310_184119_alter_comment_column_in_soft_table',1693801012),('app\\migrations\\m210612_143410_alter_techs_table',1693801012),('app\\migrations\\m210614_063518_create_table_schedules',1693801012),('app\\migrations\\m210614_150516_alter_table_schedules',1693801012),('app\\migrations\\m210617_064650_alter_table_segments',1693801013),('app\\migrations\\m210621_131426_alter_table_services',1693801013),('app\\migrations\\m210716_120416_alter_table_comps',1693801013),('app\\migrations\\m210824_132508_alter_table_scans',1693801013),('app\\migrations\\m210825_125020_create_table_access',1693801014),('app\\migrations\\m210825_130339_alter_table_scans',1693801014),('app\\migrations\\m210831_093619_alter_table_users',1693801014),('app\\migrations\\m210911_113706_alter_table_services',1693801014),('app\\migrations\\m210921_035506_create_table_currency',1693801014),('app\\migrations\\m211002_062719_alter_table_services',1693801014),('app\\migrations\\m211003_141509_alter_table_partners',1693801014),('app\\migrations\\m220117_054532_add_services_recursive_segment_search',1693801014),('app\\migrations\\m220303_120730_alter_table_orgphones',1693801014),('app\\migrations\\m220303_191454_alter_table_org_inets',1693801014),('app\\migrations\\m220327_073551_alter_table_comps',1693801014),('app\\migrations\\m220329_055419_alter_table_users',1693801014),('app\\migrations\\m220402_185406_alter_table_schedules',1693801015),('app\\migrations\\m220410_134409_alter_table_services',1693801015),('app\\migrations\\m220414_105653_alter_tables_lics',1693801015),('app\\migrations\\m220416_120817_alter_tables_lics',1693801015),('app\\migrations\\m220421_075705_alter_table_org_inets',1693801015),('app\\migrations\\m220504_172124_alter_tables_lics',1693801016),('app\\migrations\\m220525_125054_alter_tables_partners',1693801016),('app\\migrations\\m220630_173032_alter_tables_prov_tel',1693801016),('app\\migrations\\m220816_104950_add_weight_column_to_services_table',1693801016),('app\\migrations\\m220818_073405_alter_table_users',1693801016),('app\\migrations\\m220819_132459_alter_table_net_domains',1693801016),('app\\migrations\\m220916_122729_add_mac_column_to_arms_table',1693801016),('app\\migrations\\m220929_173411_add_cost_column_to_materials_table',1693801016),('app\\migrations\\m221007_163802_add_archive_columns',1693801016),('app\\migrations\\m221024_153826_add_comment_column_to_places_table',1693801016),('app\\migrations\\m221111_174828_alter_table_access_types',1693801016),('app\\migrations\\m221122_151334_alter_table_ports',1693801016),('app\\migrations\\m230109_130226_alter_table_techs',1693801016),('app\\migrations\\m230206_063303_alter_table_comps',1693801016),('app\\migrations\\m230223_090652_alter_table_techs',1693801017),('app\\migrations\\m230223_102334_alter_table_tech_types',1693801017),('app\\migrations\\m230224_080124_alter_table_tech_models_add_racks',1693801017),('app\\migrations\\m230224_081112_migrate_arms2techs',1693801017),('app\\migrations\\m230302_180857_create_tables_dynagrid',1693801017),('app\\migrations\\m230321_054524_alter_table_comps',1693801017),('app\\migrations\\m230413_101124_alter_table_techs_add_pos_end',1693801017),('app\\migrations\\m230511_094545_alter_table_login_journal',1693801017),('app\\migrations\\m230512_124513_alter_table_login_journal',1693801017),('app\\migrations\\m230513_125905_create_table_attaches',1693801018),('app\\migrations\\m230520_060357_alter_table_attaches',1693801018),('app\\migrations\\m230520_060415_users_in_contracts',1693801018),('app\\migrations\\m230520_101000_alter_table_attaches',1693801018),('app\\migrations\\m230526_181446_alter_table_services',1693801018),('app\\migrations\\m230527_052818_add_external_links',1693801018),('app\\migrations\\m230531_100639_alter_table_users',1693801018),('app\\migrations\\m230620_113027_create_table_ips_in_users',1693801018),('app\\migrations\\m230622_170155_alter_table_comps',1693801018),('app\\migrations\\m230628_041251_create_table_org_inets_in_networks',1693801018),('app\\migrations\\m230708_045732_alter_table_partners',1693801018),('app\\migrations\\m230713_070612_alter_table_techs',1693801018),('app\\migrations\\m230802_162919_alter_table_networks',1693801018),('app\\migrations\\m230821_160259_init_empty_tables',1693801019),('app\\migrations\\m230828_123950_sync_prepare_2',1693801019),('app\\migrations\\m230831_174800_sync_prepare_3',1693801019),('app\\migrations\\m230903_074600_sync_prepare_4',1693801019),('app\\migrations\\m230903_114346_local_auth',1693836271),('app\\migrations\\m230905_045527_sync_prepare_5',1694186973),('app\\migrations\\m230923_092107_user_sync_prepare',1696260413),('app\\migrations\\m231006_070638_user_rest_unify',1698205001),('app\\migrations\\m231020_074646_alter_table_org_struct',1698205001),('app\\migrations\\M231109084405FixAutoincrement',1701232623),('app\\migrations\\M231209133554AlterTableNetworks',1702308017),('app\\migrations\\M231217071124AlterTableSegments',1702809741),('app\\migrations\\M231226142737CreateTableJobs',1705863174),('app\\migrations\\M240123153514UpdateTableDocs',1707115301),('app\\migrations\\M240125162320UpdateTableTechs',1707115301),('app\\migrations\\M240127160603HistoryJournals',1707115302),('app\\migrations\\M240128150114HistoryJournalsContracts',1707115303),('app\\migrations\\M240129130314HistoryJournalsTechs',1707115303),('app\\migrations\\M240201144730MaintenanceUpdate',1707115304),('app\\migrations\\M240203053203HistoryJournalsMaterials',1707115307),('app\\migrations\\M240225074103HistoryJournalsAcls',1709223405),('app\\migrations\\M240229060301HistoryJournalsAclsFix',1709223405),('app\\migrations\\M240308075641PlacesMap',1710320479),('app\\migrations\\M240328034135CompsHistory',1722769178),('app\\migrations\\M240401113410ServiceConnections',1722769178),('app\\migrations\\M240518080913CreateSandboxes',1722769179),('app\\migrations\\M240526102940MaintenanceJobsReqsHistory',1722769179),('app\\migrations\\M240612053628AclExtend',1722769180),('app\\migrations\\M240725041322CleanUnused',1722769180),('app\\migrations\\M240730162325CompsAdmins',1722769180),('app\\migrations\\M240802093936PartnersAliases',1722769181),('app\\migrations\\M241015093726ContractsHistoryAddChildren',1746711711),('app\\migrations\\M241225123824MaintenanceDescr',1746711711),('app\\migrations\\M250205141617CompsRescanQueue',1746711711),('app\\migrations\\M250224152754TechsSupportService',1746711711),('app\\migrations\\M250413161054SoftAddLinks',1746711712),('app\\migrations\\M250414164449ScansAddSoft',1746711712),('app\\migrations\\M250425033845CompsSoftMediumtext',1746711712),('app\\migrations\\M250505122356WikiCache',1746711712),('app\\migrations\\M250514090728ContractsHistorySucessorFix',1747214006),('app\\migrations\\M250526150239MaintenanceJobsHierachy',1748273958),('app\\migrations\\M250805150713LoginJournalIndexes',1755942761),('app\\migrations\\M250806065520LoginJournalCalcTime',1755942761),('app\\migrations\\M250828100718AdditionalHistory',1756450679),('app\\migrations\\M251006102649SoftAddDescription',1765960846),('app\\migrations\\m251210_083000_create_tags_table',1765960846),('app\\migrations\\m251210_083100_create_tags_links_table',1765960846),('app\\migrations\\M251210083000_create_tags_table',1765980662),('app\\migrations\\M251210083100_create_tags_links_table',1765980662),('app\\migrations\\M251221163631ClearFk',1766335316),('app\\migrations\\m260420_033806_add_compiled_json_to_schedules',1783920810),('app\\migrations\\M260702104735NormalizeCollation',1783920810),('app\\migrations\\M260702165648NormalizeRoutinesCollation',1783920810),('app\\migrations\\M260710120000DropNetVlansSegmentId',1783920810),('app\\migrations\\m260711_000001_drop_user_groups',1783920810),('app\\migrations\\m260712_000001_users_manager_id_link',1783920810),('app\\migrations\\M260713060000CreateTableMarkers',1783920810),('app\\migrations\\M260713060100AddMarkerIdToDictionaries',1783920810),('app\\migrations\\M260713060200SeedMarkersFromLegacyCss',1783934673),('app\\migrations\\M260718120000CreateTableAbsences',1784539473),('app\\migrations\\M260718130000ScansAddUsersId',1784539480),('app\\migrations\\M260726110000CreateTableUsersHistory',1785048384),('app\\migrations\\m260729_000001_create_notifications',1785324840),('app\\migrations\\M260731100000CompsRescanQueueSoftIdNullable',1785456000),('app\\migrations\\M260801120000CreateDefaultAccessInServices',1785581352),('app\\migrations\\M260801150000AddCreatedFieldsToDicts',1785581353),('app\\migrations\\M260804120000AddExternalLinksMaintenance',1786111840),('app\\migrations\\m260807_000001_create_integrations_log',1786111840),('app\\migrations\\M260815120000CleanJunctionOrphans',1787474114),('app\\migrations\\m260822_000001_techs_ports_override',1787474114),('app\\migrations\\m260823_000001_ports_aggregation',1787474114),('app\\migrations\\m260823_000002_tech_models_ports_layout',1787474114),('app\\migrations\\m260823_000003_tech_states_operating',1787560000),('app\\migrations\\m260830_000001_normalize_mac_storage',1789705180),('app\\migrations\\M260918120000CreateTableDnsNames',1789705180),('app\\migrations\\M260919100000AccessTypesIsForward',1789709637),('app\\migrations\\M260919110000CreateAcesNextAces',1789711024),('app\\migrations\\M260919120000AclsSegments',1789711024),('app\\migrations\\M260920100000AcesIsForward',1789726307),('app\\migrations\\m261004_000001_login_journal_sessions',1791113385),('app\\migrations\\m261006_000001_users_resign_defer',1791284676),('app\\migrations\\M261123120000CreateSoftComponents',1795440806),('app\\migrations\\M261126120000CreateSoftVersionTagRules',1795694400),('app\\migrations\\M261201120000LinkSoftVersionTagRulesToProducts',1796126400),('app\\migrations\\M261201121000AddInheritableToTags',1796197193),('app\\migrations\\M261201122000AddLinksToTags',1796197193),('app\\migrations\\M261213120000SoftTagDecisions',1797228862),('app\\migrations\\M261215120000SoftwareInstallations',1797342503),('app\\migrations\\M261226120000SoftHubIdentity',1798288036),('app\\migrations\\M261226121000SoftHubImports',1798288624),('app\\migrations\\M261226122000SoftHubMerges',1798292866),('app\\migrations\\M261226123000SoftHubObservations',1798292866),('app\\migrations\\M261226124000SoftHubWorker',1798292866),('app\\migrations\\M261226125000SoftHubReleases',1798292866),('app\\migrations\\M261226130000SoftHubProposals',1798293228);
 /*!40000 ALTER TABLE `migration` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -3902,6 +3902,407 @@ LOCK TABLES `soft_hits` WRITE;
 /*!40000 ALTER TABLE `soft_hits` DISABLE KEYS */;
 INSERT INTO `soft_hits` VALUES (1,997,3,'[{\"string\":\"Microsoft Edge Update\",\"mask\":\"Microsoft Edge Update\"}]',''),(2,998,3,'[{\"string\":\"Microsoft Edge\",\"mask\":\"Microsoft Edge\"}]',''),(3,76,5,'[{\"string\":\"Майкрософт Windows 10 Pro\",\"mask\":\"Майкрософт Windows 10 Pro\"},{\"string\":\"Update for Windows 10 for x64-based Systems (KB5001716)\",\"mask\":\"Update for Windows 10 for .*\"}]',''),(4,998,5,'[{\"string\":\"Microsoft Edge\",\"mask\":\"Microsoft Edge\"},{\"string\":\"Среда выполнения Microsoft Edge WebView2 Runtime\",\"mask\":\"Microsoft Edge\"}]',''),(5,878,5,'[{\"string\":\"Агент администрирования Kaspersky Security Center\",\"mask\":\"Агент администрирования Kaspersky Security Center\"}]',''),(6,490,5,'[{\"string\":\"Кнопка \\\"Яндекс\\\" на панели задач\",\"mask\":\"Кнопка \\\"Яндекс\\\" на панели задач\"}]',''),(7,905,5,'[{\"string\":\"Microsoft Update Health Tools\",\"mask\":\"Microsoft Update Health Tools\"}]',''),(8,115,5,'[{\"string\":\"LibreOffice 7.4.1.2\",\"mask\":\"LibreOffice \\\\d\\\\.\\\\d\\\\.\\\\d\\\\.\\\\d\"}]',''),(9,928,5,'[{\"string\":\"LiteManager Pro - Server\",\"mask\":\"LiteManager Pro - Server\"}]',''),(10,997,5,'[{\"string\":\"Microsoft Edge Update\",\"mask\":\"Microsoft Edge Update\"}]',''),(11,575,5,'[{\"string\":\"Microsoft OneDrive\",\"mask\":\"Microsoft OneDrive\"}]',''),(12,969,5,'[{\"string\":\"Yandex\",\"mask\":\"Yandex\"}]',''),(13,908,5,'[{\"string\":\"ICQ (версия 23.2.0.48119)\",\"mask\":\"ICQ\"}]',''),(14,76,6,'[{\"string\":\"Майкрософт Windows 10 Pro\",\"mask\":\"Майкрософт Windows 10 Pro\"},{\"string\":\"Update for Windows 10 for x64-based Systems (KB5001716)\",\"mask\":\"Update for Windows 10 for .*\"}]',''),(15,998,6,'[{\"string\":\"Microsoft Edge\",\"mask\":\"Microsoft Edge\"},{\"string\":\"Среда выполнения Microsoft Edge WebView2 Runtime\",\"mask\":\"Microsoft Edge\"}]',''),(16,878,6,'[{\"string\":\"Агент администрирования Kaspersky Security Center\",\"mask\":\"Агент администрирования Kaspersky Security Center\"}]',''),(17,490,6,'[{\"string\":\"Кнопка \\\"Яндекс\\\" на панели задач\",\"mask\":\"Кнопка \\\"Яндекс\\\" на панели задач\"}]',''),(18,905,6,'[{\"string\":\"Microsoft Update Health Tools\",\"mask\":\"Microsoft Update Health Tools\"}]',''),(19,115,6,'[{\"string\":\"LibreOffice 7.4.1.2\",\"mask\":\"LibreOffice \\\\d\\\\.\\\\d\\\\.\\\\d\\\\.\\\\d\"}]',''),(20,928,6,'[{\"string\":\"LiteManager Pro - Server\",\"mask\":\"LiteManager Pro - Server\"}]',''),(21,997,6,'[{\"string\":\"Microsoft Edge Update\",\"mask\":\"Microsoft Edge Update\"}]',''),(22,575,6,'[{\"string\":\"Microsoft OneDrive\",\"mask\":\"Microsoft OneDrive\"}]',''),(23,969,6,'[{\"string\":\"Yandex\",\"mask\":\"Yandex\"}]',''),(24,908,6,'[{\"string\":\"ICQ (версия 23.2.0.48119)\",\"mask\":\"ICQ\"}]',''),(25,76,7,'[{\"string\":\"Майкрософт Windows 10 Pro\",\"mask\":\"Майкрософт Windows 10 Pro\"},{\"string\":\"Update for Windows 10 for x64-based Systems (KB5001716)\",\"mask\":\"Update for Windows 10 for .*\"}]',''),(26,998,7,'[{\"string\":\"Microsoft Edge\",\"mask\":\"Microsoft Edge\"},{\"string\":\"Среда выполнения Microsoft Edge WebView2 Runtime\",\"mask\":\"Microsoft Edge\"}]',''),(27,878,7,'[{\"string\":\"Агент администрирования Kaspersky Security Center\",\"mask\":\"Агент администрирования Kaspersky Security Center\"}]',''),(28,490,7,'[{\"string\":\"Кнопка \\\"Яндекс\\\" на панели задач\",\"mask\":\"Кнопка \\\"Яндекс\\\" на панели задач\"}]',''),(29,905,7,'[{\"string\":\"Microsoft Update Health Tools\",\"mask\":\"Microsoft Update Health Tools\"}]',''),(30,115,7,'[{\"string\":\"LibreOffice 7.4.1.2\",\"mask\":\"LibreOffice \\\\d\\\\.\\\\d\\\\.\\\\d\\\\.\\\\d\"}]',''),(31,928,7,'[{\"string\":\"LiteManager Pro - Server\",\"mask\":\"LiteManager Pro - Server\"}]',''),(32,997,7,'[{\"string\":\"Microsoft Edge Update\",\"mask\":\"Microsoft Edge Update\"}]',''),(33,575,7,'[{\"string\":\"Microsoft OneDrive\",\"mask\":\"Microsoft OneDrive\"}]',''),(34,969,7,'[{\"string\":\"Yandex\",\"mask\":\"Yandex\"}]',''),(35,908,7,'[{\"string\":\"ICQ (версия 23.2.0.48119)\",\"mask\":\"ICQ\"}]',''),(36,76,8,'[{\"string\":\"Майкрософт Windows 10 Pro\",\"mask\":\"Майкрософт Windows 10 Pro\"},{\"string\":\"Update for Windows 10 for x64-based Systems (KB5001716)\",\"mask\":\"Update for Windows 10 for .*\"}]',''),(37,998,8,'[{\"string\":\"Microsoft Edge\",\"mask\":\"Microsoft Edge\"},{\"string\":\"Среда выполнения Microsoft Edge WebView2 Runtime\",\"mask\":\"Microsoft Edge\"}]',''),(38,878,8,'[{\"string\":\"Агент администрирования Kaspersky Security Center\",\"mask\":\"Агент администрирования Kaspersky Security Center\"}]',''),(39,490,8,'[{\"string\":\"Кнопка \\\"Яндекс\\\" на панели задач\",\"mask\":\"Кнопка \\\"Яндекс\\\" на панели задач\"}]',''),(40,905,8,'[{\"string\":\"Microsoft Update Health Tools\",\"mask\":\"Microsoft Update Health Tools\"}]',''),(41,115,8,'[{\"string\":\"LibreOffice 7.4.1.2\",\"mask\":\"LibreOffice \\\\d\\\\.\\\\d\\\\.\\\\d\\\\.\\\\d\"}]',''),(42,928,8,'[{\"string\":\"LiteManager Pro - Server\",\"mask\":\"LiteManager Pro - Server\"}]',''),(43,997,8,'[{\"string\":\"Microsoft Edge Update\",\"mask\":\"Microsoft Edge Update\"}]',''),(44,575,8,'[{\"string\":\"Microsoft OneDrive\",\"mask\":\"Microsoft OneDrive\"}]',''),(45,969,8,'[{\"string\":\"Yandex\",\"mask\":\"Yandex\"}]',''),(46,908,8,'[{\"string\":\"ICQ (версия 23.2.0.48119)\",\"mask\":\"ICQ\"}]',''),(47,76,9,'[{\"string\":\"Майкрософт Windows 10 Pro\",\"mask\":\"Майкрософт Windows 10 Pro\"},{\"string\":\"Update for Windows 10 for x64-based Systems (KB5001716)\",\"mask\":\"Update for Windows 10 for .*\"}]',''),(48,998,9,'[{\"string\":\"Microsoft Edge\",\"mask\":\"Microsoft Edge\"},{\"string\":\"Среда выполнения Microsoft Edge WebView2 Runtime\",\"mask\":\"Microsoft Edge\"}]',''),(49,878,9,'[{\"string\":\"Агент администрирования Kaspersky Security Center\",\"mask\":\"Агент администрирования Kaspersky Security Center\"}]',''),(50,490,9,'[{\"string\":\"Кнопка \\\"Яндекс\\\" на панели задач\",\"mask\":\"Кнопка \\\"Яндекс\\\" на панели задач\"}]',''),(51,905,9,'[{\"string\":\"Microsoft Update Health Tools\",\"mask\":\"Microsoft Update Health Tools\"}]',''),(52,115,9,'[{\"string\":\"LibreOffice 7.4.1.2\",\"mask\":\"LibreOffice \\\\d\\\\.\\\\d\\\\.\\\\d\\\\.\\\\d\"}]',''),(53,928,9,'[{\"string\":\"LiteManager Pro - Server\",\"mask\":\"LiteManager Pro - Server\"}]',''),(54,997,9,'[{\"string\":\"Microsoft Edge Update\",\"mask\":\"Microsoft Edge Update\"}]',''),(55,575,9,'[{\"string\":\"Microsoft OneDrive\",\"mask\":\"Microsoft OneDrive\"}]',''),(56,969,9,'[{\"string\":\"Yandex\",\"mask\":\"Yandex\"}]',''),(57,908,9,'[{\"string\":\"ICQ (версия 23.2.0.48119)\",\"mask\":\"ICQ\"}]',''),(58,76,10,'[{\"string\":\"Майкрософт Windows 10 Pro\",\"mask\":\"Майкрософт Windows 10 Pro\"},{\"string\":\"Update for Windows 10 for x64-based Systems (KB5001716)\",\"mask\":\"Update for Windows 10 for .*\"}]',''),(59,998,10,'[{\"string\":\"Microsoft Edge\",\"mask\":\"Microsoft Edge\"},{\"string\":\"Среда выполнения Microsoft Edge WebView2 Runtime\",\"mask\":\"Microsoft Edge\"}]',''),(60,878,10,'[{\"string\":\"Агент администрирования Kaspersky Security Center\",\"mask\":\"Агент администрирования Kaspersky Security Center\"}]',''),(61,490,10,'[{\"string\":\"Кнопка \\\"Яндекс\\\" на панели задач\",\"mask\":\"Кнопка \\\"Яндекс\\\" на панели задач\"}]',''),(62,905,10,'[{\"string\":\"Microsoft Update Health Tools\",\"mask\":\"Microsoft Update Health Tools\"}]',''),(63,115,10,'[{\"string\":\"LibreOffice 7.4.1.2\",\"mask\":\"LibreOffice \\\\d\\\\.\\\\d\\\\.\\\\d\\\\.\\\\d\"}]',''),(64,928,10,'[{\"string\":\"LiteManager Pro - Server\",\"mask\":\"LiteManager Pro - Server\"}]',''),(65,997,10,'[{\"string\":\"Microsoft Edge Update\",\"mask\":\"Microsoft Edge Update\"}]',''),(66,575,10,'[{\"string\":\"Microsoft OneDrive\",\"mask\":\"Microsoft OneDrive\"}]',''),(67,969,10,'[{\"string\":\"Yandex\",\"mask\":\"Yandex\"}]',''),(68,908,10,'[{\"string\":\"ICQ (версия 23.2.0.48119)\",\"mask\":\"ICQ\"}]',''),(69,76,11,'[{\"string\":\"Майкрософт Windows 10 Pro\",\"mask\":\"Майкрософт Windows 10 Pro\"},{\"string\":\"Update for Windows 10 for x64-based Systems (KB5001716)\",\"mask\":\"Update for Windows 10 for .*\"}]',''),(70,998,11,'[{\"string\":\"Microsoft Edge\",\"mask\":\"Microsoft Edge\"},{\"string\":\"Среда выполнения Microsoft Edge WebView2 Runtime\",\"mask\":\"Microsoft Edge\"}]',''),(71,878,11,'[{\"string\":\"Агент администрирования Kaspersky Security Center\",\"mask\":\"Агент администрирования Kaspersky Security Center\"}]',''),(72,490,11,'[{\"string\":\"Кнопка \\\"Яндекс\\\" на панели задач\",\"mask\":\"Кнопка \\\"Яндекс\\\" на панели задач\"}]',''),(73,905,11,'[{\"string\":\"Microsoft Update Health Tools\",\"mask\":\"Microsoft Update Health Tools\"}]',''),(74,115,11,'[{\"string\":\"LibreOffice 7.4.1.2\",\"mask\":\"LibreOffice \\\\d\\\\.\\\\d\\\\.\\\\d\\\\.\\\\d\"}]',''),(75,928,11,'[{\"string\":\"LiteManager Pro - Server\",\"mask\":\"LiteManager Pro - Server\"}]',''),(76,997,11,'[{\"string\":\"Microsoft Edge Update\",\"mask\":\"Microsoft Edge Update\"}]',''),(77,575,11,'[{\"string\":\"Microsoft OneDrive\",\"mask\":\"Microsoft OneDrive\"}]',''),(78,969,11,'[{\"string\":\"Yandex\",\"mask\":\"Yandex\"}]',''),(79,908,11,'[{\"string\":\"ICQ (версия 23.2.0.48119)\",\"mask\":\"ICQ\"}]',''),(80,76,12,'[{\"string\":\"Майкрософт Windows 10 Pro\",\"mask\":\"Майкрософт Windows 10 Pro\"},{\"string\":\"Update for Windows 10 for x64-based Systems (KB5001716)\",\"mask\":\"Update for Windows 10 for .*\"}]',''),(81,998,12,'[{\"string\":\"Microsoft Edge\",\"mask\":\"Microsoft Edge\"},{\"string\":\"Среда выполнения Microsoft Edge WebView2 Runtime\",\"mask\":\"Microsoft Edge\"}]',''),(82,878,12,'[{\"string\":\"Агент администрирования Kaspersky Security Center\",\"mask\":\"Агент администрирования Kaspersky Security Center\"}]',''),(83,490,12,'[{\"string\":\"Кнопка \\\"Яндекс\\\" на панели задач\",\"mask\":\"Кнопка \\\"Яндекс\\\" на панели задач\"}]',''),(84,905,12,'[{\"string\":\"Microsoft Update Health Tools\",\"mask\":\"Microsoft Update Health Tools\"}]',''),(85,115,12,'[{\"string\":\"LibreOffice 7.4.1.2\",\"mask\":\"LibreOffice \\\\d\\\\.\\\\d\\\\.\\\\d\\\\.\\\\d\"}]',''),(86,928,12,'[{\"string\":\"LiteManager Pro - Server\",\"mask\":\"LiteManager Pro - Server\"}]',''),(87,997,12,'[{\"string\":\"Microsoft Edge Update\",\"mask\":\"Microsoft Edge Update\"}]',''),(88,575,12,'[{\"string\":\"Microsoft OneDrive\",\"mask\":\"Microsoft OneDrive\"}]',''),(89,969,12,'[{\"string\":\"Yandex\",\"mask\":\"Yandex\"}]',''),(90,908,12,'[{\"string\":\"ICQ (версия 23.2.0.48119)\",\"mask\":\"ICQ\"}]',''),(91,76,13,'[{\"string\":\"Майкрософт Windows 10 Pro\",\"mask\":\"Майкрософт Windows 10 Pro\"},{\"string\":\"Update for Windows 10 for x64-based Systems (KB5001716)\",\"mask\":\"Update for Windows 10 for .*\"}]',''),(92,998,13,'[{\"string\":\"Microsoft Edge\",\"mask\":\"Microsoft Edge\"},{\"string\":\"Среда выполнения Microsoft Edge WebView2 Runtime\",\"mask\":\"Microsoft Edge\"}]',''),(93,878,13,'[{\"string\":\"Агент администрирования Kaspersky Security Center\",\"mask\":\"Агент администрирования Kaspersky Security Center\"}]',''),(94,490,13,'[{\"string\":\"Кнопка \\\"Яндекс\\\" на панели задач\",\"mask\":\"Кнопка \\\"Яндекс\\\" на панели задач\"}]',''),(95,905,13,'[{\"string\":\"Microsoft Update Health Tools\",\"mask\":\"Microsoft Update Health Tools\"}]',''),(96,115,13,'[{\"string\":\"LibreOffice 7.4.1.2\",\"mask\":\"LibreOffice \\\\d\\\\.\\\\d\\\\.\\\\d\\\\.\\\\d\"}]',''),(97,928,13,'[{\"string\":\"LiteManager Pro - Server\",\"mask\":\"LiteManager Pro - Server\"}]',''),(98,997,13,'[{\"string\":\"Microsoft Edge Update\",\"mask\":\"Microsoft Edge Update\"}]',''),(99,575,13,'[{\"string\":\"Microsoft OneDrive\",\"mask\":\"Microsoft OneDrive\"}]',''),(100,969,13,'[{\"string\":\"Yandex\",\"mask\":\"Yandex\"}]',''),(101,908,13,'[{\"string\":\"ICQ (версия 23.2.0.48119)\",\"mask\":\"ICQ\"}]',''),(102,76,14,'[{\"string\":\"Майкрософт Windows 10 Pro\",\"mask\":\"Майкрософт Windows 10 Pro\"},{\"string\":\"Update for Windows 10 for x64-based Systems (KB5001716)\",\"mask\":\"Update for Windows 10 for .*\"}]',''),(103,998,14,'[{\"string\":\"Microsoft Edge\",\"mask\":\"Microsoft Edge\"},{\"string\":\"Среда выполнения Microsoft Edge WebView2 Runtime\",\"mask\":\"Microsoft Edge\"}]',''),(104,878,14,'[{\"string\":\"Агент администрирования Kaspersky Security Center\",\"mask\":\"Агент администрирования Kaspersky Security Center\"}]',''),(105,490,14,'[{\"string\":\"Кнопка \\\"Яндекс\\\" на панели задач\",\"mask\":\"Кнопка \\\"Яндекс\\\" на панели задач\"}]',''),(106,905,14,'[{\"string\":\"Microsoft Update Health Tools\",\"mask\":\"Microsoft Update Health Tools\"}]',''),(107,115,14,'[{\"string\":\"LibreOffice 7.4.1.2\",\"mask\":\"LibreOffice \\\\d\\\\.\\\\d\\\\.\\\\d\\\\.\\\\d\"}]',''),(108,928,14,'[{\"string\":\"LiteManager Pro - Server\",\"mask\":\"LiteManager Pro - Server\"}]',''),(109,997,14,'[{\"string\":\"Microsoft Edge Update\",\"mask\":\"Microsoft Edge Update\"}]',''),(110,575,14,'[{\"string\":\"Microsoft OneDrive\",\"mask\":\"Microsoft OneDrive\"}]',''),(111,969,14,'[{\"string\":\"Yandex\",\"mask\":\"Yandex\"}]',''),(112,908,14,'[{\"string\":\"ICQ (версия 23.2.0.48119)\",\"mask\":\"ICQ\"}]',''),(113,997,17,'[{\"string\":\"Microsoft Edge Update\",\"mask\":\"Microsoft Edge Update\"}]',''),(114,998,17,'[{\"string\":\"Microsoft Edge\",\"mask\":\"Microsoft Edge\"}]',''),(115,997,18,'[{\"string\":\"Microsoft Edge Update\",\"mask\":\"Microsoft Edge Update\"}]',''),(116,998,18,'[{\"string\":\"Microsoft Edge\",\"mask\":\"Microsoft Edge\"}]',''),(117,997,19,'[{\"string\":\"Microsoft Edge Update\",\"mask\":\"Microsoft Edge Update\"}]',''),(118,998,19,'[{\"string\":\"Microsoft Edge\",\"mask\":\"Microsoft Edge\"}]',''),(120,122,5,'[{\"string\":\"Bitrix24\",\"mask\":\"Bitrix24\"}]',''),(121,122,6,'[{\"string\":\"Bitrix24\",\"mask\":\"Bitrix24\"}]',''),(122,122,7,'[{\"string\":\"Bitrix24\",\"mask\":\"Bitrix24\"}]',''),(123,122,8,'[{\"string\":\"Bitrix24\",\"mask\":\"Bitrix24\"}]',''),(124,122,9,'[{\"string\":\"Bitrix24\",\"mask\":\"Bitrix24\"}]',''),(125,122,10,'[{\"string\":\"Bitrix24\",\"mask\":\"Bitrix24\"}]',''),(126,122,11,'[{\"string\":\"Bitrix24\",\"mask\":\"Bitrix24\"}]',''),(127,122,12,'[{\"string\":\"Bitrix24\",\"mask\":\"Bitrix24\"}]',''),(128,122,13,'[{\"string\":\"Bitrix24\",\"mask\":\"Bitrix24\"}]',''),(129,122,14,'[{\"string\":\"Bitrix24\",\"mask\":\"Bitrix24\"}]',''),(9706,9401,9400,'[{\"string\":\"DemoLab Preview\",\"mask\":\"DemoLab Preview\"}]','2.3'),(9707,9400,9400,'[{\"string\":\"DemoLab Reader\",\"mask\":\"DemoLab Reader\"}]','2.1'),(9708,9400,9400,'[{\"string\":\"DemoLab Reader\",\"mask\":\"DemoLab Reader\"}]','2.2'),(9709,9400,9400,'[{\"string\":\"DemoLab Reader\",\"mask\":\"DemoLab Reader\"}]','2.4'),(9710,9401,9401,'[{\"string\":\"DemoLab Preview\",\"mask\":\"DemoLab Preview\"}]','2.2'),(9711,9400,9401,'[{\"string\":\"DemoLab Reader\",\"mask\":\"DemoLab Reader\"}]','2.1'),(9712,9401,9402,'[{\"string\":\"DemoLab Preview\",\"mask\":\"DemoLab Preview\"}]','2.0'),(9713,9401,9402,'[{\"string\":\"DemoLab Preview\",\"mask\":\"DemoLab Preview\"}]','2.1'),(9714,9400,9403,'[{\"string\":\"DemoLab Reader\",\"mask\":\"DemoLab Reader\"}]','2.4'),(9715,9700,9700,'[{\"string\":\"DemoLab Converter\",\"mask\":\"DemoLab Converter\"}]','1.0.0-rc.2'),(9716,9700,9701,'[{\"string\":\"DemoLab Converter\",\"mask\":\"DemoLab Converter\"}]','2:2.1-3'),(9717,9700,9702,'[{\"string\":\"DemoLab Converter\",\"mask\":\"DemoLab Converter\"}]','1:3.0-3.el9'),(9718,9700,9703,'[{\"string\":\"DemoLab Converter\",\"mask\":\"DemoLab Converter\"}]','1:2.4.7-3+deb12u2+b1'),(9719,9700,9704,'[{\"string\":\"DemoLab Converter\",\"mask\":\"DemoLab Converter\"}]','1:1.24.0-2ubuntu7.20'),(9720,9700,9705,'[{\"string\":\"DemoLab Converter\",\"mask\":\"DemoLab Converter\"}]','1:2.4.7-3+deb12u2+b1');
 /*!40000 ALTER TABLE `soft_hits` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `soft_hub_bindings`
+--
+
+DROP TABLE IF EXISTS `soft_hub_bindings`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `soft_hub_bindings` (
+  `uuid` char(36) NOT NULL,
+  `owner_uuid` char(36) NOT NULL,
+  `soft_id` int DEFAULT NULL,
+  `manufacturer_id` int DEFAULT NULL,
+  PRIMARY KEY (`uuid`),
+  UNIQUE KEY `uq_hub_soft` (`soft_id`),
+  UNIQUE KEY `uq_hub_vendor` (`manufacturer_id`),
+  CONSTRAINT `fk_hub_soft` FOREIGN KEY (`soft_id`) REFERENCES `soft` (`id`),
+  CONSTRAINT `fk_hub_vendor` FOREIGN KEY (`manufacturer_id`) REFERENCES `manufacturers` (`id`),
+  CONSTRAINT `chk_soft_hub_bindings` CHECK ((`soft_id` is null) <> (`manufacturer_id` is null))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `soft_hub_bindings`
+--
+
+LOCK TABLES `soft_hub_bindings` WRITE;
+/*!40000 ALTER TABLE `soft_hub_bindings` DISABLE KEYS */;
+/*!40000 ALTER TABLE `soft_hub_bindings` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `soft_hub_imports`
+--
+
+DROP TABLE IF EXISTS `soft_hub_imports`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `soft_hub_imports` (
+  `plan_hash` char(64) NOT NULL,
+  `revision` char(64) NOT NULL,
+  `operator` varchar(128) NOT NULL,
+  `backup_hash` char(64) NOT NULL,
+  `created_at` datetime NOT NULL,
+  `accepted_at` datetime DEFAULT NULL,
+  `checks` longtext NOT NULL,
+  PRIMARY KEY (`plan_hash`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `soft_hub_imports`
+--
+
+LOCK TABLES `soft_hub_imports` WRITE;
+/*!40000 ALTER TABLE `soft_hub_imports` DISABLE KEYS */;
+/*!40000 ALTER TABLE `soft_hub_imports` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `soft_hub_installations`
+--
+
+DROP TABLE IF EXISTS `soft_hub_installations`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `soft_hub_installations` (
+  `id` tinyint NOT NULL,
+  `uuid` char(36) NOT NULL,
+  `hub_uuid` char(36) DEFAULT NULL,
+  `revision` char(64) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `chk_soft_hub_installations` CHECK (`id` = 1)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `soft_hub_installations`
+--
+
+LOCK TABLES `soft_hub_installations` WRITE;
+/*!40000 ALTER TABLE `soft_hub_installations` DISABLE KEYS */;
+/*!40000 ALTER TABLE `soft_hub_installations` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `soft_hub_batches`
+--
+
+DROP TABLE IF EXISTS `soft_hub_batches`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `soft_hub_batches` (
+  `source_uuid` char(36) NOT NULL,
+  `batch_id` bigint NOT NULL,
+  `digest` char(64) NOT NULL,
+  `received_at` datetime NOT NULL,
+  PRIMARY KEY (`source_uuid`,`batch_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `soft_hub_batches`
+--
+
+LOCK TABLES `soft_hub_batches` WRITE;
+/*!40000 ALTER TABLE `soft_hub_batches` DISABLE KEYS */;
+/*!40000 ALTER TABLE `soft_hub_batches` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `soft_hub_errors`
+--
+
+DROP TABLE IF EXISTS `soft_hub_errors`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `soft_hub_errors` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `stage` varchar(32) NOT NULL,
+  `created_at` datetime NOT NULL,
+  `detail` text NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `soft_hub_errors`
+--
+
+LOCK TABLES `soft_hub_errors` WRITE;
+/*!40000 ALTER TABLE `soft_hub_errors` DISABLE KEYS */;
+/*!40000 ALTER TABLE `soft_hub_errors` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `soft_hub_jobs`
+--
+
+DROP TABLE IF EXISTS `soft_hub_jobs`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `soft_hub_jobs` (
+  `job_hash` char(64) NOT NULL,
+  `input` longtext NOT NULL,
+  `state` varchar(12) NOT NULL DEFAULT 'pending',
+  `stage` varchar(24) NOT NULL DEFAULT 'collected',
+  `profile` varchar(12) NOT NULL DEFAULT 'basic',
+  `attempts` int NOT NULL DEFAULT 0,
+  `version` int NOT NULL DEFAULT 1,
+  `context` longtext,
+  `result` longtext,
+  `history` longtext,
+  `note` text,
+  `updated_at` datetime NOT NULL,
+  PRIMARY KEY (`job_hash`),
+  KEY `ix_soft_hub_work` (`state`,`updated_at`,`job_hash`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `soft_hub_jobs`
+--
+
+LOCK TABLES `soft_hub_jobs` WRITE;
+/*!40000 ALTER TABLE `soft_hub_jobs` DISABLE KEYS */;
+/*!40000 ALTER TABLE `soft_hub_jobs` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `soft_hub_merges`
+--
+
+DROP TABLE IF EXISTS `soft_hub_merges`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `soft_hub_merges` (
+  `source_uuid` char(36) NOT NULL,
+  `seq` bigint NOT NULL,
+  `old_uuid` char(36) NOT NULL,
+  `new_uuid` char(36) NOT NULL,
+  `created_at` datetime NOT NULL,
+  `author` varchar(128) NOT NULL,
+  `local_data` longtext NOT NULL,
+  PRIMARY KEY (`source_uuid`,`seq`),
+  UNIQUE KEY `uq_hub_merge_source` (`source_uuid`,`old_uuid`),
+  CONSTRAINT `chk_hub_merge` CHECK (`seq` > 0 and `old_uuid` <> `new_uuid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `soft_hub_merges`
+--
+
+LOCK TABLES `soft_hub_merges` WRITE;
+/*!40000 ALTER TABLE `soft_hub_merges` DISABLE KEYS */;
+/*!40000 ALTER TABLE `soft_hub_merges` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `soft_hub_observations`
+--
+
+DROP TABLE IF EXISTS `soft_hub_observations`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `soft_hub_observations` (
+  `source_uuid` char(36) NOT NULL,
+  `fingerprint` char(64) NOT NULL,
+  `name` varchar(512) NOT NULL,
+  `publisher` varchar(512) NOT NULL,
+  `version` varchar(512) DEFAULT NULL,
+  `count` int NOT NULL,
+  `batch_id` bigint NOT NULL,
+  `known` tinyint(3) NOT NULL,
+  `updated_at` datetime NOT NULL,
+  PRIMARY KEY (`source_uuid`,`fingerprint`),
+  KEY `idx_hub_unknown` (`known`,`fingerprint`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `soft_hub_observations`
+--
+
+LOCK TABLES `soft_hub_observations` WRITE;
+/*!40000 ALTER TABLE `soft_hub_observations` DISABLE KEYS */;
+/*!40000 ALTER TABLE `soft_hub_observations` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `soft_hub_pairs`
+--
+
+DROP TABLE IF EXISTS `soft_hub_pairs`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `soft_hub_pairs` (
+  `uuid_a` char(36) NOT NULL,
+  `uuid_b` char(36) NOT NULL,
+  `signature` char(64) NOT NULL,
+  `state` varchar(16) NOT NULL,
+  `score` int DEFAULT NULL,
+  `reason` text NOT NULL,
+  `author` varchar(128) NOT NULL,
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`uuid_a`,`uuid_b`,`signature`),
+  CONSTRAINT `chk_hub_pair_order` CHECK (`uuid_a` < `uuid_b`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `soft_hub_pairs`
+--
+
+LOCK TABLES `soft_hub_pairs` WRITE;
+/*!40000 ALTER TABLE `soft_hub_pairs` DISABLE KEYS */;
+/*!40000 ALTER TABLE `soft_hub_pairs` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `soft_hub_proposals`
+--
+
+DROP TABLE IF EXISTS `soft_hub_proposals`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `soft_hub_proposals` (
+  `proposal_id` char(36) NOT NULL,
+  `source_uuid` char(36) NOT NULL,
+  `payload` longtext NOT NULL,
+  `before` longtext NOT NULL,
+  `author` varchar(128) NOT NULL,
+  `state` varchar(16) NOT NULL,
+  `reviewer` varchar(128) DEFAULT NULL,
+  `reason` text,
+  `accepted` text NOT NULL,
+  `created_at` datetime NOT NULL,
+  `decided_at` datetime DEFAULT NULL,
+  `published_number` bigint DEFAULT NULL,
+  PRIMARY KEY (`proposal_id`),
+  KEY `idx_hub_proposals_state` (`state`,`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `soft_hub_proposals`
+--
+
+LOCK TABLES `soft_hub_proposals` WRITE;
+/*!40000 ALTER TABLE `soft_hub_proposals` DISABLE KEYS */;
+/*!40000 ALTER TABLE `soft_hub_proposals` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `soft_hub_push`
+--
+
+DROP TABLE IF EXISTS `soft_hub_push`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `soft_hub_push` (
+  `hub_uuid` char(36) NOT NULL,
+  `batch_id` bigint NOT NULL,
+  `pending` longtext,
+  `created_at` datetime NOT NULL,
+  `acknowledged_at` datetime DEFAULT NULL,
+  `last_error` varchar(32) DEFAULT NULL,
+  `failed_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`hub_uuid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `soft_hub_push`
+--
+
+LOCK TABLES `soft_hub_push` WRITE;
+/*!40000 ALTER TABLE `soft_hub_push` DISABLE KEYS */;
+/*!40000 ALTER TABLE `soft_hub_push` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `soft_hub_rates`
+--
+
+DROP TABLE IF EXISTS `soft_hub_rates`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `soft_hub_rates` (
+  `source_uuid` char(36) NOT NULL,
+  `scope` varchar(32) NOT NULL,
+  `minute` int NOT NULL,
+  `requests` int NOT NULL,
+  PRIMARY KEY (`source_uuid`,`scope`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `soft_hub_rates`
+--
+
+LOCK TABLES `soft_hub_rates` WRITE;
+/*!40000 ALTER TABLE `soft_hub_rates` DISABLE KEYS */;
+/*!40000 ALTER TABLE `soft_hub_rates` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `soft_hub_releases`
+--
+
+DROP TABLE IF EXISTS `soft_hub_releases`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `soft_hub_releases` (
+  `number` bigint NOT NULL,
+  `hub_uuid` char(36) NOT NULL,
+  `revision` char(64) NOT NULL,
+  `merge_seq` bigint NOT NULL,
+  `created_at` datetime NOT NULL,
+  `payload` longtext NOT NULL,
+  `changes` longtext NOT NULL,
+  `checks` longtext,
+  `verified_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`number`),
+  KEY `idx_hub_revision` (`revision`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `soft_hub_releases`
+--
+
+LOCK TABLES `soft_hub_releases` WRITE;
+/*!40000 ALTER TABLE `soft_hub_releases` DISABLE KEYS */;
+/*!40000 ALTER TABLE `soft_hub_releases` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `soft_hub_sent`
+--
+
+DROP TABLE IF EXISTS `soft_hub_sent`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `soft_hub_sent` (
+  `hub_uuid` char(36) NOT NULL,
+  `fingerprint` char(64) NOT NULL,
+  `count` int NOT NULL,
+  PRIMARY KEY (`hub_uuid`,`fingerprint`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `soft_hub_sent`
+--
+
+LOCK TABLES `soft_hub_sent` WRITE;
+/*!40000 ALTER TABLE `soft_hub_sent` DISABLE KEYS */;
+/*!40000 ALTER TABLE `soft_hub_sent` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --

@@ -25,6 +25,11 @@ use app\models\Tags;
 		'Виртуальные машины' => 'SELECT COUNT(*)=2 FROM comps WHERE id IN (9005,9006) AND platform_id=9002',
 		'Завершение сеансов' => 'SELECT COUNT(DISTINCT end_type)=3 FROM login_journal WHERE end_type IN (1,4,101) AND end_time IS NOT NULL',
 		'Открытый сеанс' => 'SELECT 1 FROM login_journal WHERE id=9004 AND end_time IS NULL',
+		'Чистая установка хаба' => 'SELECT NOT EXISTS(SELECT 1 FROM soft_hub_installations) AND NOT EXISTS(SELECT 1 FROM soft_hub_bindings) AND NOT EXISTS(SELECT 1 FROM soft_hub_imports)',
+		'Нет решений и операций хаба' => 'SELECT NOT EXISTS(SELECT 1 FROM soft_hub_pairs) AND NOT EXISTS(SELECT 1 FROM soft_hub_merges) AND NOT EXISTS(SELECT 1 FROM soft_hub_proposals)',
+		'Обмен ПО ещё не начат' => 'SELECT NOT EXISTS(SELECT 1 FROM soft_hub_push) AND NOT EXISTS(SELECT 1 FROM soft_hub_sent) AND NOT EXISTS(SELECT 1 FROM soft_hub_rates)
+			AND NOT EXISTS(SELECT 1 FROM soft_hub_batches) AND NOT EXISTS(SELECT 1 FROM soft_hub_observations) AND NOT EXISTS(SELECT 1 FROM soft_hub_jobs)
+			AND NOT EXISTS(SELECT 1 FROM soft_hub_releases) AND NOT EXISTS(SELECT 1 FROM soft_hub_errors)',
 		'ПО на ОС' => 'SELECT 1 FROM soft_in_comps WHERE comp_id=9',
 		'Продукт и компонент' => 'SELECT 1 FROM soft_components WHERE parent_id=9400 AND component_id=9401',
 		'Списки ПО' => 'SELECT COUNT(DISTINCT list_id)=2 FROM soft_in_lists WHERE soft_id IN (9400,9401)',

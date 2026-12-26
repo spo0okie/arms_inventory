@@ -30,6 +30,13 @@ class ManufacturersDict extends ArmsModel
 
 	static private $cache=[];
 	static private $cacheComplete=false;
+
+	/** Сброс после изменения словаря и после отката транзакции импорта. */
+	public static function resetCache(): void
+	{
+		static::$cache = [];
+		static::$cacheComplete = false;
+	}
 	
 	/** @inheritdoc */
 	static protected $syncableFields=[

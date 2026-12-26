@@ -15,7 +15,7 @@ $ldap = require __DIR__ . '/ldap.php';
 $config = [
     'id' => 'basic-console',
     'basePath' => dirname(__DIR__),
-    'bootstrap' => ['log'],
+    'bootstrap' => ['log', \app\components\softHub\IdentityBootstrap::class],
     'controllerNamespace' => 'app\console\commands',
 	//Штатный рендер записной книжки в консольных отчётах использует модуль Markdown.
 	'modules' => [
