@@ -53,7 +53,7 @@
   `CollationConsistencyTest`, `CompsRescanDeferTest` и `SoftTagDecisionTest`.
   Восемь строк `soft_in_lists` сохранили исходные ID в обоих прогонах.
   Синтаксис 70 PHP-файлов и `git diff --check` проверены.
-- [Сквозной сценарий](../../../tests/bin/soft-hub-e2e.php) прошёл 75 проверок.
+- [Сквозной сценарий](https://github.com/spo0okie/arms_inventory/blob/master/tests/bin/soft-hub-e2e.php) прошёл 75 проверок.
   Принудительный перенос Reader 9400 → 9701, последующее переименование
   с сохранением ID 9701, лицензии и локальное правило тега. Повтор отправки
   после потери подтверждения, один ответ имитатора для Pyxoria 1.0, обрыв

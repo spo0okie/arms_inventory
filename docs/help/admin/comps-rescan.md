@@ -15,7 +15,7 @@
 
 На изолированной установке с DEMO проверьте подключение консоли к тестовой БД.
 Для проверки повторной постановки и отказа сохранения используйте
-[CompsRescanDeferTest](../../../tests/unit/models/CompsRescanDeferTest.php).
+[CompsRescanDeferTest](https://github.com/spo0okie/arms_inventory/blob/master/tests/unit/models/CompsRescanDeferTest.php).
 Для ручного прогона добавьте в пустую очередь полное задание и задание продукта.
 
 ```sql
@@ -35,8 +35,8 @@ VALUES (3, NULL, NOW()), (3, 899, NOW()), (5, 899, NOW());
 
 ## Пилот с systemd
 
-Шаблоны из `tools/systemd/` [arms-rescan.service](../../../tools/systemd/arms-rescan.service)
-и [arms-rescan.timer](../../../tools/systemd/arms-rescan.timer) рассчитаны на
+Шаблоны из `tools/systemd/` [arms-rescan.service](https://github.com/spo0okie/arms_inventory/blob/master/tools/systemd/arms-rescan.service)
+и [arms-rescan.timer](https://github.com/spo0okie/arms_inventory/blob/master/tools/systemd/arms-rescan.timer) рассчитаны на
 установку с локальным PHP CLI. Первая порция стартует через 1 с, следующая —
 через 4 с **после завершения** предыдущей (`AccuracySec=100ms`).
 Тайм-аут 5 минут относится ко всей порции. Сервер запускает PHP и при пустой

@@ -222,7 +222,7 @@ php yii soft-hub/status
   подтверждённого импорта нет.
 
 Проверки на изолированной БД приведены в
-[SoftHubApplyTest](../../../tests/unit/db/SoftHubApplyTest.php).
+[SoftHubApplyTest](https://github.com/spo0okie/arms_inventory/blob/master/tests/unit/db/SoftHubApplyTest.php).
 Далее доступен [поиск дублей и ручное слияние](soft-hub-merge.md).
 
 ## Выпуск и обновление
@@ -321,9 +321,9 @@ php tests/bin/run-soft-hub-e2e.php
 ```
 
 Для тестовой учётной записи предусмотрены `SOFT_HUB_TEST_USER` и
-`SOFT_HUB_TEST_PASSWORD`. [Загрузчик](../../../tests/bin/run-soft-hub-e2e.php)
+`SOFT_HUB_TEST_PASSWORD`. [Загрузчик](https://github.com/spo0okie/arms_inventory/blob/master/tests/bin/run-soft-hub-e2e.php)
 проверяет порт, каталог данных, имена БД и учебные записи.
-[Сценарий](../../../tests/bin/soft-hub-e2e.php) изменяет обе копии.
+[Сценарий](https://github.com/spo0okie/arms_inventory/blob/master/tests/bin/soft-hub-e2e.php) изменяет обе копии.
 При повторе нужны свежие восстановления. Передача сообщений, подтверждение
 резервной копии и ответ модели имитируются. Миграцию связей, распознавание,
 работу очереди и сверку версий выполняет приложение на MariaDB.

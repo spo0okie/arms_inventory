@@ -1,6 +1,6 @@
 # Поиск и разбор дублей ПО
 
-[Регламент подключения и восстановления](soft-hub.md) · [Автотесты](../../../tests/unit/db/SoftHubMergeTest.php)
+[Регламент подключения и восстановления](soft-hub.md) · [Автотесты](https://github.com/spo0okie/arms_inventory/blob/master/tests/unit/db/SoftHubMergeTest.php)
 
 ## Подготовка
 
