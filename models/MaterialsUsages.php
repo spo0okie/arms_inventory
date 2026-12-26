@@ -2,6 +2,7 @@
 
 namespace app\models;
 
+use app\generation\context\GenerationContext;
 use app\models\base\ArmsModel;
 use app\models\traits\MaterialUsagesModelCalcFieldsTrait;
 
@@ -30,6 +31,13 @@ class MaterialsUsages extends ArmsModel
 
 	/** @var int|string|null Положительное количество для формы изъятия ЗИП. */
 	public $returnCount;
+
+	/** Фабрика создаёт расход. Для возврата тест должен явно указать количество и исходную установку. */
+	public function afterGenerate(GenerationContext $context, array $options = []): void
+	{
+		parent::afterGenerate($context, $options);
+		if (!array_key_exists('returnCount', $options['overrides'] ?? [])) $this->returnCount = null;
+	}
 
 	/** При изъятии возвращаем материал в исходную партию отрицательным расходом. */
 	public function beforeValidate(): bool
