@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM php:8.4.28-apache-trixie
+FROM php:8.4-apache-trixie
 
 ENV TZ=Europe/Moscow
 

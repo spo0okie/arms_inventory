@@ -136,6 +136,7 @@ jobs:
         with:
           context: .
           file: docker/Dockerfile
+          pull: true
           tags: ${{ env.IMAGE }}:v1
           push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
           secret-files: |
